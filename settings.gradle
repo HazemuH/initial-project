@@ -1,0 +1,35 @@
+pluginManagement {
+	repositories {
+		mavenCentral()
+		gradlePluginPortal()
+	}
+	resolutionStrategy {
+		eachPlugin {
+			if (requested.id.id == 'org.sonarqube') {
+				useModule('org.sonarsource.scanner.gradle:sonarqube-gradle-plugin:4.4.1.3373')
+			}
+			if (requested.id.id == 'org.owasp.dependencycheck') {
+				useModule('org.owasp:dependency-check-gradle:8.4.3')
+			}
+			if (requested.id.id == 'org.flywaydb.flyway') {
+				useModule('org.flywaydb:flyway-gradle-plugin:10.16.0')
+			}
+		}
+	}
+}
+
+plugins {
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+}
+
+dependencyResolutionManagement {
+	repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+	repositories {
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'bot-api'
+
+include 'common', 'gateway', 'core', 'utility' 
