@@ -1,0 +1,89 @@
+# Test Profile Configuration
+# Used for running automated tests
+
+spring:
+  profiles:
+    active: test
+  
+  # Use H2 in-memory database for tests
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    open-in-view: false
+  
+  # Disable Flyway for tests
+  flyway:
+    enabled: false
+  
+  # Mock Redis for tests
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  
+  # Mock RabbitMQ for tests
+  rabbitmq:
+    host: localhost
+    port: 5672
+
+# Disable security features for tests
+security:
+  oauth2:
+    resourceserver:
+      jwt:
+        issuer-uri: http://localhost:8080
+        jwk-set-uri: http://localhost:8080/.well-known/jwks.json
+  ip:
+    whitelist:
+      enabled: false
+  threat:
+    detection:
+      enabled: false
+
+# Test JWT configuration
+jwt:
+  secret: test-secret-key-for-testing-only-32c
+  issuer: bot-api-test
+  audience: bot-client-test
+
+# Test encryption keys
+encryption:
+  master:
+    key: test-master-key-32-chars-for-test
+    salt: test-salt-16char
+
+# Disable SSL for tests
+server:
+  ssl:
+    enabled: false
+
+# Enable all actuator endpoints for tests
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+# Disable Swagger in tests
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Logging for tests
+logging:
+  level:
+    com.bmi.bot.gateway: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.test: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n" 
