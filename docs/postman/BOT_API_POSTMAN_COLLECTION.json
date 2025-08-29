@@ -1,0 +1,823 @@
+{
+  "info": {
+    "name": "Bank Mayapada BOT API",
+    "description": "Secure BOT API with dual auth flows, dynamic RBAC, and monitoring. Last updated: Aug 2025",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string",
+      "description": "Base URL of the API (dev/staging/prod)"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string",
+      "description": "Set automatically after successful login"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string",
+      "description": "Set automatically after successful login"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Smart Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const response = pm.response.json();",
+                  "  try { pm.collectionVariables.set('access_token', response.data.accessToken); } catch (e) {}",
+                  "  try { pm.collectionVariables.set('refresh_token', response.data.refreshToken); } catch (e) {}",
+                  "  try { pm.environment.set('access_token', response.data.accessToken); } catch (e2) {}",
+                  "  try { pm.environment.set('refresh_token', response.data.refreshToken); } catch (e3) {}",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Smart login endpoint that automatically routes to superadmin or regular user authentication based on username pattern"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          }
+        },
+        {
+          "name": "Superadmin - Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"superadmin\",\n  \"currentPassword\": \"currentPassword123\",\n  \"newPassword\": \"newPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/superadmin/change-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "superadmin", "change-password"]
+            }
+          }
+        },
+        {
+          "name": "Superadmin - Unlock Account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/superadmin/admin/unlock",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "superadmin", "admin", "unlock"]
+            }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "me"]
+            }
+          }
+        },
+        {
+          "name": "Get My Profile (legacy)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/user/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "user", "me"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Management",
+      "item": [
+        {
+          "name": "Create User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john.doe\",\n  \"email\": \"john.doe@example.com\",\n  \"fullName\": \"John Doe\",\n  \"department\": \"IT\",\n  \"employeeId\": \"EMP001\",\n  \"userType\": \"REGULAR_USER\",\n  \"phoneNumber\": \"+1234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users"]
+            }
+          }
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users?page=0&size=20&sort=username,asc&search=john",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "username,asc"
+                },
+                {
+                  "key": "search",
+                  "value": "john"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe.updated@example.com\",\n  \"fullName\": \"John Doe Updated\",\n  \"department\": \"IT Security\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId/activate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId", "activate"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId/deactivate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId", "deactivate"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset User Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"NewPassword123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId/reset-password",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId", "reset-password"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get User Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId/sessions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId", "sessions"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Invalidate User Sessions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/:userId/sessions/invalidate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", ":userId", "sessions", "invalidate"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roles & Permissions",
+      "item": [
+        {
+          "name": "Get All Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/roles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Create Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleName\": \"ROLE_MANAGER\",\n  \"description\": \"Manager role with specific permissions\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/roles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "roles"]
+            }
+          }
+        },
+        {
+          "name": "Get Role by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/roles/:roleId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "roles", ":roleId"],
+              "variable": [
+                {
+                  "key": "roleId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated manager role description\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/roles/:roleId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "roles", ":roleId"],
+              "variable": [
+                {
+                  "key": "roleId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/roles/:roleId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "roles", ":roleId"],
+              "variable": [
+                {
+                  "key": "roleId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get All Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/permissions",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "permissions"]
+            }
+          }
+        },
+        {
+          "name": "Get User Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/users/:userId/roles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "users", ":userId", "roles"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Assign Role to User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/users/:userId/roles",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "users", ":userId", "roles"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove Role from User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rbac/users/:userId/roles/:roleId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "rbac", "users", ":userId", "roles", ":roleId"],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "123e4567-e89b-12d3-a456-426614174000"
+                },
+                {
+                  "key": "roleId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Security Policy",
+      "item": [
+        {
+          "name": "Get Security Policies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies"]
+            }
+          }
+        },
+        {
+          "name": "Get Security Policy by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies/:policyId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies", ":policyId"],
+              "variable": [
+                {
+                  "key": "policyId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Security Policy",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyName\": \"Enhanced Security Policy\",\n  \"description\": \"Policy with stricter security requirements\",\n  \"passwordMinLength\": 12,\n  \"passwordRequireUppercase\": true,\n  \"passwordRequireLowercase\": true,\n  \"passwordRequireNumbers\": true,\n  \"passwordRequireSpecialChars\": true,\n  \"passwordExpiryDays\": 60,\n  \"maxFailedAttempts\": 3,\n  \"accountLockoutDurationMinutes\": 30,\n  \"sessionTimeoutMinutes\": 30,\n  \"accessTokenValidityMinutes\": 15,\n  \"refreshTokenValidityDays\": 14,\n  \"minIdleActivityMinutes\": 15,\n  \"superadminSessionTimeoutMinutes\": 60,\n  \"ldapConnectionTimeoutMs\": 5000,\n  \"ldapReadTimeoutMs\": 5000,\n  \"enableForgotPassword\": false,\n  \"enableUserPasswordChange\": true,\n  \"enableAdminPasswordReset\": true,\n  \"isActive\": true,\n  \"defaultPolicy\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies"]
+            }
+          }
+        },
+        {
+          "name": "Update Security Policy",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"passwordExpiryDays\": 90,\n  \"maxFailedAttempts\": 5\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies/:policyId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies", ":policyId"],
+              "variable": [
+                {
+                  "key": "policyId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Security Policy",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies/:policyId",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies", ":policyId"],
+              "variable": [
+                {
+                  "key": "policyId",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Default Security Policy",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/security-policies/default",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "security-policies", "default"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health & Monitoring",
+      "item": [
+        {
+          "name": "Basic Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health"]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Detailed Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health/detailed",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health", "detailed"]
+            }
+          }
+        },
+        {
+          "name": "Security Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health/security",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "health", "security"]
+            }
+          }
+        },
+        {
+          "name": "Superadmin Auth Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/superadmin/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "superadmin", "health"]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Regular User Auth Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/regular/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "regular", "health"]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Actuator Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/health",
+              "host": ["{{base_url}}"],
+              "path": ["actuator", "health"]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Prometheus Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/actuator/prometheus",
+              "host": ["{{base_url}}"],
+              "path": ["actuator", "prometheus"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "API Documentation",
+      "item": [
+        {
+          "name": "OpenAPI Documentation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/v3/api-docs",
+              "host": ["{{base_url}}"],
+              "path": ["v3", "api-docs"]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/swagger-ui/index.html",
+              "host": ["{{base_url}}"],
+              "path": ["swagger-ui", "index.html"]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Access this URL in browser to see interactive API documentation"
+          }
+        }
+      ]
+    }
+  ]
+} 
