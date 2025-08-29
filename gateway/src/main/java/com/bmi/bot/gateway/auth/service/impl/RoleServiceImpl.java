@@ -1,0 +1,219 @@
+package com.bmi.bot.gateway.auth.service.impl;
+
+import com.bmi.bot.gateway.auth.dto.RoleRequest;
+import com.bmi.bot.gateway.auth.dto.RoleResponse;
+import com.bmi.bot.gateway.auth.entity.Permission;
+import com.bmi.bot.gateway.auth.entity.Role;
+import com.bmi.bot.gateway.auth.entity.RolePermission;
+import com.bmi.bot.gateway.auth.repository.PermissionRepository;
+import com.bmi.bot.gateway.auth.repository.RoleRepository;
+import com.bmi.bot.gateway.auth.service.RoleService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.util.Assert;
+
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class RoleServiceImpl implements RoleService {
+
+	private final RoleRepository roleRepository;
+	private final PermissionRepository permissionRepository;
+
+	@PersistenceContext
+	private EntityManager entityManager;
+
+	@Override
+	public Role create(RoleRequest request) {
+		Assert.notNull(request, "RoleRequest must not be null");
+		Assert.hasText(request.getRoleName(), "Role name must not be blank");
+
+		if (roleRepository.existsByRoleName(request.getRoleName())) {
+			throw new IllegalArgumentException("Role name already exists: " + request.getRoleName());
+		}
+
+		Role role = new Role();
+		role.setRoleName(request.getRoleName());
+		role.setRoleDescription(request.getRoleDescription());
+		role.setActive(request.getIsActive() != null ? request.getIsActive() : Boolean.TRUE);
+		role.setSystemRole(Boolean.FALSE);
+
+		Role saved = roleRepository.save(role);
+		log.info("Created role {} ({})", saved.getRoleName(), saved.getId());
+		return saved;
+	}
+
+	@Override
+	public Role update(Role role, RoleRequest request) {
+		Assert.notNull(role, "Role must not be null");
+		Assert.notNull(role.getId(), "Role ID must not be null");
+		Assert.notNull(request, "RoleRequest must not be null");
+
+		role.setRoleName(request.getRoleName());
+		role.setRoleDescription(request.getRoleDescription());
+		if (request.getIsActive() != null) {
+			role.setActive(request.getIsActive());
+		}
+		Role saved = roleRepository.save(role);
+		log.info("Updated role {} ({})", saved.getRoleName(), saved.getId());
+		return saved;
+	}
+
+	@Override
+	public void delete(Role role) {
+		Assert.notNull(role, "Role must not be null");
+		if (Boolean.TRUE.equals(role.isSystemRole())) {
+			throw new IllegalStateException("Cannot delete a system role");
+		}
+		roleRepository.delete(role);
+		log.info("Deleted role {} ({})", role.getRoleName(), role.getId());
+	}
+
+	@Override
+	public Optional<Role> findById(String id) {
+		return roleRepository.findById(id);
+	}
+
+	@Override
+	public Optional<Role> findByRoleName(String roleName) {
+		return roleRepository.findByRoleName(roleName);
+	}
+
+	@Override
+	public Page<Role> findAll(Pageable pageable) {
+		return roleRepository.findAll(pageable);
+	}
+
+	@Override
+	public List<Role> findAllActive() {
+		return roleRepository.findByActiveTrue();
+	}
+
+	@Override
+	public List<Role> findAllSystemRoles() {
+		return roleRepository.findBySystemRoleTrue();
+	}
+
+	@Override
+	public List<Role> findAllNonSystemRoles() {
+		return roleRepository.findBySystemRoleFalse();
+	}
+
+	@Override
+	public void activate(Role role) {
+		Assert.notNull(role, "Role must not be null");
+		role.setActive(Boolean.TRUE);
+		roleRepository.save(role);
+		log.info("Activated role {} ({})", role.getRoleName(), role.getId());
+	}
+
+	@Override
+	public void deactivate(Role role) {
+		Assert.notNull(role, "Role must not be null");
+		if (Boolean.TRUE.equals(role.isSystemRole())) {
+			throw new IllegalStateException("Cannot deactivate a system role");
+		}
+		role.setActive(Boolean.FALSE);
+		roleRepository.save(role);
+		log.info("Deactivated role {} ({})", role.getRoleName(), role.getId());
+	}
+
+	@Override
+	public boolean existsByRoleName(String roleName) {
+		return roleRepository.existsByRoleName(roleName);
+	}
+
+	@Override
+	public void assignPermissions(Role role, Set<String> permissionIds) {
+		Assert.notNull(role, "Role must not be null");
+		if (permissionIds == null || permissionIds.isEmpty()) {
+			return;
+		}
+		List<Permission> permissions = permissionRepository.findByIdIn(permissionIds);
+		Set<String> alreadyAssigned = role.getRolePermissions() != null ?
+			role.getRolePermissions().stream().map(rp -> rp.getPermission().getId()).collect(Collectors.toSet()) :
+			new HashSet<>();
+
+		for (Permission perm : permissions) {
+			if (alreadyAssigned.contains(perm.getId())) {
+				continue;
+			}
+			RolePermission rp = new RolePermission();
+			rp.setRole(role);
+			rp.setPermission(perm);
+			rp.setGrantedAt(LocalDateTime.now());
+			rp.setGrantedBy("system");
+			rp.setActive(Boolean.TRUE);
+			entityManager.persist(rp);
+			if (role.getRolePermissions() != null) {
+				role.getRolePermissions().add(rp);
+			}
+		}
+		entityManager.flush();
+		log.info("Assigned {} permissions to role {} ({})", permissions.size(), role.getRoleName(), role.getId());
+	}
+
+	@Override
+	public void removePermissions(Role role, Set<String> permissionIds) {
+		Assert.notNull(role, "Role must not be null");
+		if (permissionIds == null || permissionIds.isEmpty()) {
+			return;
+		}
+		List<RolePermission> toRemove = entityManager.createQuery(
+			"SELECT rp FROM RolePermission rp WHERE rp.role.id = :roleId AND rp.permission.id IN :permIds",
+			RolePermission.class)
+			.setParameter("roleId", role.getId())
+			.setParameter("permIds", permissionIds)
+			.getResultList();
+		for (RolePermission rp : toRemove) {
+			entityManager.remove(rp);
+		}
+		entityManager.flush();
+		log.info("Removed {} permissions from role {} ({})", toRemove.size(), role.getRoleName(), role.getId());
+	}
+
+	@Override
+	public Set<String> getRolePermissions(Role role) {
+		List<Permission> perms = permissionRepository.findPermissionsByRole_Id(role.getId());
+		return perms.stream().map(Permission::getPermissionName).collect(Collectors.toCollection(HashSet::new));
+	}
+
+	@Override
+	public RoleResponse toResponse(Role role) {
+		RoleResponse resp = new RoleResponse();
+		resp.setId(role.getId());
+		resp.setRoleName(role.getRoleName());
+		resp.setRoleDescription(role.getRoleDescription());
+		resp.setSystemRole(role.isSystemRole());
+		resp.setActive(role.isActive());
+		resp.setCreatedAt(role.getCreatedAt());
+		resp.setCreatedBy(role.getCreatedBy());
+		resp.setUpdatedAt(role.getUpdatedAt());
+		resp.setUpdatedBy(role.getUpdatedBy());
+		int userCount = role.getUserRoles() != null ? role.getUserRoles().size() : 0;
+		resp.setUserCount(userCount);
+		int permissionCount = role.getRolePermissions() != null ? role.getRolePermissions().size() : 0;
+		resp.setPermissionCount(permissionCount);
+		resp.setPermissions(getRolePermissions(role).stream().sorted().collect(Collectors.toList()));
+		return resp;
+	}
+
+	@Override
+	public List<RoleResponse> toResponseList(List<Role> roles) {
+		return roles.stream().map(this::toResponse).collect(Collectors.toList());
+	}
+} 
