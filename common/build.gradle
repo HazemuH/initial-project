@@ -1,0 +1,59 @@
+plugins {
+	id 'java-library'
+}
+
+ext {
+	versions = [
+		commonsIo: '2.16.1',
+		commonsCsv: '1.11.0',
+		openhtmltopdf: '1.0.10',
+		jasperreports: '6.21.3',
+		tika: '2.9.2',
+		ahc: '2.12.3',
+		commonsLang: '2.6',
+		poi: '5.2.5',
+		guava: '33.3.1-jre'
+	]
+}
+
+dependencies {
+	implementation platform("org.springframework.boot:spring-boot-dependencies:${rootProject.ext.springBootVersion}")
+	implementation platform("org.springframework.cloud:spring-cloud-dependencies:${rootProject.ext.springCloudVersion}")
+
+	api 'org.springframework.boot:spring-boot-starter-validation'
+	api 'org.springframework:spring-context'
+	api 'org.springframework:spring-web'
+	api 'org.springframework.boot:spring-boot-starter-security'
+	api 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-aop'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	implementation 'org.springdoc:springdoc-openapi-starter-common:2.6.0'
+	implementation 'org.apache.commons:commons-text:1.12.0'
+	implementation "commons-io:commons-io:${versions.commonsIo}"
+	implementation "org.apache.commons:commons-csv:${versions.commonsCsv}"
+	implementation 'org.apache.commons:commons-lang3'
+	implementation "commons-lang:commons-lang:${versions.commonsLang}"
+	implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-csv'
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+	implementation "com.openhtmltopdf:openhtmltopdf-core:${versions.openhtmltopdf}"
+	implementation "com.openhtmltopdf:openhtmltopdf-pdfbox:${versions.openhtmltopdf}"
+	implementation "net.sf.jasperreports:jasperreports:${versions.jasperreports}"
+	implementation "org.apache.tika:tika-core:${versions.tika}"
+	implementation "org.apache.tika:tika-parsers-standard-package:${versions.tika}"
+	implementation "org.asynchttpclient:async-http-client:${versions.ahc}"
+	implementation "org.apache.poi:poi-ooxml:${versions.poi}"
+	implementation "com.google.guava:guava:${versions.guava}"
+
+	// Lombok for code generation
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	compileOnly 'org.springframework.boot:spring-boot-starter-batch'
+	compileOnly 'org.springframework.boot:spring-boot-starter-mail'
+	compileOnly 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	compileOnly 'org.springframework.boot:spring-boot-starter-actuator'
+	compileOnly 'org.springframework.data:spring-data-commons'
+	compileOnly 'org.springframework.boot:spring-boot-starter-quartz'
+	compileOnly 'org.quartz-scheduler:quartz:2.3.2'
+} 
