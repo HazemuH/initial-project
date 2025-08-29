@@ -1,0 +1,251 @@
+package com.bmi.bot.gateway.auth.controller;
+
+import com.bmi.bot.gateway.auth.dto.RoleRequest;
+import com.bmi.bot.gateway.auth.dto.RoleResponse;
+import com.bmi.bot.gateway.auth.entity.Role;
+import com.bmi.bot.gateway.auth.service.RoleService;
+import com.bmi.common.web.service.ResponseService;
+import com.bmi.common.web.wrapper.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * REST controller for role management
+ * Provides CRUD operations for roles with RBAC access control
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/admin/roles")
+@RequiredArgsConstructor
+@Tag(name = "Roles", description = "Role management endpoints")
+public class RoleController {
+    
+    private final RoleService roleService;
+    private final ResponseService responseService;
+    
+    @PostMapping
+    @PreAuthorize("hasPermission('ROLE', 'CREATE')")
+    @Operation(summary = "Create a new role", description = "Creates a new role with the specified settings")
+    public ResponseEntity<ApiResponse<RoleResponse>> createRole(
+            @Valid @RequestBody RoleRequest request) {
+        
+        log.info("Creating new role: {}", request.getRoleName());
+        
+        Role role = roleService.create(request);
+        RoleResponse response = roleService.toResponse(role);
+        
+        return ResponseEntity.status(HttpStatus.CREATED)
+            .body(responseService.success(response, "Role created successfully"));
+    }
+    
+    @GetMapping
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get all roles", description = "Retrieves all roles with pagination")
+    public ResponseEntity<ApiResponse<Page<RoleResponse>>> getAllRoles(
+            @Parameter(description = "Pagination parameters") Pageable pageable) {
+        
+        log.debug("Getting all roles with pageable: {}", pageable);
+        
+        Page<Role> roles = roleService.findAll(pageable);
+        Page<RoleResponse> responses = roles.map(roleService::toResponse);
+        
+        return ResponseEntity.ok(responseService.success(responses, "Roles retrieved successfully"));
+    }
+    
+    @GetMapping("/active")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get all active roles", description = "Retrieves all active roles")
+    public ResponseEntity<ApiResponse<List<RoleResponse>>> getActiveRoles() {
+        
+        log.debug("Getting all active roles");
+        
+        List<Role> roles = roleService.findAllActive();
+        List<RoleResponse> responses = roleService.toResponseList(roles);
+        
+        return ResponseEntity.ok(responseService.success(responses, "Active roles retrieved successfully"));
+    }
+    
+    @GetMapping("/system")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get all system roles", description = "Retrieves all system roles")
+    public ResponseEntity<ApiResponse<List<RoleResponse>>> getSystemRoles() {
+        
+        log.debug("Getting all system roles");
+        
+        List<Role> roles = roleService.findAllSystemRoles();
+        List<RoleResponse> responses = roleService.toResponseList(roles);
+        
+        return ResponseEntity.ok(responseService.success(responses, "System roles retrieved successfully"));
+    }
+    
+    @GetMapping("/non-system")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get all non-system roles", description = "Retrieves all non-system roles")
+    public ResponseEntity<ApiResponse<List<RoleResponse>>> getNonSystemRoles() {
+        
+        log.debug("Getting all non-system roles");
+        
+        List<Role> roles = roleService.findAllNonSystemRoles();
+        List<RoleResponse> responses = roleService.toResponseList(roles);
+        
+        return ResponseEntity.ok(responseService.success(responses, "Non-system roles retrieved successfully"));
+    }
+    
+    @GetMapping("/{id}")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get role by ID", description = "Retrieves a specific role by its ID")
+    public ResponseEntity<ApiResponse<RoleResponse>> getRoleById(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role) {
+        
+        log.debug("Getting role by ID: {}", role.getId());
+        
+        RoleResponse response = roleService.toResponse(role);
+        
+        return ResponseEntity.ok(responseService.success(response, "Role retrieved successfully"));
+    }
+    
+    @GetMapping("/name/{roleName}")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
+    @Operation(summary = "Get role by name", description = "Retrieves a specific role by its name")
+    public ResponseEntity<ApiResponse<RoleResponse>> getRoleByName(
+            @Parameter(description = "Role name") @PathVariable String roleName) {
+        
+        log.debug("Getting role by name: {}", roleName);
+        
+        Role role = roleService.findByRoleName(roleName)
+            .orElseThrow(() -> new IllegalArgumentException("Role not found: " + roleName));
+        
+        RoleResponse response = roleService.toResponse(role);
+        
+        return ResponseEntity.ok(responseService.success(response, "Role retrieved successfully"));
+    }
+    
+    @PutMapping("/{id}")
+    @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
+    @Operation(summary = "Update role", description = "Updates an existing role")
+    public ResponseEntity<ApiResponse<RoleResponse>> updateRole(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role,
+            @Valid @RequestBody RoleRequest request) {
+        
+        log.info("Updating role with ID: {}", role.getId());
+        
+        Role updatedRole = roleService.update(role, request);
+        RoleResponse response = roleService.toResponse(updatedRole);
+        
+        return ResponseEntity.ok(responseService.success(response, "Role updated successfully"));
+    }
+    
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasPermission('ROLE', 'DELETE')")
+    @Operation(summary = "Delete role", description = "Deletes a role (cannot delete system roles)")
+    public ResponseEntity<ApiResponse<Void>> deleteRole(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role) {
+        
+        log.info("Deleting role with ID: {}", role.getId());
+        
+        roleService.delete(role);
+        
+        return ResponseEntity.ok(responseService.success(null, "Role deleted successfully"));
+    }
+    
+    @PostMapping("/{id}/activate")
+    @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
+    @Operation(summary = "Activate role", description = "Activates a role")
+    public ResponseEntity<ApiResponse<Void>> activateRole(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role) {
+        
+        log.info("Activating role with ID: {}", role.getId());
+        
+        roleService.activate(role);
+        
+        return ResponseEntity.ok(responseService.success(null, "Role activated successfully"));
+    }
+    
+    @PostMapping("/{id}/deactivate")
+    @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
+    @Operation(summary = "Deactivate role", description = "Deactivates a role (cannot deactivate system roles)")
+    public ResponseEntity<ApiResponse<Void>> deactivateRole(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role) {
+        
+        log.info("Deactivating role with ID: {}", role.getId());
+        
+        roleService.deactivate(role);
+        
+        return ResponseEntity.ok(responseService.success(null, "Role deactivated successfully"));
+    }
+    
+    @GetMapping("/check-name/{roleName}")
+    @PreAuthorize("hasPermission('ROLE_VIEW')")
+    @Operation(summary = "Check if role name exists", description = "Checks if a role name already exists")
+    public ResponseEntity<ApiResponse<Boolean>> checkRoleNameExists(
+            @Parameter(description = "Role name to check") @PathVariable String roleName) {
+        
+        log.debug("Checking if role name exists: {}", roleName);
+        
+        boolean exists = roleService.existsByRoleName(roleName);
+        
+        return ResponseEntity.ok(responseService.success(exists, "Role name existence checked successfully"));
+    }
+    
+    @PostMapping("/{id}/permissions")
+    @PreAuthorize("hasPermission('PERMISSION', 'ASSIGN')")
+    @Operation(summary = "Assign permissions to role", description = "Assigns permissions to a specific role")
+    public ResponseEntity<ApiResponse<Void>> assignPermissions(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role,
+            @RequestParam Set<String> permissionIds) {
+        
+        log.info("Assigning {} permissions to role: {}", permissionIds.size(), role.getRoleName());
+        
+        roleService.assignPermissions(role, permissionIds);
+        
+        return ResponseEntity.ok(responseService.success(null, "Permissions assigned successfully"));
+    }
+    
+    @DeleteMapping("/{id}/permissions")
+    @PreAuthorize("hasPermission('PERMISSION', 'ASSIGN')")
+    @Operation(summary = "Remove permissions from role", description = "Removes permissions from a specific role")
+    public ResponseEntity<ApiResponse<Void>> removePermissions(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role,
+            @RequestParam Set<String> permissionIds) {
+        
+        log.info("Removing {} permissions from role: {}", permissionIds.size(), role.getRoleName());
+        
+        roleService.removePermissions(role, permissionIds);
+        
+        return ResponseEntity.ok(responseService.success(null, "Permissions removed successfully"));
+    }
+    
+    @GetMapping("/{id}/permissions")
+    @PreAuthorize("hasPermission('ROLE_VIEW')")
+    @Operation(summary = "Get role permissions", description = "Retrieves all permissions assigned to a role")
+    public ResponseEntity<ApiResponse<Set<String>>> getRolePermissions(
+            @Parameter(description = "Role ID") @PathVariable("id") Role role) {
+        
+        log.debug("Getting permissions for role: {}", role.getRoleName());
+        
+        Set<String> permissions = roleService.getRolePermissions(role);
+        
+        return ResponseEntity.ok(responseService.success(permissions, "Role permissions retrieved successfully"));
+    }
+} 
