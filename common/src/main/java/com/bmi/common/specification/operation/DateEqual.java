@@ -13,6 +13,7 @@ public class DateEqual implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder.between((Expression<Long>) expression,
             TimestampUtil.parse(LocalDateUtil.parse(Long.parseLong(value.toString()))),

@@ -11,8 +11,9 @@ public class ContentsSerializer extends StdSerializer<Contents<?>> {
 
     private static final long serialVersionUID = 7033429548569125378L;
 
+    @SuppressWarnings("unchecked")
     public ContentsSerializer() {
-        super(Contents.class);
+        super((Class<Contents<?>>) (Class<?>) Contents.class);
     }
 
     @Override

@@ -11,9 +11,10 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.Objects;
 
@@ -27,7 +28,8 @@ import java.util.Objects;
     @Index(name = "idx_menu_permission_permission_id", columnList = "permission_id"),
     @Index(name = "idx_menu_permission_unique", columnList = "menu_id,permission_id", unique = true)
 })
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 public class MenuPermission extends BaseEntity {

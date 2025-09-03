@@ -10,6 +10,7 @@ public class DateGreaterThanEqual implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder
             .greaterThanOrEqualTo((Expression<Long>) expression, Long.parseLong(value.toString()));

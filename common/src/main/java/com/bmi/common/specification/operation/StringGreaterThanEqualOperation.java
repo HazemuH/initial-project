@@ -10,6 +10,7 @@ public class StringGreaterThanEqualOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder.greaterThanOrEqualTo((Expression<String>) expression, value.toString());
     }

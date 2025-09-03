@@ -101,9 +101,9 @@ public class ListSeparator<T, R> {
                 Collectors.mapping(Function.identity(), Collectors.toList())));
 
         leftException =
-            groupedLeftCollection.get(false) != null ? groupedLeftCollection.get(false) : Collections.EMPTY_LIST;
+            groupedLeftCollection.get(false) != null ? groupedLeftCollection.get(false) : Collections.emptyList();
         intersection =
-            groupedLeftCollection.get(true) != null ? groupedLeftCollection.get(true) : Collections.EMPTY_LIST;
+            groupedLeftCollection.get(true) != null ? groupedLeftCollection.get(true) : Collections.emptyList();
         if (action != null) {
             intersection.forEach((left) -> action.apply(left, rightCollectionReference.get(transformer.apply(left))));
         }

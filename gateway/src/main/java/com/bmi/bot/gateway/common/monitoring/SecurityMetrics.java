@@ -192,11 +192,9 @@ public class SecurityMetrics {
     }
     
     public void recordApiResponse(Timer.Sample sample, String method, String path, int status) {
-        sample.stop(Timer.builder("security.api.response.time.by.endpoint")
-            .tag("method", method)
-            .tag("path", path)
-            .tag("status", String.valueOf(status))
-            .register(meterRegistry));
+        sample.stop(apiResponseTimer);
+        meterRegistry.counter("security.api.requests.by.endpoint", 
+            "method", method, "path", path, "status", String.valueOf(status)).increment();
     }
     
     // Session metrics

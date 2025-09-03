@@ -12,6 +12,7 @@ public class LikeOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         Expression<String> acceptedExpression = (Expression<String>) expression;
         return builder.like(builder.lower(acceptedExpression),

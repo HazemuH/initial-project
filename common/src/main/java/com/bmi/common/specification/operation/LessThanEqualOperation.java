@@ -10,6 +10,7 @@ public class LessThanEqualOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder
             .lessThanOrEqualTo((Expression<Long>) expression, Long.valueOf(value.toString()));

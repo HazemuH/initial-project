@@ -68,7 +68,7 @@ class AuthenticationControllerTest {
 
 		when(responseService.success(any(), anyString()))
 			.thenAnswer(inv -> ApiResponse.success(inv.getArgument(0), inv.getArgument(1)));
-		when(responseService.toResponse(any(ApiResponse.class)))
+		when(responseService.<AuthenticationResult>toResponse(any(ApiResponse.class)))
 			.thenAnswer(inv -> ResponseEntity.ok(inv.getArgument(0)));
 	}
 

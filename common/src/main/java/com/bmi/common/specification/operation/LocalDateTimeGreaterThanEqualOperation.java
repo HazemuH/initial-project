@@ -12,6 +12,7 @@ public class LocalDateTimeGreaterThanEqualOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder, Object value,
+    @SuppressWarnings("unchecked")
         Expression<?> expression) {
         return builder.greaterThanOrEqualTo((Expression<LocalDateTime>) expression,
             LocalDateTime.parse(value.toString(), DateTimeFormatter.ISO_DATE_TIME));

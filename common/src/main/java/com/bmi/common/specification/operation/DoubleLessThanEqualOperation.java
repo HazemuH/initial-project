@@ -10,6 +10,7 @@ public class DoubleLessThanEqualOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder
             .lessThanOrEqualTo((Expression<Double>) expression, Double.valueOf(value.toString()));

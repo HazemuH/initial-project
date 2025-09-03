@@ -130,6 +130,7 @@ public class AuditAspect {
 			return Arrays.stream(array).map(this::sanitizeForLogging).toArray();
 		}
 		try {
+			@SuppressWarnings("unchecked")
 			Map<String, Object> map = objectMapper.convertValue(value, Map.class);
 			return redactSensitive(map);
 		} catch (IllegalArgumentException e) {
@@ -148,8 +149,9 @@ public class AuditAspect {
 			if (isSensitiveKey(key)) {
 				result.put(key, maskValue(val));
 			} else if (val instanceof Map<?, ?> m) {
-				//noinspection unchecked
-				result.put(key, redactSensitive((Map<String, Object>) m));
+				@SuppressWarnings("unchecked")
+				Map<String, Object> mapVal = (Map<String, Object>) m;
+				result.put(key, redactSensitive(mapVal));
 			} else if (val instanceof Collection<?> c) {
 				result.put(key, c.stream().map(this::sanitizeForLogging).toList());
 			} else if (val != null && val.getClass().isArray()) {

@@ -59,7 +59,7 @@ class HealthControllerTest {
         doNothing().when(valueOperations).set(anyString(), any(), any());
         // Mock Redis get operation to return "test" by default
         when(valueOperations.get(anyString())).thenReturn("test");
-        when(responseService.toResponse(any(ApiResponse.class)))
+        when(responseService.<Map<String, Object>>toResponse(any(ApiResponse.class)))
             .thenAnswer(inv -> ResponseEntity.ok(inv.getArgument(0)));
         healthController = new HealthController(
             securityMetrics, 

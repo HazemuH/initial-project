@@ -10,6 +10,7 @@ public class DoubleGreaterThanEqualOperation implements Operation {
 
     @Override
     public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+    @SuppressWarnings("unchecked")
         Object value, Expression<?> expression) {
         return builder.greaterThanOrEqualTo((Expression<Double>) expression,
             Double.valueOf(value.toString()));

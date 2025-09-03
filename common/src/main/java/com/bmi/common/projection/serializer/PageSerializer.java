@@ -11,8 +11,9 @@ public class PageSerializer extends StdSerializer<Page<?>> {
 
     private static final long serialVersionUID = -4477577634664184774L;
 
+    @SuppressWarnings("unchecked")
     public PageSerializer() {
-        super(Page.class);
+        super((Class<Page<?>>) (Class<?>) Page.class);
     }
 
     @Override
