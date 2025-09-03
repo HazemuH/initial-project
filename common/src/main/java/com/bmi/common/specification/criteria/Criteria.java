@@ -14,7 +14,7 @@ public class Criteria implements Criterion {
     private final Criterion criterion;
 
     public Criteria(Criterion criterion) {
-        this.criterion = criterion;
+        this.criterion = criterion != null ? criterion : Criterion.EMPTY;
     }
     /**
      * Creates a new {@link Criteria} wrapper for the given {@link Criterion}.
@@ -67,7 +67,7 @@ public class Criteria implements Criterion {
 
     @Override
     public boolean isEmpty() {
-        return criterion.isEmpty();
+        return criterion == null || criterion.isEmpty();
     }
 
     public Criterion getCriterion() {
@@ -76,7 +76,7 @@ public class Criteria implements Criterion {
 
     @Override
     public String toString() {
-        return criterion.toString();
+        return criterion != null ? criterion.toString() : "";
     }
 
     @Override
@@ -86,11 +86,14 @@ public class Criteria implements Criterion {
 
     @Override
     public int hashCode() {
-        return criterion.toString().hashCode();
+        return toString().hashCode();
     }
 
     @Override
     public <T> Specification<T> toSpecification(EntitySpecificationBuilder<T> specificationBuilder) {
+        if (criterion == null) {
+            return null;
+        }
         return criterion.toSpecification(specificationBuilder);
     }
 }
