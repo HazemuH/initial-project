@@ -5,7 +5,7 @@ import com.bmi.common.specification.executor.DefaultOperationExecutor;
 import com.bmi.common.specification.executor.OperationExecutor;
 import com.bmi.common.specification.operation.Operator;
 import com.bmi.common.specification.resolver.exception.ExtendedNoSuchFieldException;
-import org.apache.commons.lang.ArrayUtils;
+import java.util.Arrays;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.BeanFactoryAware;
@@ -40,7 +40,7 @@ public class OperationExecutorResolver implements BeanFactoryAware {
             Operator operator =
                 Operator.NONE.equals(criterion.operator()) ? operatorResolver.resolve(field) : criterion.operator();
             if (path.length >= 1) {
-                String[] anotherPath = (String[]) ArrayUtils.remove(path, 0);
+                String[] anotherPath = Arrays.copyOfRange(path, 1, path.length);
                 return DefaultOperationExecutor.buildExecutor(operator, firstPath, anotherPath);
             } else {
                 return DefaultOperationExecutor.buildExecutor(operator, firstPath);

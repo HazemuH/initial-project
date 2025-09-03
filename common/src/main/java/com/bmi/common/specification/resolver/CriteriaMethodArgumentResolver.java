@@ -2,12 +2,16 @@ package com.bmi.common.specification.resolver;
 
 import com.bmi.common.specification.annotation.CriteriaParam;
 import com.bmi.common.specification.criteria.Criteria;
+import com.bmi.common.specification.criteria.Criterion;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.MethodParameter;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
+@Slf4j
 public class CriteriaMethodArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override
@@ -19,8 +23,29 @@ public class CriteriaMethodArgumentResolver implements HandlerMethodArgumentReso
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
         NativeWebRequest webRequest, WebDataBinderFactory binderFactory) throws Exception {
         CriteriaParam annotation = parameter.getParameterAnnotation(CriteriaParam.class);
-        String queryValue = webRequest.getParameter(annotation.value());
-        return Criteria.parse(queryValue);
+        if (annotation == null) {
+            log.warn("CriteriaParam annotation is null for parameter: {}", parameter.getParameterName());
+            return Criteria.where(Criterion.EMPTY);
+        }
+        
+        String parameterName = annotation.value();
+        String queryValue = webRequest.getParameter(parameterName);
+        
+        // Handle null or empty query values explicitly
+        if (!StringUtils.hasText(queryValue)) {
+            log.debug("No query parameter '{}' provided or empty value, returning empty criteria", parameterName);
+            return Criteria.where(Criterion.EMPTY);
+        }
+        
+        try {
+            log.debug("Parsing criteria from parameter '{}' with value: {}", parameterName, queryValue);
+            return Criteria.parse(queryValue);
+        } catch (Exception e) {
+            log.warn("Failed to parse criteria from parameter '{}' with value '{}': {}", 
+                     parameterName, queryValue, e.getMessage());
+            // Return empty criteria instead of throwing exception to maintain service availability
+            return Criteria.where(Criterion.EMPTY);
+        }
     }
 
     private boolean supportCriteria(MethodParameter parameter) {
