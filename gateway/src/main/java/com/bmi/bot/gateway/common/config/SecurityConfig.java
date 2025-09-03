@@ -1,15 +1,17 @@
 package com.bmi.bot.gateway.common.config;
 
 import com.bmi.bot.gateway.auth.config.BotAuthenticationProvider;
-import com.bmi.bot.gateway.auth.handler.RegularUserFailureHandler;
-import com.bmi.bot.gateway.auth.handler.RegularUserSuccessHandler;
-import com.bmi.bot.gateway.auth.handler.SuperadminFailureHandler;
-import com.bmi.bot.gateway.auth.handler.SuperadminSuccessHandler;
+import com.bmi.bot.gateway.auth.handler.LoginFailureHandler;
+import com.bmi.bot.gateway.auth.handler.LoginSuccessHandler;
 import com.bmi.bot.gateway.auth.service.AuthenticationService;
-import com.bmi.bot.gateway.auth.service.RbacService;
-import com.bmi.bot.gateway.common.security.SuperadminCsrfTokenRepository;
+import com.bmi.bot.gateway.common.security.CustomAccessDeniedHandler;
+import com.bmi.bot.gateway.common.security.CustomJwtAuthenticationConverter;
+import com.bmi.bot.gateway.common.security.IpWhitelistFilter;
+import com.bmi.bot.gateway.common.security.JsonLoginRequestParameterFilter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -19,15 +21,22 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
-import com.bmi.bot.gateway.common.security.CustomJwtAuthenticationConverter;
-import com.bmi.bot.gateway.common.security.IpWhitelistFilter;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+
+import java.nio.charset.StandardCharsets;
+
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Enhanced Spring Security Configuration with Separate FormLogin for Different User Types
@@ -52,96 +61,72 @@ import org.springframework.beans.factory.annotation.Value;
 public class SecurityConfig {
 
     private final AuthenticationService authService;
-    private final RbacService rbacService;
-    private final SuperadminSuccessHandler superadminSuccessHandler;
-    private final SuperadminFailureHandler superadminFailureHandler;
-    private final RegularUserSuccessHandler regularUserSuccessHandler;
-    private final RegularUserFailureHandler regularUserFailureHandler;
-    private final SuperadminCsrfTokenRepository superadminCsrfTokenRepository;
-    private final org.springframework.security.core.session.SessionRegistry sessionRegistry;
+    private final LoginSuccessHandler loginSuccessHandler;
+    private final LoginFailureHandler loginFailureHandler;
     private final CustomJwtAuthenticationConverter customJwtAuthenticationConverter;
     private final IpWhitelistFilter ipWhitelistFilter;
+    private final ObjectMapper objectMapper;
+    private final CustomAccessDeniedHandler customAccessDeniedHandler;
 
     @Value("${security.require-https:true}")
     private boolean requireHttps;
+    
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+    
+    @Value("${jwt.issuer}")
+    private String jwtIssuer;
+    
+    @Value("${jwt.audience}")
+    private String jwtAudience;
 
     /**
-     * Superadmin Authentication Security Filter Chain
-     * Handles superadmin authentication with enhanced security
-     * - Enhanced CSRF protection (256-bit tokens)
-     * - Single session per user
-     * - Enhanced audit logging
-     * - Domain validation
+     * Actuator Security Filter Chain - Highest Priority
+     * Allows public access to health and info endpoints
      */
     @Bean
     @Order(1)
-    public SecurityFilterChain superadminAuthFilterChain(HttpSecurity http, BotAuthenticationProvider botAuthenticationProvider) throws Exception {
-        http.securityMatcher("/api/v1/auth/superadmin/**")
-            .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
-            .csrf(csrf -> csrf.disable()) // Disable CSRF for REST API
-            .cors(cors -> cors.configurationSource(SecurityConfigHelper.corsConfigurationSource()))
-            .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless for REST API
-            )
+    public SecurityFilterChain actuatorSecurityFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher("/actuator/**")
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/api/v1/auth/superadmin/health").permitAll()
-                .anyRequest().authenticated())
-            .exceptionHandling(exceptionHandling -> exceptionHandling
-                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                .accessDeniedHandler((request, response, accessDeniedException) -> {
-                    log.warn("Superadmin access denied for IP: {} - User: {} - Path: {} - Error: {}", 
-                        SecurityConfigHelper.getClientIpAddress(request),
-                        request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : "anonymous",
-                        request.getRequestURI(), 
-                        accessDeniedException.getMessage());
-                    
-                    response.setStatus(HttpStatus.FORBIDDEN.value());
-                    response.setContentType("application/json");
-                    response.getWriter().write("{\"error\":\"Access denied\",\"userType\":\"SUPERADMIN\",\"timestamp\":\"" + 
-                        java.time.Instant.now() + "\"}");
-                }))
-            .authenticationProvider(botAuthenticationProvider);
-
+                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .anyRequest().hasRole("SUPERADMIN"))
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        
+        SecurityConfigHelper.applyCommonCors(http);
+        SecurityConfigHelper.applyCommonSecurityHeaders(http);
+        
         return http.build();
     }
 
-    /**
-     * Regular User Authentication Security Filter Chain
-     * Handles regular user authentication with LDAP integration
-     * - Standard CSRF protection (disabled for REST API)
-     * - Multiple sessions allowed
-     * - Standard audit logging
-     * - LDAP integration ready
-     */
     @Bean
-    @Order(2)
+    @Order(3)
     public SecurityFilterChain regularUserAuthFilterChain(HttpSecurity http, BotAuthenticationProvider botAuthenticationProvider) throws Exception {
-        http.securityMatcher("/api/v1/auth/regular/**", "/api/v1/auth/login")
+        http.securityMatcher("/api/v1/auth/login")
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
-            .csrf(csrf -> csrf.disable()) // Disable CSRF for REST API
+            .csrf(csrf -> csrf
+                .ignoringRequestMatchers(new AntPathRequestMatcher("/api/v1/auth/login", "POST"))
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+            )
             .cors(cors -> cors.configurationSource(SecurityConfigHelper.corsConfigurationSource()))
             .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless for REST API
+                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             )
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/api/v1/auth/login").permitAll()
-                .requestMatchers("/api/v1/auth/regular/health").permitAll()
                 .anyRequest().authenticated())
             .exceptionHandling(exceptionHandling -> exceptionHandling
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-                .accessDeniedHandler((request, response, accessDeniedException) -> {
-                    log.warn("Regular user access denied for IP: {} - User: {} - Path: {} - Error: {}", 
-                        SecurityConfigHelper.getClientIpAddress(request),
-                        request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : "anonymous",
-                        request.getRequestURI(), 
-                        accessDeniedException.getMessage());
-                    
-                    response.setStatus(HttpStatus.FORBIDDEN.value());
-                    response.setContentType("application/json");
-                    response.getWriter().write("{\"error\":\"Access denied\",\"userType\":\"REGULAR_USER\",\"timestamp\":\"" + 
-                        java.time.Instant.now() + "\"}");
-                }))
-            .authenticationProvider(botAuthenticationProvider);
+                .accessDeniedHandler(customAccessDeniedHandler))
+            .formLogin(form -> form
+                .loginProcessingUrl("/api/v1/auth/login")
+                .successHandler(loginSuccessHandler)
+                .failureHandler(loginFailureHandler)
+                .permitAll()
+            )
+            .authenticationProvider(botAuthenticationProvider)
+            .addFilterBefore(new JsonLoginRequestParameterFilter(objectMapper), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -152,21 +137,22 @@ public class SecurityConfig {
      * Stateless JWT-based authentication
      */
     @Bean
-    @Order(3)
+    @Order(2) // High priority for admin API
     public SecurityFilterChain adminApiSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/api/v1/admin/**", "/api/v1/users/**", "/api/v1/rbac/**")
+        http.securityMatcher("/api/v1/users/**", "/api/v1/rbac/**")
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/api/v1/admin/health").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(customJwtAuthenticationConverter)));
+                .jwt(jwt -> jwt
+                    .decoder(jwtDecoder())
+                    .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
         SecurityConfigHelper.applyCommonCors(http);
-        SecurityConfigHelper.applyCommonExceptionHandling(http, "Admin API");
+        SecurityConfigHelper.applyCommonExceptionHandling(http, "Admin API", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
             SecurityConfigHelper.applyHttpsRequirement(http);
@@ -188,14 +174,15 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/api/v1/bot/health").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(customJwtAuthenticationConverter)));
+                .jwt(jwt -> jwt
+                    .decoder(jwtDecoder())
+                    .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
         SecurityConfigHelper.applyCommonCors(http);
-        SecurityConfigHelper.applyCommonExceptionHandling(http, "BOT API");
+        SecurityConfigHelper.applyCommonExceptionHandling(http, "BOT API", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
             SecurityConfigHelper.applyHttpsRequirement(http);
@@ -220,13 +207,15 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/favicon.ico", "/robots.txt").permitAll()
-                .anyRequest().authenticated())
+                .anyRequest().hasAnyRole("SUPERADMIN", "USER"))
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(customJwtAuthenticationConverter)));
+                .jwt(jwt -> jwt
+                    .decoder(jwtDecoder())
+                    .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
         SecurityConfigHelper.applyCommonCors(http);
-        SecurityConfigHelper.applyCommonExceptionHandling(http, "Default");
+        SecurityConfigHelper.applyCommonExceptionHandling(http, "Default", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
             SecurityConfigHelper.applyHttpsRequirement(http);
@@ -235,27 +224,29 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // ========== BEAN DEFINITIONS ==========
-
-
-
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
     }
-
-    // ========== UTILITY METHODS ==========
-
+    
     /**
-     * Check if user is superadmin
-     * This method will be implemented to determine user type
+     * JWT Decoder Bean - Critical for JWT authentication to work
+     * This was missing and causing the 403 errors
      */
-    private boolean isSuperadminUser(String username) {
-        try {
-            return authService.isSuperadminUser(username);
-        } catch (Exception e) {
-            log.debug("Failed to determine user type for {}: {}", username, e.getMessage());
-            return false;
-        }
+    @Bean
+    public JwtDecoder jwtDecoder() {
+        log.info("Configuring JWT decoder with secret key, issuer: {}, audience: {}", jwtIssuer, jwtAudience);
+        
+        // Use the same secret key as JwtService - direct string to bytes
+        SecretKeySpec secretKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey).build();
+        
+        // Apply comprehensive JWT validation with issuer
+        OAuth2TokenValidator<Jwt> combinedValidator = JwtValidators.createDefaultWithIssuer(jwtIssuer);
+        decoder.setJwtValidator(combinedValidator);
+        
+        return decoder;
     }
+    
+
 } 

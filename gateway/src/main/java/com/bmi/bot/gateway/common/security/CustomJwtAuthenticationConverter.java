@@ -2,18 +2,18 @@ package com.bmi.bot.gateway.common.security;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.ArrayList;
 
 /**
  * High-Security Custom JWT Authentication Converter
@@ -48,8 +48,18 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
      */
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
+        // Validate JWT claims first
+        if (!validateJwtClaims(jwt)) {
+            log.warn("JWT token validation failed for subject: {}", jwt.getSubject());
+            return null;
+        }
+        
         Collection<GrantedAuthority> authorities = extractAuthorities(jwt);
-        return new JwtAuthenticationToken(jwt, authorities);
+        JwtAuthenticationToken token = new JwtAuthenticationToken(jwt, authorities);
+        
+        log.debug("JWT conversion complete - Principal: {}, Authorities count: {}, Authenticated: {}", 
+            jwt.getSubject(), authorities.size(), token.isAuthenticated());
+        return token;
     }
 
     /**
@@ -98,12 +108,17 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
                     .map(role -> new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()))
                     .collect(Collectors.toList());
             }
-            
-            return List.of();
+
+            // Fallback: map userType to a role to avoid empty authorities
+            String userType = jwt.getClaim("userType");
+            if (userType != null && userType.equalsIgnoreCase("SUPERADMIN")) {
+                return List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"));
+            }
+            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
             
         } catch (Exception e) {
             log.warn("Error extracting custom authorities from JWT claims", e);
-            return List.of();
+            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
         }
     }
 
@@ -145,7 +160,7 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
                 return false;
             }
             
-            // Check user status claims
+            // Check user status claims (optional - only validate if present)
             Boolean isActive = jwt.getClaim("is_active");
             if (isActive != null && !isActive) {
                 log.warn("JWT token for inactive user: {}", jwt.getSubject());
@@ -159,9 +174,9 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
             }
             
             // Check token metadata
-            String tokenType = jwt.getClaim("token_type");
-            if (tokenType == null || !"Bearer".equals(tokenType)) {
-                log.warn("JWT token missing or invalid token_type claim");
+            String tokenType = jwt.getClaim("tokenType");
+            if (!"ACCESS".equals(tokenType)) {
+                log.warn("JWT token missing or invalid tokenType claim: {}", tokenType);
                 return false;
             }
             
