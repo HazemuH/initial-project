@@ -55,9 +55,5 @@
         <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
     </Match>
     
-    <!-- Exclude dead store in token enhancer -->
-    <Match>
-        <Class name="com.bmi.bot.gateway.common.security.CustomTokenEnhancer"/>
-        <Bug pattern="DLS_DEAD_LOCAL_STORE"/>
-    </Match>
+    
 </FindBugsFilter>

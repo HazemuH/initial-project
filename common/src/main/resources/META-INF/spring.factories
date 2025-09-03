@@ -1,13 +1,2 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-    com.bmi.common.audit.config.AuditTrailAutoConfiguration,\
-    com.bmi.common.config.CommonAutoConfiguration,\
-    com.bmi.common.config.JacksonConfiguration,\
-    com.bmi.common.error.message.config.MessageSourceAutoConfiguration,\
-    com.bmi.common.feign.config.FeignAutoConfiguration,\
-    com.bmi.common.io.config.StorageAutoConfiguration,\
-    com.bmi.common.hystrix.config.HystrixAutoConfiguration,\
-    com.bmi.common.notification.config.NotificationAutoConfiguration,\
-    com.bmi.common.security.configs.ResourceServerAutoConfiguration,\
-    com.bmi.common.security.WebSecurityAutoConfiguration,\
-    com.bmi.common.templating.config.TemplateEngineAutoConfiguration,\
-    com.bmi.common.web.config.WebMvcAutoConfiguration
+    com.bmi.common.config.CommonAutoConfiguration

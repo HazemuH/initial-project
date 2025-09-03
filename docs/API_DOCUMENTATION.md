@@ -13,6 +13,16 @@
    - [Permission Management Endpoints](#permission-management-endpoints)
    - [Security Policy Endpoints](#security-policy-endpoints)
    - [Session Management Endpoints](#session-management-endpoints)
+   - [Application Endpoints (PL & CC)](#application-endpoints-pl--cc)
+   - [Validation Endpoints](#validation-endpoints)
+   - [Campaign Management Endpoints](#campaign-management-endpoints)
+   - [Referral Code Endpoints](#referral-code-endpoints)
+   - [Product Management Endpoints](#product-management-endpoints)
+   - [Whistleblowing Endpoints](#whistleblowing-endpoints)
+   - [Audit Log Endpoints](#audit-log-endpoints)
+   - [Notifications Endpoints](#notifications-endpoints)
+   - [Public Web Endpoints](#public-web-endpoints)
+   - [Health and Readiness](#health-and-readiness)
 7. [Webhooks](#webhooks)
 8. [WebSocket Events](#websocket-events)
 
@@ -810,6 +820,326 @@ Response:
     "invalidated": 3
   }
 }
+```
+
+### Application Endpoints (PL & CC)
+
+Permissions: `APPLICATION_PL:*` or `APPLICATION_CC:*` as applicable
+
+#### List Applications (PL)
+```http
+GET /api/v1/pl/applications?status=Need+Check&page=0&size=20&search=keyword
+Authorization: Bearer {token}
+```
+
+#### Get Application Detail (PL)
+```http
+GET /api/v1/pl/applications/{id}
+Authorization: Bearer {token}
+```
+
+#### Manual Check (PL)
+```http
+POST /api/v1/pl/applications/{id}/manual-check
+Authorization: Bearer {token}
+```
+
+#### Run Validation (PL)
+```http
+POST /api/v1/pl/applications/{id}/validate
+Authorization: Bearer {token}
+```
+
+#### Forward to Processing/CardWorks (PL)
+```http
+POST /api/v1/pl/applications/{id}/forward
+Authorization: Bearer {token}
+```
+
+#### Approve (PL)
+```http
+POST /api/v1/pl/applications/{id}/approve
+Authorization: Bearer {token}
+```
+
+#### Reject (PL)
+```http
+POST /api/v1/pl/applications/{id}/reject
+Authorization: Bearer {token}
+```
+
+#### Export (PL)
+```http
+GET /api/v1/pl/applications/export?status=Approved&fromDate=2024-01-01&toDate=2024-12-31
+Authorization: Bearer {token}
+```
+
+#### Uploads Presign (PL/CC)
+```http
+POST /api/v1/applications/{type}/{id}/uploads/presign
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "files": [
+    { "filename": "ktp.jpg", "contentType": "image/jpeg" },
+    { "filename": "npwp.pdf", "contentType": "application/pdf" }
+  ]
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "data": [
+    { "filename": "ktp.jpg", "key": "apps/pl/123/ktp.jpg", "url": "https://storage/presign...", "expiresIn": 300 },
+    { "filename": "npwp.pdf", "key": "apps/pl/123/npwp.pdf", "url": "https://storage/presign...", "expiresIn": 300 }
+  ]
+}
+```
+
+#### Attach Document (PL/CC)
+```http
+POST /api/v1/applications/{type}/{id}/documents
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "key": "apps/pl/123/ktp.jpg",
+  "type": "KTP",
+  "checksum": "base64-sha256"
+}
+```
+
+Notes:
+- Replace `{type}` with `pl` or `cc`
+- All CC endpoints mirror PL paths under `/api/v1/cc/...`
+
+### Validation Endpoints
+
+Permissions: `APPLICATION_PL:VALIDATE`, `APPLICATION_CC:VALIDATE`
+
+#### Run Validations
+```http
+POST /api/v1/validation/run
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "applicationId": "pl-123",
+  "types": ["CIF", "DUKCAPIL", "AML", "BI"]
+}
+```
+
+#### Get Validation History
+```http
+GET /api/v1/validation/history?applicationId=pl-123
+Authorization: Bearer {token}
+```
+
+### Campaign Management Endpoints
+
+Permissions: `CAMPAIGN:*`
+
+#### List Campaign URLs
+```http
+GET /api/v1/campaigns/urls?page=0&size=20
+Authorization: Bearer {token}
+```
+
+#### Create Campaign URL
+```http
+POST /api/v1/campaigns/urls
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "name": "PL-Q4-2025",
+  "destination": "https://bankmayapada.co.id/pl/apply",
+  "utm": { "source": "ads", "medium": "fb", "campaign": "pl-q4" }
+}
+```
+
+#### Update Campaign URL
+```http
+PUT /api/v1/campaigns/urls/{id}
+Authorization: Bearer {token}
+```
+
+#### Delete Campaign URL
+```http
+DELETE /api/v1/campaigns/urls/{id}
+Authorization: Bearer {token}
+```
+
+### Referral Code Endpoints
+
+Permissions: `REFERRAL:*`
+
+#### List Referral Codes
+```http
+GET /api/v1/referrals?page=0&size=20
+Authorization: Bearer {token}
+```
+
+#### Create Referral Code
+```http
+POST /api/v1/referrals
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "code": "PL-AGENT-001",
+  "expiresAt": "2025-12-31T23:59:59Z",
+  "quota": 1000
+}
+```
+
+#### Update Referral Code
+```http
+PUT /api/v1/referrals/{id}
+Authorization: Bearer {token}
+```
+
+#### Delete Referral Code
+```http
+DELETE /api/v1/referrals/{id}
+Authorization: Bearer {token}
+```
+
+### Product Management Endpoints
+
+Permissions: `PRODUCT_PL:*`, `PRODUCT_CC:*`
+
+#### Credit Card Products
+```http
+GET /api/v1/products/cc
+POST /api/v1/products/cc
+GET /api/v1/products/cc/{id}
+PUT /api/v1/products/cc/{id}
+DELETE /api/v1/products/cc/{id}
+Authorization: Bearer {token}
+```
+
+#### Personal Loan Products
+```http
+GET /api/v1/products/pl
+POST /api/v1/products/pl
+GET /api/v1/products/pl/{id}
+PUT /api/v1/products/pl/{id}
+DELETE /api/v1/products/pl/{id}
+Authorization: Bearer {token}
+```
+
+### Whistleblowing Endpoints
+
+Permissions: `WHISTLE:*`
+
+#### List Cases
+```http
+GET /api/v1/whistle/cases?status=OPEN&page=0&size=20
+Authorization: Bearer {token}
+```
+
+#### Get Case Detail
+```http
+GET /api/v1/whistle/cases/{id}
+Authorization: Bearer {token}
+```
+
+#### Assign Case
+```http
+POST /api/v1/whistle/cases/{id}/assign
+Authorization: Bearer {token}
+```
+
+#### Resolve Case
+```http
+POST /api/v1/whistle/cases/{id}/resolve
+Authorization: Bearer {token}
+```
+
+#### Reject Case
+```http
+POST /api/v1/whistle/cases/{id}/reject
+Authorization: Bearer {token}
+```
+
+### Audit Log Endpoints
+
+Permissions: `AUDIT:VIEW`
+
+#### Search Audit Logs
+```http
+GET /api/v1/audit/logs?actor=john.doe&from=2024-01-01&to=2024-12-31&page=0&size=20
+Authorization: Bearer {token}
+```
+
+#### Get Audit Entry
+```http
+GET /api/v1/audit/logs/{id}
+Authorization: Bearer {token}
+```
+
+#### Export Audit Logs
+```http
+GET /api/v1/audit/logs/export?from=2024-01-01&to=2024-12-31
+Authorization: Bearer {token}
+```
+
+### Notifications Endpoints
+
+Permissions: `SYSTEM:VIEW` or specific notification permission
+
+#### Send Email
+```http
+POST /api/v1/notifications/email
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{
+  "to": ["user@bankmayapada.co.id"],
+  "subject": "Notification",
+  "template": "application-approved",
+  "variables": { "name": "John" }
+}
+```
+
+### Public Web Endpoints
+
+Rate-limited; CAPTCHA where applicable; no auth
+
+#### Personal Loan Webform
+```http
+POST /api/v1/web/pl/applications
+GET /api/v1/web/pl/presign
+```
+
+#### Credit Card Webform
+```http
+POST /api/v1/web/cc/applications
+GET /api/v1/web/cc/presign
+```
+
+#### Whistleblowing (Anonymous)
+```http
+POST /api/v1/web/whistle/reports
+```
+
+#### Rewards (Cek Poin)
+```http
+POST /api/v1/web/rewards/query
+```
+
+### Health and Readiness
+
+Environment-gated
+
+```http
+GET /actuator/health
+GET /actuator/metrics
+GET /actuator/prometheus
 ```
 
 ## Webhooks
