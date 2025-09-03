@@ -246,5 +246,4 @@ public class SecurityConfig {
         return decoder;
     }
     
-
 } 

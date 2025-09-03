@@ -21,4 +21,3 @@ public class RoleCreateRequest {
     private Boolean active;
 }
 
-

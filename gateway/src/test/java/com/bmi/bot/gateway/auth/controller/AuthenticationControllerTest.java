@@ -1,15 +1,24 @@
 package com.bmi.bot.gateway.auth.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
 import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
 import com.bmi.bot.gateway.auth.dto.LoginRequest;
 import com.bmi.bot.gateway.auth.dto.PasswordChangeRequest;
 import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.service.AuthenticationService;
+import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.bot.gateway.common.security.RateLimiterService;
 import com.bmi.bot.gateway.common.util.SecurityUtils;
 import com.bmi.common.web.service.ResponseService;
-import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.common.web.wrapper.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,15 +35,6 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDateTime;
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Test class for AuthenticationController
@@ -129,7 +129,6 @@ class AuthenticationControllerTest {
 			.issuedAt(LocalDateTime.now())
 			.expiresAt(LocalDateTime.now().plusHours(1))
 			.build();
-		
 		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
@@ -246,9 +245,6 @@ class AuthenticationControllerTest {
 		}
 	}
 
-
-	
-
 	@Test
 	@DisplayName("Should reset user password")
 	void shouldResetUserPassword() {
@@ -293,5 +289,4 @@ class AuthenticationControllerTest {
 		assertThat(data.get("securityPolicy")).isEqualTo("ACTIVE");
 	}
 
-	
 } 

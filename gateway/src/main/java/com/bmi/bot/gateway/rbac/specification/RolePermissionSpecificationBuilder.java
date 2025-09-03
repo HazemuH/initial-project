@@ -33,4 +33,3 @@ public interface RolePermissionSpecificationBuilder extends EntitySpecificationB
     Predicate searchLessThanOrEqualTo(Root<RolePermission> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
 }
 
-

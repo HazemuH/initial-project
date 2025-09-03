@@ -17,9 +17,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -382,8 +379,6 @@ public class JwtService {
 			throw new IllegalStateException("SHA-256 algorithm not available", e);
 		}
 	}
-
-
 
 	private SecurityPolicy getApplicableSecurityPolicy(boolean isSuperadmin) {
 		try {

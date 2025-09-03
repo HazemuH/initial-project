@@ -44,4 +44,3 @@ public interface PermissionSpecificationBuilder extends EntitySpecificationBuild
 										  SingleCriterion criterion);
 }
 
-

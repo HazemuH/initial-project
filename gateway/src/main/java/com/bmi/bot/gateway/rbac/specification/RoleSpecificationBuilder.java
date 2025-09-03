@@ -41,4 +41,3 @@ public interface RoleSpecificationBuilder extends EntitySpecificationBuilder<Rol
 										  SingleCriterion criterion);
 }
 
-

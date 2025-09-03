@@ -4,20 +4,20 @@ import com.bmi.bot.gateway.auth.service.LdapService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.core.AttributesMapper;
+import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.filter.EqualsFilter;
 import org.springframework.ldap.filter.Filter;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
-
 import org.springframework.stereotype.Service;
 
-import javax.naming.directory.Attributes;
 import java.util.List;
 import java.util.Optional;
+
+import javax.naming.directory.Attributes;
 
 /**
  * LDAP Service Implementation

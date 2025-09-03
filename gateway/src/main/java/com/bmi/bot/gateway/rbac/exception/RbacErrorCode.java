@@ -8,4 +8,3 @@ public enum RbacErrorCode {
 	ROLE_NAME_CONFLICT
 }
 
-

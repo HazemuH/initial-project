@@ -193,7 +193,6 @@ public class UserManagementController {
     public ResponseEntity<ApiResponse<UserProfileResponse>> getCurrentUserProfile() {
         String username = SecurityUtils.getCurrentUsername();
 
-        
         UserProfileResponse profile = userManagementService.getCurrentUserProfile(username);
         return responseService.toResponse(ApiResponse.success(profile, "User profile retrieved successfully"));
     }

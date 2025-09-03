@@ -22,4 +22,3 @@ public @interface EnableQuerySpecification {
     Class<?>[] basePackageClasses() default {};
 }
 
-

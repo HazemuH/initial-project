@@ -40,4 +40,3 @@ public interface SecurityPolicySpecificationBuilder extends EntitySpecificationB
 	Predicate searchLessThanOrEqualTo(Root<SecurityPolicy> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
 }
 
-

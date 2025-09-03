@@ -7,4 +7,3 @@ public interface IdCountProjection {
 	long getCount();
 }
 
-

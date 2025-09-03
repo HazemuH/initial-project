@@ -5,16 +5,16 @@ import com.bmi.common.specification.executor.DefaultOperationExecutor;
 import com.bmi.common.specification.executor.OperationExecutor;
 import com.bmi.common.specification.operation.Operator;
 import com.bmi.common.specification.resolver.exception.ExtendedNoSuchFieldException;
-import java.util.Arrays;
-import org.springframework.beans.BeansException;
-import org.springframework.beans.factory.BeanFactory;
-import org.springframework.beans.factory.BeanFactoryAware;
-
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.BeanFactory;
+import org.springframework.beans.factory.BeanFactoryAware;
+
 import java.lang.reflect.Field;
+import java.util.Arrays;
 
 public class OperationExecutorResolver implements BeanFactoryAware {
 

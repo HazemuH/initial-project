@@ -77,4 +77,3 @@ public interface RbacService {
 	void refreshUserPermissions(User user);
 }
 
-

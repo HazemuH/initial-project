@@ -1,9 +1,9 @@
 package com.bmi.common.web.resolver;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.Locale;
 
 public class CookieHeaderLocaleResolver extends CookieLocaleResolver {

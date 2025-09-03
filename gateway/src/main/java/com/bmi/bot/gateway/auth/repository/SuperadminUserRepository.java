@@ -47,8 +47,6 @@ public interface SuperadminUserRepository extends
      */
     Optional<SuperadminUser> findByUsernameAndAccountStatus(String username, SuperadminUser.AccountStatus accountStatus);
 
-
-
     /**
      * Find all superadmin users by account status
      * 

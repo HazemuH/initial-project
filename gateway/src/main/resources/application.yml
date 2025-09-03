@@ -484,8 +484,6 @@ ssl:
   key-store-type: PKCS12
   key-alias: ${SSL_KEY_ALIAS:bot-api-gateway} 
 
-
-
 # Monitoring Configuration
 management:
   endpoints:

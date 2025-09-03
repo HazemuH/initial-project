@@ -1,6 +1,5 @@
 package com.bmi.bot.gateway.common.monitoring;
 
-
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;

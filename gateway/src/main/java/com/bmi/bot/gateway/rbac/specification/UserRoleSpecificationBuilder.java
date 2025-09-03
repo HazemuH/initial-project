@@ -34,4 +34,3 @@ public interface UserRoleSpecificationBuilder extends EntitySpecificationBuilder
     Predicate searchLessThanOrEqualTo(Root<UserRole> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
 }
 
-

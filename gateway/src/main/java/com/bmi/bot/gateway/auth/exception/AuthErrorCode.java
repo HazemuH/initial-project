@@ -22,4 +22,3 @@ public enum AuthErrorCode {
     INTERNAL_ERROR
 }
 
-

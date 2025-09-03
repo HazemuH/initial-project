@@ -6,7 +6,6 @@ import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.entity.SuperadminUser;
 
-
 /**
  * Authentication Service Interface
  * Handles authentication for both superadmin and regular users

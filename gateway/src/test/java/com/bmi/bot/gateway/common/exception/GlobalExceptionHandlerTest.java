@@ -1,9 +1,12 @@
 package com.bmi.bot.gateway.common.exception;
 
-import com.bmi.common.web.wrapper.ApiResponse;
-import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
+import com.bmi.common.web.wrapper.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -38,10 +41,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 /**
  * Test class for GlobalExceptionHandler
  */
@@ -54,8 +53,6 @@ class GlobalExceptionHandlerTest {
 
 	@Mock
 	private ThreatDetectionService threatDetectionService;
-
-
 
 	@Mock
 	private HttpServletRequest request;

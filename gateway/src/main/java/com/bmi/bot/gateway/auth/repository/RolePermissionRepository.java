@@ -9,4 +9,3 @@ import org.springframework.stereotype.Repository;
 public interface RolePermissionRepository extends JpaRepository<RolePermission, String>, JpaSpecificationExecutor<RolePermission> {
 }
 
-

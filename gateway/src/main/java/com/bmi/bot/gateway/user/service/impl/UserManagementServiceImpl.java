@@ -140,7 +140,6 @@ public class UserManagementServiceImpl implements UserManagementService {
     public Optional<User> findById(String id) {
         Assert.hasText(id, "User ID cannot be empty");
         
-
         return userRepository.findById(id);
     }
     
@@ -189,8 +188,6 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Override
     public List<UserSessionResponse> getUserSessions(User user) {
         Assert.notNull(user, "User cannot be null");
-        
-
         
         List<UserSession> sessions = userSessionRepository.findByUser_IdAndIsActiveTrue(user.getId());
         

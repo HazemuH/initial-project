@@ -7,4 +7,3 @@ public enum SecurityPolicyErrorCode {
 	SECURITY_POLICY_RENAME_FORBIDDEN
 }
 
-

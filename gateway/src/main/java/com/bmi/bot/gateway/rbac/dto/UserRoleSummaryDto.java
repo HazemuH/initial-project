@@ -18,4 +18,3 @@ public class UserRoleSummaryDto {
 	private boolean active;
 }
 
-

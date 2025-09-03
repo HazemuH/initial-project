@@ -1,16 +1,14 @@
 package com.bmi.common.specification.util;
 
-import java.lang.IllegalArgumentException;
 import com.bmi.common.specification.executor.DefaultOperationExecutor;
 import com.bmi.common.specification.executor.OperationExecutorWrapper;
 import com.bmi.common.specification.operation.Operator;
-
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,8 +25,6 @@ public final class SpecificationUtil {
         executor.putEqualExecutor("id",
             DefaultOperationExecutor.<String>buildExecutor(Operator.EQUAL, "id"));
     }
-
-
 
     public static Boolean castToBoolean(Object value) {
         if (value.toString().equalsIgnoreCase(Boolean.TRUE.toString())) {

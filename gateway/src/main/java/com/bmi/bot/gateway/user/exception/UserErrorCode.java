@@ -7,4 +7,3 @@ public enum UserErrorCode {
 	USERNAME_NOT_IN_LDAP
 }
 
-

@@ -21,4 +21,3 @@ public class RolePermissionSummaryDto {
     private boolean active;
 }
 
-

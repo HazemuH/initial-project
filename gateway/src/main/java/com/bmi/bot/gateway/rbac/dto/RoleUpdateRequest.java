@@ -16,4 +16,3 @@ public class RoleUpdateRequest {
     private Boolean active;
 }
 
-

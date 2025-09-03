@@ -45,4 +45,3 @@ public interface UserSpecificationBuilder extends EntitySpecificationBuilder<Use
 	                                  SingleCriterion criterion);
 }
 
-

@@ -112,4 +112,3 @@ public class JsonLoginRequestParameterFilter extends OncePerRequestFilter {
     }
 }
 
-

@@ -14,4 +14,3 @@ public class AssignRoleRequest {
 	private String roleId;
 }
 
-
