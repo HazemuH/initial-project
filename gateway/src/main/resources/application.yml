@@ -55,9 +55,9 @@ spring:
           time_zone: UTC
           batch_size: 50
           fetch_size: 100
-        format_sql: true
+        format_sql: false
         show_sql: false
-        use_sql_comments: true
+        use_sql_comments: false
         order_inserts: true
         order_updates: true
         batch_versioned_data: true
@@ -111,7 +111,7 @@ spring:
   
   # Flyway Migration Configuration
   flyway:
-    enabled: false  # Disable auto-configuration, use custom config
+    enabled: true
     baseline-on-migrate: true
     validate-on-migrate: true
     out-of-order: false
@@ -183,15 +183,15 @@ ldap:
   group-search-base: ${LDAP_GROUP_SEARCH_BASE:ou=BOT-OU,dc=onlinemayapada,dc=local}
   group-search-filter: ${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}
   group-role-attribute: ${LDAP_GROUP_ROLE_ATTRIBUTE:cn}
-  connection-timeout: 5000
-  read-timeout: 5000
+  connection-timeout: "5000"
+  read-timeout: "5000"
   pool:
-    max-active: 10
-    max-idle: 5
-    min-idle: 2
-    max-wait: 30000
-    time-between-eviction-runs: 60000
-    min-evictable-idle-time: 300000
+    max-active: "10"
+    max-idle: "5"
+    min-idle: "2"
+    max-wait: "30000"
+    time-between-eviction-runs: "60000"
+    min-evictable-idle-time: "300000"
     test-on-borrow: true
     test-on-return: false
     test-while-idle: true
@@ -293,13 +293,13 @@ management:
 # Logging Configuration
 logging:
   level:
-    root: INFO
-    com.bmi.bot.gateway: INFO
-    org.springframework.security: INFO
-    org.flywaydb: DEBUG
-    org.springframework.boot.autoconfigure.flyway: DEBUG
-    org.flywaydb.core.internal.database: DEBUG
-    org.flywaydb.core.internal.jdbc: DEBUG
+    root: WARN
+    com.bmi.bot.gateway: WARN
+    org.springframework.security: WARN
+    org.flywaydb: ERROR
+    org.springframework.boot.autoconfigure.flyway: ERROR
+    org.flywaydb.core.internal.database: ERROR
+    org.flywaydb.core.internal.jdbc: ERROR
     org.springframework.context.support.PostProcessorRegistrationDelegate$BeanPostProcessorChecker: ERROR
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
@@ -314,14 +314,7 @@ logging:
       max-history: 30
       total-size-cap: 3GB
 
-# JWT Configuration
-jwt:
-  secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
-  expiration: 900000 # 15 minutes in milliseconds
-  refresh-expiration: 1209600000 # 14 days in milliseconds
-  issuer: BOT-API
-  audience: BOT-API-Users
-  subject-prefix: BOT_USER_
+# JWT Configuration (defaults moved to profile-specific blocks)
 
 # Security Policy Configuration
 security:
@@ -424,7 +417,7 @@ performance:
 spring:
   config:
     activate:
-      on-profile: development
+      on-profile: dev
   datasource:
     hikari:
       maximum-pool-size: 10
@@ -437,8 +430,8 @@ spring:
         min-idle: 2
 logging:
   level:
-    com.bmi.bot.gateway: DEBUG
-    org.springframework.security: DEBUG
+    com.bmi.bot.gateway: INFO
+    org.springframework.security: INFO
 
 ---
 spring:
@@ -464,7 +457,7 @@ logging:
 spring:
   config:
     activate:
-      on-profile: production
+      on-profile: prod
   datasource:
     hikari:
       maximum-pool-size: 30
@@ -525,5 +518,14 @@ springdoc:
 # Application Configuration
 app:
   version: 1.0.0
-  environment: ${APP_ENVIRONMENT:production}
+  environment: ${APP_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:production}}
   debug: ${APP_DEBUG:false} 
+
+# Production defaults
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
+  expiration: 900000
+  refresh-expiration: 1209600000
+  issuer: BOT-API
+  audience: BOT-API-Users
+  subject-prefix: BOT_USER_
