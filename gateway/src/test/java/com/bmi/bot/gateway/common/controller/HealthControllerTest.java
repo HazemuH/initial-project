@@ -4,6 +4,7 @@ import com.bmi.common.web.wrapper.ApiResponse;
 import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
 import org.junit.jupiter.api.BeforeEach;
+import com.bmi.common.web.service.ResponseService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +47,9 @@ class HealthControllerTest {
     @Mock
     private JdbcTemplate jdbcTemplate;
 
+    @Mock
+    private ResponseService responseService;
+
     private HealthController healthController;
 
     @BeforeEach
@@ -55,10 +59,13 @@ class HealthControllerTest {
         doNothing().when(valueOperations).set(anyString(), any(), any());
         // Mock Redis get operation to return "test" by default
         when(valueOperations.get(anyString())).thenReturn("test");
+        when(responseService.toResponse(any(ApiResponse.class)))
+            .thenAnswer(inv -> ResponseEntity.ok(inv.getArgument(0)));
         healthController = new HealthController(
             securityMetrics, 
             threatDetectionService, 
             redisTemplate, 
+            responseService,
             jdbcTemplate
         );
     }

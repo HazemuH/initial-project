@@ -1,7 +1,6 @@
 package com.bmi.common.specification.executor;
 
-import com.bmi.common.error.CommonErrorCode;
-import com.bmi.common.exception.ApplicationException;
+import java.lang.IllegalArgumentException;
 import com.bmi.common.specification.criteria.SingleCriterion;
 import com.bmi.common.specification.operation.SearchOperation;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -85,21 +84,21 @@ public class OperationExecutorWrapper {
     public OperationExecutor getEqualExecutor(String key) {
         return Optional.ofNullable(equalExecutor.get(key)).orElseThrow(() -> {
             log.warn(String.format("Invalid Search Criterion of key: %s with equal operation", key));
-            return new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, "Invalid Search Criterion");
+            return new IllegalArgumentException("Invalid Search Criterion");
         });
     }
 
     public OperationExecutor getLessThanEqualExecutor(String key) {
         return Optional.ofNullable(lessThanExecutor.get(key)).orElseThrow(() -> {
             log.warn(String.format("Invalid Search Criterion of key: %s with less equal operation", key));
-            return new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, "Invalid Search Criterion");
+            return new IllegalArgumentException("Invalid Search Criterion");
         });
     }
 
     public OperationExecutor getGreaterThanEqualExecutor(String key) {
         return Optional.ofNullable(greaterThanExecutor.get(key)).orElseThrow(() -> {
             log.warn(String.format("Invalid Search Criterion of key: %s with greater equal operation", key));
-            return new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, "Invalid Search Criterion");
+            return new IllegalArgumentException("Invalid Search Criterion");
         });
     }
 

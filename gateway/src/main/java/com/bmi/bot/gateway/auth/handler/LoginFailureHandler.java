@@ -1,0 +1,71 @@
+package com.bmi.bot.gateway.auth.handler;
+
+import com.bmi.common.audit.Audit;
+import com.bmi.bot.gateway.common.config.SecurityConfigHelper;
+import com.bmi.common.exception.UserAccountException;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class LoginFailureHandler implements AuthenticationFailureHandler {
+
+	@Override
+	@Audit(userType = "AUTH", action = "LOGIN_FAILURE")
+	public void onAuthenticationFailure(HttpServletRequest request,
+									 	HttpServletResponse response,
+									 	AuthenticationException exception) throws IOException, ServletException {
+		try {
+			String username = request.getParameter("username");
+			String clientIp = SecurityConfigHelper.getClientIpAddress(request);
+			String clientDomain = SecurityConfigHelper.getClientDomain(request);
+			String errorMessage = getErrorMessage(exception);
+
+			log.warn("Authentication failure for IP: {} - Domain: {} - User: {} - Error: {}",
+				clientIp, clientDomain, username, exception.getMessage());
+
+			response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+			response.setContentType("application/json");
+			response.getWriter().write("{\"error\":\"" + errorMessage + "\",\"timestamp\":\"" +
+				java.time.Instant.now() + "\"}");
+		} catch (Exception e) {
+			log.error("Error in login failure handler", e);
+			response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+			response.setContentType("application/json");
+			response.getWriter().write("{\"error\":\"Internal server error\",\"timestamp\":\"" +
+				java.time.Instant.now() + "\"}");
+		}
+	}
+
+	private String getErrorMessage(AuthenticationException exception) {
+		if (exception instanceof UserAccountException.UserPasswordIsNotSetException) {
+			return "User password is not set. Please contact administrator.";
+		} else if (exception instanceof UserAccountException.UserAccountLockedException) {
+			return "Your account has been locked due to multiple failed login attempts. Please contact administrator.";
+		} else if (exception instanceof UserAccountException.UserAccountDisabledException) {
+			return "Your account has been disabled. Please contact administrator.";
+		} else if (exception instanceof BadCredentialsException) {
+			return "Invalid username or password. Please try again.";
+		} else if (exception instanceof LockedException) {
+			return "Your account has been locked. Please contact administrator.";
+		} else if (exception instanceof DisabledException) {
+			return "Your account has been disabled. Please contact administrator.";
+		} else {
+			return "Authentication failed. Please try again or contact administrator.";
+		}
+	}
+}
+
+

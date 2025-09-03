@@ -1,6 +1,9 @@
 package com.bmi.bot.gateway.auth.repository;
 
 import com.bmi.bot.gateway.auth.entity.Role;
+import com.bmi.bot.gateway.rbac.dto.RoleDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -130,10 +133,42 @@ public interface RoleRepository extends
     List<Role> findRolesByUser_Id(@Param("userId") String userId);
     
     /**
-     * Find roles with permission count
-     * 
-     * @return list of roles with permission counts
+     * Find roles with permission count (legacy tuple)
      */
     @Query("SELECT r, COUNT(rp.permission.id) as permissionCount FROM Role r LEFT JOIN r.rolePermissions rp WHERE r.active = true GROUP BY r ORDER BY r.roleName")
     List<Object[]> findRolesWithPermissionCount();
+
+    /**
+     * Find role summaries as DTO (preferred)
+     */
+    @Query("SELECT new com.bmi.bot.gateway.rbac.dto.RoleDto(r.id, r.roleName, r.roleDescription, r.active, r.systemRole, COUNT(rp.permission.id)) "
+        + "FROM Role r LEFT JOIN r.rolePermissions rp "
+        + "WHERE r.active = true "
+        + "GROUP BY r.id, r.roleName, r.roleDescription, r.active, r.systemRole "
+        + "ORDER BY r.roleName")
+    List<RoleDto> findRoleSummaries();
+
+    /**
+     * Find role summaries as pageable DTOs (preferred)
+     */
+    @Query(value = "SELECT new com.bmi.bot.gateway.rbac.dto.RoleDto(r.id, r.roleName, r.roleDescription, r.active, r.systemRole, COUNT(rp.permission.id)) "
+        + "FROM Role r LEFT JOIN r.rolePermissions rp "
+        + "WHERE r.active = true "
+        + "GROUP BY r.id, r.roleName, r.roleDescription, r.active, r.systemRole",
+        countQuery = "SELECT COUNT(r) FROM Role r WHERE r.active = true")
+    Page<RoleDto> findRoleSummaries(Pageable pageable);
+
+    /**
+     * Find role entities by specification with paging
+     */
+    org.springframework.data.domain.Page<Role> findAll(org.springframework.data.jpa.domain.Specification<Role> specification, Pageable pageable);
+
+    /**
+     * Find a single role summary by id as DTO
+     */
+    @Query("SELECT new com.bmi.bot.gateway.rbac.dto.RoleDto(r.id, r.roleName, r.roleDescription, r.active, r.systemRole, COUNT(rp.permission.id)) "
+        + "FROM Role r LEFT JOIN r.rolePermissions rp "
+        + "WHERE r.id = :roleId "
+        + "GROUP BY r.id, r.roleName, r.roleDescription, r.active, r.systemRole")
+    Optional<RoleDto> findRoleSummaryById(@Param("roleId") String roleId);
 } 

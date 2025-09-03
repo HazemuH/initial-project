@@ -1,7 +1,6 @@
 package com.bmi.common.specification.util;
 
-import com.bmi.common.error.CommonErrorCode;
-import com.bmi.common.exception.ApplicationException;
+import java.lang.IllegalArgumentException;
 import com.bmi.common.specification.executor.DefaultOperationExecutor;
 import com.bmi.common.specification.executor.OperationExecutorWrapper;
 import com.bmi.common.specification.operation.Operator;
@@ -42,8 +41,7 @@ public final class SpecificationUtil {
         } else if (value.toString().equalsIgnoreCase(Boolean.FALSE.toString())) {
             return false;
         } else {
-            throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA,
-                "Invalid Search Criterion");
+            throw new IllegalArgumentException("Invalid Search Criterion");
         }
     }
 

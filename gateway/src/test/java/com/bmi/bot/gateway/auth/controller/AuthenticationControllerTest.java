@@ -9,6 +9,7 @@ import com.bmi.bot.gateway.auth.service.AuthenticationService;
 import com.bmi.bot.gateway.common.security.RateLimiterService;
 import com.bmi.bot.gateway.common.util.SecurityUtils;
 import com.bmi.common.web.service.ResponseService;
+import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.common.web.wrapper.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +31,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Test class for AuthenticationController
@@ -60,6 +65,11 @@ class AuthenticationControllerTest {
 			responseService, 
 			rateLimiterService
 		);
+
+		when(responseService.success(any(), anyString()))
+			.thenAnswer(inv -> ApiResponse.success(inv.getArgument(0), inv.getArgument(1)));
+		when(responseService.toResponse(any(ApiResponse.class)))
+			.thenAnswer(inv -> ResponseEntity.ok(inv.getArgument(0)));
 	}
 
 	@Test
@@ -85,9 +95,8 @@ class AuthenticationControllerTest {
 		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
-		when(authenticationService.isSuperadminUser("superadmin")).thenReturn(true);
-		when(authenticationService.authenticateSuperadmin("superadmin", "password", "192.168.1.1"))
-			.thenReturn(result);
+		when(authenticationService.authenticateUser("superadmin", "password", "192.168.1.1"))
+			.thenReturn(authResult);
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(() -> SecurityUtils.getClientIpAddress(httpRequest))
@@ -127,9 +136,8 @@ class AuthenticationControllerTest {
 		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
-		when(authenticationService.isSuperadminUser("user")).thenReturn(false);
-		when(authenticationService.authenticateRegularUser("user", "password", "192.168.1.1"))
-			.thenReturn(result);
+		when(authenticationService.authenticateUser("user", "password", "192.168.1.1"))
+			.thenReturn(authResult);
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(() -> SecurityUtils.getClientIpAddress(httpRequest))
@@ -154,26 +162,19 @@ class AuthenticationControllerTest {
 		request.setUsername("user");
 		request.setPassword("wrongpassword");
 		
-		ApiResponse<AuthenticationResult> result = ApiResponse.error("Invalid credentials");
-		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
-		when(authenticationService.isSuperadminUser("user")).thenReturn(false);
-		when(authenticationService.authenticateRegularUser("user", "wrongpassword", "192.168.1.1"))
-			.thenReturn(result);
+		when(authenticationService.authenticateUser("user", "wrongpassword", "192.168.1.1"))
+			.thenThrow(new BusinessException("AUTH_FAILED", "Invalid credentials", HttpStatus.UNAUTHORIZED));
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(() -> SecurityUtils.getClientIpAddress(httpRequest))
 				.thenReturn("192.168.1.1");
 
 			// When
-			ResponseEntity<ApiResponse<AuthenticationResult>> response = 
-				authenticationController.login(request, httpRequest);
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getData()).isEqualTo(result.getData());
+			assertThatThrownBy(() -> authenticationController.login(request, httpRequest))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("AUTH_FAILED");
 		}
 	}
 
@@ -193,13 +194,9 @@ class AuthenticationControllerTest {
 				.thenReturn("192.168.1.1");
 
 			// When
-			ResponseEntity<ApiResponse<AuthenticationResult>> response = 
-				authenticationController.login(request, httpRequest);
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getMessage()).contains("Too many login attempts");
+			assertThatThrownBy(() -> authenticationController.login(request, httpRequest))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("RATE_LIMITED");
 		}
 	}
 
@@ -213,20 +210,17 @@ class AuthenticationControllerTest {
 		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
-		when(authenticationService.isSuperadminUser("user")).thenThrow(new RuntimeException("Service error"));
+		when(authenticationService.authenticateUser("user", "password", "192.168.1.1"))
+			.thenThrow(new RuntimeException("Service error"));
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(() -> SecurityUtils.getClientIpAddress(httpRequest))
 				.thenReturn("192.168.1.1");
 
 			// When
-			ResponseEntity<ApiResponse<AuthenticationResult>> response = 
-				authenticationController.login(request, httpRequest);
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getMessage()).contains("Internal server error");
+			assertThatThrownBy(() -> authenticationController.login(request, httpRequest))
+				.isInstanceOf(RuntimeException.class)
+				.hasMessageContaining("Service error");
 		}
 	}
 
@@ -239,10 +233,7 @@ class AuthenticationControllerTest {
 		request.setCurrentPassword("oldpass");
 		request.setNewPassword("newpass");
 		
-		ApiResponse<Void> result = ApiResponse.success("Password changed successfully");
-		
-		when(authenticationService.changeSuperadminPassword("superadmin", "oldpass", "newpass", "currentuser"))
-			.thenReturn(result);
+		doNothing().when(authenticationService).changeSuperadminPassword("superadmin", "oldpass", "newpass", "currentuser");
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(SecurityUtils::getCurrentUsername).thenReturn("currentuser");
@@ -254,88 +245,20 @@ class AuthenticationControllerTest {
 			// Then
 			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getMessage()).contains("Password changed successfully");
+			assertThat(response.getBody().getMessage()).contains("Password changed");
 		}
 	}
 
-	@Test
-	@DisplayName("Should handle superadmin account unlock")
-	void shouldHandleSuperadminAccountUnlock() {
-		// Given
-		ApiResponse<Void> result = ApiResponse.success("Account unlocked successfully");
-		
-		when(authenticationService.unlockSuperadminAccount("superadmin", "currentuser"))
-			.thenReturn(result);
 
-		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
-			mockedSecurityUtils.when(SecurityUtils::getCurrentUsername).thenReturn("currentuser");
-
-			// When
-			ResponseEntity<ApiResponse<Void>> response = 
-				authenticationController.unlockSuperadminAccount("superadmin");
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getMessage()).contains("Account unlocked successfully");
-		}
-	}
-
-	@Test
-	@DisplayName("Should get superadmin profile")
-	void shouldGetSuperadminProfile() {
-		// Given
-		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
-			mockedSecurityUtils.when(SecurityUtils::getCurrentUsername).thenReturn("superadmin");
-
-			// When
-			ResponseEntity<ApiResponse<Object>> response = 
-				authenticationController.getSuperadminProfile();
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getData()).isInstanceOf(Map.class);
-			
-			@SuppressWarnings("unchecked")
-			Map<String, Object> data = (Map<String, Object>) response.getBody().getData();
-			assertThat(data.get("username")).isEqualTo("superadmin");
-			assertThat(data.get("userType")).isEqualTo("SUPERADMIN");
-		}
-	}
-
-	@Test
-	@DisplayName("Should get regular user profile")
-	void shouldGetRegularUserProfile() {
-		// Given
-		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
-			mockedSecurityUtils.when(SecurityUtils::getCurrentUsername).thenReturn("user");
-
-			// When
-			ResponseEntity<ApiResponse<Object>> response = 
-				authenticationController.getRegularUserProfile();
-
-			// Then
-			assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-			assertThat(response.getBody()).isNotNull();
-			assertThat(response.getBody().getData()).isInstanceOf(Map.class);
-			
-			@SuppressWarnings("unchecked")
-			Map<String, Object> data = (Map<String, Object>) response.getBody().getData();
-			assertThat(data.get("username")).isEqualTo("user");
-			assertThat(data.get("userType")).isEqualTo("REGULAR_USER");
-		}
-	}
+	
 
 	@Test
 	@DisplayName("Should reset user password")
 	void shouldResetUserPassword() {
 		// Given
 		PasswordResetResult resetResult = new PasswordResetResult();
-		ApiResponse<PasswordResetResult> result = ApiResponse.success(resetResult, "Password reset successful");
-		
 		when(authenticationService.resetUserPassword("user", "admin"))
-			.thenReturn(result);
+			.thenReturn(resetResult);
 
 		try (MockedStatic<SecurityUtils> mockedSecurityUtils = mockStatic(SecurityUtils.class)) {
 			mockedSecurityUtils.when(SecurityUtils::getCurrentUsername).thenReturn("admin");
@@ -373,39 +296,5 @@ class AuthenticationControllerTest {
 		assertThat(data.get("securityPolicy")).isEqualTo("ACTIVE");
 	}
 
-	@Test
-	@DisplayName("Should perform superadmin health check")
-	void shouldPerformSuperadminHealthCheck() {
-		// When
-		ResponseEntity<ApiResponse<Object>> response = 
-			authenticationController.superadminHealthCheck();
-
-		// Then
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getBody()).isNotNull();
-		assertThat(response.getBody().getData()).isInstanceOf(Map.class);
-		
-		@SuppressWarnings("unchecked")
-		Map<String, Object> data = (Map<String, Object>) response.getBody().getData();
-		assertThat(data.get("status")).isEqualTo("UP");
-		assertThat(data.get("userType")).isEqualTo("SUPERADMIN");
-	}
-
-	@Test
-	@DisplayName("Should perform regular user health check")
-	void shouldPerformRegularUserHealthCheck() {
-		// When
-		ResponseEntity<ApiResponse<Object>> response = 
-			authenticationController.regularUserHealthCheck();
-
-		// Then
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-		assertThat(response.getBody()).isNotNull();
-		assertThat(response.getBody().getData()).isInstanceOf(Map.class);
-		
-		@SuppressWarnings("unchecked")
-		Map<String, Object> data = (Map<String, Object>) response.getBody().getData();
-		assertThat(data.get("status")).isEqualTo("UP");
-		assertThat(data.get("userType")).isEqualTo("REGULAR_USER");
-	}
+	
 } 

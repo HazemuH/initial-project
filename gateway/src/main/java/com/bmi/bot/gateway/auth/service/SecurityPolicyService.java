@@ -5,6 +5,7 @@ import com.bmi.bot.gateway.auth.dto.SecurityPolicyResponse;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
 import java.util.Optional;
@@ -62,6 +63,8 @@ public interface SecurityPolicyService {
      * @return page of security policies
      */
     Page<SecurityPolicy> findAll(Pageable pageable);
+
+    Page<SecurityPolicy> findAll(Specification<SecurityPolicy> specification, Pageable pageable);
     
     /**
      * Find all active security policies

@@ -36,7 +36,7 @@ import java.util.Set;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/admin/roles")
+@RequestMapping("/api/v1/roles")
 @RequiredArgsConstructor
 @Tag(name = "Roles", description = "Role management endpoints")
 public class RoleController {
@@ -55,8 +55,7 @@ public class RoleController {
         Role role = roleService.create(request);
         RoleResponse response = roleService.toResponse(role);
         
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(responseService.success(response, "Role created successfully"));
+        return responseService.toResponse(responseService.success(response, "Role created successfully"), HttpStatus.CREATED);
     }
     
     @GetMapping
@@ -70,7 +69,7 @@ public class RoleController {
         Page<Role> roles = roleService.findAll(pageable);
         Page<RoleResponse> responses = roles.map(roleService::toResponse);
         
-        return ResponseEntity.ok(responseService.success(responses, "Roles retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "Roles retrieved successfully"));
     }
     
     @GetMapping("/active")
@@ -83,7 +82,7 @@ public class RoleController {
         List<Role> roles = roleService.findAllActive();
         List<RoleResponse> responses = roleService.toResponseList(roles);
         
-        return ResponseEntity.ok(responseService.success(responses, "Active roles retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "Active roles retrieved successfully"));
     }
     
     @GetMapping("/system")
@@ -96,7 +95,7 @@ public class RoleController {
         List<Role> roles = roleService.findAllSystemRoles();
         List<RoleResponse> responses = roleService.toResponseList(roles);
         
-        return ResponseEntity.ok(responseService.success(responses, "System roles retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "System roles retrieved successfully"));
     }
     
     @GetMapping("/non-system")
@@ -109,7 +108,7 @@ public class RoleController {
         List<Role> roles = roleService.findAllNonSystemRoles();
         List<RoleResponse> responses = roleService.toResponseList(roles);
         
-        return ResponseEntity.ok(responseService.success(responses, "Non-system roles retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "Non-system roles retrieved successfully"));
     }
     
     @GetMapping("/{id}")
@@ -122,7 +121,7 @@ public class RoleController {
         
         RoleResponse response = roleService.toResponse(role);
         
-        return ResponseEntity.ok(responseService.success(response, "Role retrieved successfully"));
+        return responseService.toResponse(responseService.success(response, "Role retrieved successfully"));
     }
     
     @GetMapping("/name/{roleName}")
@@ -138,7 +137,7 @@ public class RoleController {
         
         RoleResponse response = roleService.toResponse(role);
         
-        return ResponseEntity.ok(responseService.success(response, "Role retrieved successfully"));
+        return responseService.toResponse(responseService.success(response, "Role retrieved successfully"));
     }
     
     @PutMapping("/{id}")
@@ -153,7 +152,7 @@ public class RoleController {
         Role updatedRole = roleService.update(role, request);
         RoleResponse response = roleService.toResponse(updatedRole);
         
-        return ResponseEntity.ok(responseService.success(response, "Role updated successfully"));
+        return responseService.toResponse(responseService.success(response, "Role updated successfully"));
     }
     
     @DeleteMapping("/{id}")
@@ -166,7 +165,7 @@ public class RoleController {
         
         roleService.delete(role);
         
-        return ResponseEntity.ok(responseService.success(null, "Role deleted successfully"));
+        return responseService.toResponse(responseService.success(null, "Role deleted successfully"));
     }
     
     @PostMapping("/{id}/activate")
@@ -179,7 +178,7 @@ public class RoleController {
         
         roleService.activate(role);
         
-        return ResponseEntity.ok(responseService.success(null, "Role activated successfully"));
+        return responseService.toResponse(responseService.success(null, "Role activated successfully"));
     }
     
     @PostMapping("/{id}/deactivate")
@@ -192,11 +191,11 @@ public class RoleController {
         
         roleService.deactivate(role);
         
-        return ResponseEntity.ok(responseService.success(null, "Role deactivated successfully"));
+        return responseService.toResponse(responseService.success(null, "Role deactivated successfully"));
     }
     
     @GetMapping("/check-name/{roleName}")
-    @PreAuthorize("hasPermission('ROLE_VIEW')")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
     @Operation(summary = "Check if role name exists", description = "Checks if a role name already exists")
     public ResponseEntity<ApiResponse<Boolean>> checkRoleNameExists(
             @Parameter(description = "Role name to check") @PathVariable String roleName) {
@@ -205,7 +204,7 @@ public class RoleController {
         
         boolean exists = roleService.existsByRoleName(roleName);
         
-        return ResponseEntity.ok(responseService.success(exists, "Role name existence checked successfully"));
+        return responseService.toResponse(responseService.success(exists, "Role name existence checked successfully"));
     }
     
     @PostMapping("/{id}/permissions")
@@ -219,7 +218,7 @@ public class RoleController {
         
         roleService.assignPermissions(role, permissionIds);
         
-        return ResponseEntity.ok(responseService.success(null, "Permissions assigned successfully"));
+        return responseService.toResponse(responseService.success(null, "Permissions assigned successfully"));
     }
     
     @DeleteMapping("/{id}/permissions")
@@ -233,11 +232,11 @@ public class RoleController {
         
         roleService.removePermissions(role, permissionIds);
         
-        return ResponseEntity.ok(responseService.success(null, "Permissions removed successfully"));
+        return responseService.toResponse(responseService.success(null, "Permissions removed successfully"));
     }
     
     @GetMapping("/{id}/permissions")
-    @PreAuthorize("hasPermission('ROLE_VIEW')")
+    @PreAuthorize("hasPermission('ROLE', 'VIEW')")
     @Operation(summary = "Get role permissions", description = "Retrieves all permissions assigned to a role")
     public ResponseEntity<ApiResponse<Set<String>>> getRolePermissions(
             @Parameter(description = "Role ID") @PathVariable("id") Role role) {
@@ -246,6 +245,6 @@ public class RoleController {
         
         Set<String> permissions = roleService.getRolePermissions(role);
         
-        return ResponseEntity.ok(responseService.success(permissions, "Role permissions retrieved successfully"));
+        return responseService.toResponse(responseService.success(permissions, "Role permissions retrieved successfully"));
     }
 } 

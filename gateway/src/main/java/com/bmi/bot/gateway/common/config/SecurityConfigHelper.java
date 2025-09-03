@@ -1,5 +1,6 @@
 package com.bmi.bot.gateway.common.config;
 
+import com.bmi.bot.gateway.common.security.CustomAccessDeniedHandler;
 import com.bmi.common.constant.SecurityConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
 import java.util.Arrays;
 
 /**
@@ -77,24 +80,11 @@ public class SecurityConfigHelper {
      * @param context context for logging (e.g., "Admin API", "BOT API")
      * @return configured HttpSecurity
      */
-    public static HttpSecurity applyCommonExceptionHandling(HttpSecurity http, String context) throws Exception {
+    public static HttpSecurity applyCommonExceptionHandling(HttpSecurity http, String context, 
+                                                          CustomAccessDeniedHandler customAccessDeniedHandler) throws Exception {
         return http.exceptionHandling(exceptionHandling -> exceptionHandling
             .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
-            .accessDeniedHandler((request, response, accessDeniedException) -> {
-                log.warn("{} access denied for IP: {} - User: {} - Path: {} - Error: {}", 
-                    context,
-                    getClientIpAddress(request), 
-                    request.getUserPrincipal() != null ? request.getUserPrincipal().getName() : "anonymous",
-                    request.getRequestURI(), 
-                    accessDeniedException.getMessage());
-                
-                response.setStatus(HttpStatus.FORBIDDEN.value());
-                response.setContentType("application/json");
-                response.getWriter().write(String.format(
-                    "{\"error\":\"Access denied\",\"context\":\"%s\",\"timestamp\":\"%s\"}", 
-                    context, 
-                    java.time.Instant.now()));
-            }));
+            .accessDeniedHandler(customAccessDeniedHandler));
     }
 
     /**
@@ -199,6 +189,20 @@ public class SecurityConfigHelper {
     }
 
     /**
+     * Get client domain from Host header
+     *
+     * @param request HTTP request
+     * @return domain without port
+     */
+    public static String getClientDomain(HttpServletRequest request) {
+        String host = request.getHeader("Host");
+        if (host != null && host.contains(":")) {
+            return host.split(":")[0];
+        }
+        return host;
+    }
+
+    /**
      * Validate domain for session security
      * 
      * @param domain domain to validate
@@ -233,6 +237,6 @@ public class SecurityConfigHelper {
      * @return correlation ID
      */
     private static String generateCorrelationId() {
-        return "corr_" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        return "corr_" + UUID.randomUUID().toString().substring(0, 8);
     }
 } 

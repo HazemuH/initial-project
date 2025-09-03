@@ -8,11 +8,15 @@ import com.bmi.bot.gateway.auth.service.SecurityPolicyService;
 import com.bmi.common.util.BeanCopyUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
+import com.bmi.bot.gateway.common.exception.BusinessException;
+import com.bmi.bot.gateway.auth.exception.SecurityPolicyErrorCode;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -40,7 +44,7 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
         // Check if policy name already exists
         if (existsByPolicyName(request.getPolicyName())) {
             log.warn("Security policy name already exists: {}", request.getPolicyName());
-            throw new IllegalArgumentException("Security policy name already exists: " + request.getPolicyName());
+            throw new BusinessException("Security policy name already exists: " + request.getPolicyName(), SecurityPolicyErrorCode.SECURITY_POLICY_NAME_CONFLICT.name(), HttpStatus.CONFLICT);
         }
         
         SecurityPolicy policy = new SecurityPolicy();
@@ -63,13 +67,13 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
         if (!policy.getPolicyName().equals(request.getPolicyName()) && 
             existsByPolicyName(request.getPolicyName())) {
             log.warn("Security policy name already exists: {}", request.getPolicyName());
-            throw new IllegalArgumentException("Security policy name already exists: " + request.getPolicyName());
+            throw new BusinessException("Security policy name already exists: " + request.getPolicyName(), SecurityPolicyErrorCode.SECURITY_POLICY_NAME_CONFLICT.name(), HttpStatus.CONFLICT);
         }
         
         // Prevent updating default policy name
         if (policy.isDefaultPolicy() && !policy.getPolicyName().equals(request.getPolicyName())) {
             log.warn("Cannot rename default security policy");
-            throw new IllegalArgumentException("Cannot rename default security policy");
+            throw new BusinessException("Cannot rename default security policy", SecurityPolicyErrorCode.SECURITY_POLICY_RENAME_FORBIDDEN.name(), HttpStatus.FORBIDDEN);
         }
         
         // Use BeanCopyUtil to copy non-null properties safely
@@ -90,7 +94,7 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
         // Prevent deletion of default policy
         if (policy.isDefaultPolicy()) {
             log.warn("Cannot delete default security policy");
-            throw new IllegalArgumentException("Cannot delete default security policy");
+            throw new BusinessException("Cannot delete default security policy", SecurityPolicyErrorCode.SECURITY_POLICY_DELETE_FORBIDDEN.name(), HttpStatus.FORBIDDEN);
         }
         
         securityPolicyRepository.delete(policy);
@@ -123,6 +127,13 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
         log.debug("Finding all security policies with pageable: {}", pageable);
         return securityPolicyRepository.findAll(pageable);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<SecurityPolicy> findAll(Specification<SecurityPolicy> specification, Pageable pageable) {
+        Assert.notNull(pageable, "Pageable cannot be null");
+        return securityPolicyRepository.findAll(specification, pageable);
+    }
     
     @Override
     @Transactional(readOnly = true)
@@ -136,7 +147,7 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
     public SecurityPolicy findDefaultPolicy() {
         log.debug("Finding default security policy");
         return securityPolicyRepository.findDefaultPolicy()
-            .orElseThrow(() -> new RuntimeException("Default security policy not found"));
+            .orElseThrow(() -> new BusinessException("Default security policy not found", SecurityPolicyErrorCode.SECURITY_POLICY_NOT_FOUND.name(), HttpStatus.NOT_FOUND));
     }
     
     @Override
@@ -159,7 +170,7 @@ public class SecurityPolicyServiceImpl implements SecurityPolicyService {
         // Prevent deactivation of default policy
         if (policy.isDefaultPolicy()) {
             log.warn("Cannot deactivate default security policy");
-            throw new IllegalArgumentException("Cannot deactivate default security policy");
+            throw new BusinessException("Cannot deactivate default security policy", SecurityPolicyErrorCode.SECURITY_POLICY_DELETE_FORBIDDEN.name(), HttpStatus.FORBIDDEN);
         }
         
         policy.setActive(false);

@@ -1,22 +1,27 @@
 package com.bmi.bot.gateway.user.service.impl;
 
+import com.bmi.bot.gateway.auth.dto.UserProfileResponse;
+import com.bmi.bot.gateway.auth.entity.SuperadminUser;
 import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.entity.UserSession;
+import com.bmi.bot.gateway.auth.repository.SuperadminUserRepository;
 import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.repository.UserSessionRepository;
 import com.bmi.bot.gateway.auth.service.LdapService;
+import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
+import com.bmi.bot.gateway.user.exception.UserErrorCode;
 import com.bmi.bot.gateway.user.service.UserManagementService;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
 import com.bmi.common.specification.criteria.Criteria;
 import com.bmi.common.util.BeanCopyUtil;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
@@ -32,97 +37,44 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional
 public class UserManagementServiceImpl implements UserManagementService {
     
     private final UserRepository userRepository;
+    private final SuperadminUserRepository superadminUserRepository;
     private final UserSessionRepository userSessionRepository;
     private final LdapService ldapService;
     private final EntitySpecificationBuilder<User> specificationBuilder;
-
-    @Autowired
-    public UserManagementServiceImpl(
-            UserRepository userRepository,
-            UserSessionRepository userSessionRepository,
-            LdapService ldapService,
-            @Qualifier("com.bmi.bot.gateway.auth.specification.UserSpecificationBuilder") EntitySpecificationBuilder<User> specificationBuilder
-    ) {
-        this.userRepository = userRepository;
-        this.userSessionRepository = userSessionRepository;
-        this.ldapService = ldapService;
-        this.specificationBuilder = specificationBuilder;
-    }
     
     @Override
     public User create(CreateUserRequest request) {
         Assert.notNull(request, "CreateUserRequest cannot be null");
         Assert.hasText(request.getUsername(), "Username cannot be empty");
-        
-        log.info("Creating new user with username: {}", request.getUsername());
-        
-        // Check if username already exists
-        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
-            log.warn("Username already exists: {}", request.getUsername());
-            throw new IllegalArgumentException("Username already exists: " + request.getUsername());
-        }
-        
-        // Validate against LDAP to check if username exists
-        if (!ldapService.searchUserByUsername(request.getUsername()).isPresent()) {
-            log.warn("Username does not exist in LDAP: {}", request.getUsername());
-            throw new IllegalArgumentException("Username does not exist in LDAP: " + request.getUsername());
-        }
-        
-        User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setFullName(request.getFullName());
-        user.setDepartment(request.getDepartment());
-        user.setEmployeeId(request.getEmployeeId());
-        user.setLdapDn(request.getLdapDn());
-        user.setIsActive(true);
-        user.setIsLocked(false);
-        user.setFailedAttempts(0);
-        
-        User createdUser = userRepository.save(user);
-        log.info("User created successfully with ID: {}", createdUser.getId());
-        
-        return createdUser;
+
+        return createInternal(
+            request.getUsername(),
+            request.getEmail(),
+            request.getFullName(),
+            request.getDepartment(),
+            request.getEmployeeId(),
+            request.getLdapDn()
+        );
     }
     
     @Override
     public User create(User entity) {
         Assert.notNull(entity, "User entity cannot be null");
         Assert.hasText(entity.getUsername(), "Username cannot be empty");
-        
-        log.info("Creating new user with username: {}", entity.getUsername());
-        
-        // Check if username already exists
-        if (userRepository.findByUsername(entity.getUsername()).isPresent()) {
-            log.warn("Username already exists: {}", entity.getUsername());
-            throw new IllegalArgumentException("Username already exists: " + entity.getUsername());
-        }
-        
-        // Validate against LDAP to check if username exists
-        if (!ldapService.searchUserByUsername(entity.getUsername()).isPresent()) {
-            log.warn("Username does not exist in LDAP: {}", entity.getUsername());
-            throw new IllegalArgumentException("Username does not exist in LDAP: " + entity.getUsername());
-        }
-        
-        // Set default values if not provided
-        if (entity.getIsActive() == null) {
-            entity.setIsActive(true);
-        }
-        if (entity.getIsLocked() == null) {
-            entity.setIsLocked(false);
-        }
-        if (entity.getFailedAttempts() == null) {
-            entity.setFailedAttempts(0);
-        }
-        
-        User createdUser = userRepository.save(entity);
-        log.info("User created successfully with ID: {}", createdUser.getId());
-        
-        return createdUser;
+
+        return createInternal(
+            entity.getUsername(),
+            entity.getEmail(),
+            entity.getFullName(),
+            entity.getDepartment(),
+            entity.getEmployeeId(),
+            entity.getLdapDn()
+        );
     }
     
     @Override
@@ -145,16 +97,10 @@ public class UserManagementServiceImpl implements UserManagementService {
     public User update(User oldEntity, User newEntity) {
         Assert.notNull(oldEntity, "Old entity cannot be null");
         Assert.notNull(newEntity, "New entity cannot be null");
-        
-        log.info("Updating user with ID: {} using entity update", oldEntity.getId());
-        
-        // Use BeanCopyUtil to copy non-null properties safely
-        BeanCopyUtil.copyPropertiesExcludeNull(newEntity, oldEntity);
-        
-        User updatedUser = userRepository.save(oldEntity);
-        log.info("User updated successfully with ID: {}", updatedUser.getId());
-        
-        return updatedUser;
+
+        UpdateUserRequest req = new UpdateUserRequest();
+        BeanCopyUtil.copyPropertiesExcludeNull(newEntity, req);
+        return update(oldEntity, req);
     }
     
     @Override
@@ -173,30 +119,19 @@ public class UserManagementServiceImpl implements UserManagementService {
     @Override
     public void delete(String id) {
         Assert.hasText(id, "User ID cannot be empty");
-        
-        log.info("Deleting user with ID: {}", id);
-        
-        // Find user by ID
-        Optional<User> userOptional = userRepository.findById(id);
-        if (userOptional.isPresent()) {
-            User user = userOptional.get();
-            
-            // Invalidate all user sessions before deletion
-            invalidateAllUserSessions(user);
-            
-            userRepository.deleteById(id);
-            log.info("User deleted successfully with ID: {}", id);
-        } else {
-            log.warn("User not found with ID: {}", id);
-            throw new IllegalArgumentException("User not found with ID: " + id);
-        }
+
+        User user = userRepository.findById(id)
+            .orElseThrow(() -> new BusinessException(
+                "User not found with ID: " + id,
+                UserErrorCode.USER_NOT_FOUND.name(),
+                HttpStatus.NOT_FOUND
+            ));
+        delete(user);
     }
     
     @Override
     public Page<User> findAll(Criteria criteria, Pageable pageable) {
         Assert.notNull(pageable, "Pageable cannot be null");
-        
-        log.debug("Finding users with criteria: {} and pageable: {}", criteria, pageable);
         
         return userRepository.findAll(criteria.toSpecification(specificationBuilder), pageable);
     }
@@ -205,7 +140,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     public Optional<User> findById(String id) {
         Assert.hasText(id, "User ID cannot be empty");
         
-        log.debug("Finding user by ID: {}", id);
+
         return userRepository.findById(id);
     }
     
@@ -255,7 +190,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     public List<UserSessionResponse> getUserSessions(User user) {
         Assert.notNull(user, "User cannot be null");
         
-        log.debug("Getting sessions for user with ID: {}", user.getId());
+
         
         List<UserSession> sessions = userSessionRepository.findByUser_IdAndIsActiveTrue(user.getId());
         
@@ -293,15 +228,43 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     @Override
-    public Page<User> getAllUsers(Pageable pageable, String search) {
-        log.debug("Getting all users with pagination and search: {}", search);
-        
-        if (search != null && !search.trim().isEmpty()) {
-            Criteria criteria = Criteria.parse(search.trim());
-            return userRepository.findAll(criteria.toSpecification(specificationBuilder), pageable);
-        } else {
-            return userRepository.findAll(pageable);
+    public UserProfileResponse getCurrentUserProfile(String username) {
+        Assert.hasText(username, "Username cannot be empty");
+
+        // First check if it's a superadmin user
+        Optional<SuperadminUser> superadminOpt = superadminUserRepository.findByUsername(username);
+        if (superadminOpt.isPresent()) {
+            SuperadminUser superadmin = superadminOpt.get();
+            return UserProfileResponse.builder()
+                .id(superadmin.getId())
+                .username(superadmin.getUsername())
+                .email(superadmin.getEmail())
+                .fullName(superadmin.getFullName())
+                .department("System Administration") // Default for superadmin
+                .employeeId("SUPERADMIN") // Default for superadmin
+                .isActive(superadmin.getAccountStatus().name().equals("ACTIVE"))
+                .lastActivity(superadmin.getLastLoginAt() != null ? superadmin.getLastLoginAt().toString() : null)
+                .build();
         }
+
+        // If not superadmin, check regular users
+        User user = userRepository.findByUsernameAndIsActiveTrue(username)
+            .orElseThrow(() -> new BusinessException(
+                "User not found: " + username,
+                UserErrorCode.USER_NOT_FOUND.name(),
+                HttpStatus.NOT_FOUND
+            ));
+
+        return UserProfileResponse.builder()
+            .id(user.getId())
+            .username(user.getUsername())
+            .email(user.getEmail())
+            .fullName(user.getFullName())
+            .department(user.getDepartment())
+            .employeeId(user.getEmployeeId())
+            .isActive(user.getIsActive())
+            .lastActivity(user.getLastActivity() != null ? user.getLastActivity().toString() : null)
+            .build();
     }
     
     /**
@@ -324,5 +287,41 @@ public class UserManagementServiceImpl implements UserManagementService {
             .expiresAt(session.getExpiresAt())
             .isActive(session.getIsActive())
             .build();
+    }
+
+    private User createInternal(
+        String username,
+        String email,
+        String fullName,
+        String department,
+        String employeeId,
+        String ldapDn
+    ) {
+        log.info("Creating new user with username: {}", username);
+
+        if (userRepository.existsByUsername(username)) {
+            log.warn("Username already exists: {}", username);
+            throw new BusinessException("Username already exists: " + username, UserErrorCode.USERNAME_CONFLICT.name(), HttpStatus.CONFLICT);
+        }
+
+        if (ldapService.searchUserByUsername(username).isEmpty()) {
+            log.warn("Username does not exist in LDAP: {}", username);
+            throw new BusinessException("Username does not exist in LDAP: " + username, UserErrorCode.USERNAME_NOT_IN_LDAP.name(), HttpStatus.UNPROCESSABLE_ENTITY);
+        }
+
+        User user = new User();
+        user.setUsername(username);
+        user.setEmail(email);
+        user.setFullName(fullName);
+        user.setDepartment(department);
+        user.setEmployeeId(employeeId);
+        user.setLdapDn(ldapDn);
+        user.setIsActive(Boolean.TRUE);
+        user.setIsLocked(Boolean.FALSE);
+        user.setFailedAttempts(0);
+
+        User createdUser = userRepository.save(user);
+        log.info("User created successfully with ID: {}", createdUser.getId());
+        return createdUser;
     }
 } 

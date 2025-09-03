@@ -103,7 +103,8 @@ public class JwtService {
 	 */
 	public String generateAccessToken(String username, String userType, String clientIp) {
 		try {
-			SecurityPolicy securityPolicy = getApplicableSecurityPolicy(false);
+			boolean isSuperadmin = userType != null && userType.equalsIgnoreCase("SUPERADMIN");
+			SecurityPolicy securityPolicy = getApplicableSecurityPolicy(isSuperadmin);
 			long validityMillis = securityPolicy.getAccessTokenValidityMinutes() * 60 * 1000L;
 			
 			log.debug("Generating access token for user: {} with validity: {} minutes", 
@@ -122,7 +123,8 @@ public class JwtService {
 	 */
 	public String generateRefreshToken(String username, String userType, String clientIp) {
 		try {
-			SecurityPolicy securityPolicy = getApplicableSecurityPolicy(false);
+			boolean isSuperadmin = userType != null && userType.equalsIgnoreCase("SUPERADMIN");
+			SecurityPolicy securityPolicy = getApplicableSecurityPolicy(isSuperadmin);
 			long validityMillis = securityPolicy.getRefreshTokenValidityDays() * 24 * 60 * 60 * 1000L;
 			
 			log.debug("Generating refresh token for user: {} with validity: {} days", 
@@ -152,7 +154,7 @@ public class JwtService {
 			.claim("username", username)
 			.claim("userType", userType)
 			.claim("tokenType", tokenType)
-			.claim("clientIp", getClientIp())
+			.claim("roles", userType != null && userType.equals("SUPERADMIN") ? List.of("SUPERADMIN") : List.of("USER"))
 			.build();
 
 		SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claimsSet);

@@ -44,7 +44,7 @@ class RbacServiceImplTest {
     private UserRepository userRepository;
 
     @InjectMocks
-    private RbacServiceImpl rbacService;
+    private com.bmi.bot.gateway.rbac.service.impl.RbacServiceImpl rbacService;
 
     private User testUser;
     private Role testRole;
@@ -442,20 +442,6 @@ class RbacServiceImplTest {
         // Then
         // Method should complete without exception
         assertThat(true).isTrue();
-    }
-
-    @Test
-    void shouldGetUserPermissionSummary() {
-        // Given
-        when(userRoleRepository.findByUserAndActiveTrue(testUser))
-            .thenReturn(Arrays.asList(testUserRole));
-        
-        // When
-        String summary = rbacService.getUserPermissionSummary(testUser);
-        
-        // Then
-        assertThat(summary).contains("testuser");
-        assertThat(summary).contains("ADMIN");
     }
 
     @Test

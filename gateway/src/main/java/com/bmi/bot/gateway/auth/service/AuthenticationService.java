@@ -5,7 +5,7 @@ import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
 import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.entity.SuperadminUser;
-import com.bmi.common.web.wrapper.ApiResponse;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Authentication Service Interface
@@ -21,7 +21,7 @@ public interface AuthenticationService {
      * @param clientIp client IP address for audit logging
      * @return authentication result with JWT tokens
      */
-    ApiResponse<AuthenticationResult> authenticateSuperadmin(String username, String password, String clientIp);
+    AuthenticationResult authenticateSuperadmin(String username, String password, String clientIp);
 
     /**
      * Authenticate regular user via LDAP
@@ -31,7 +31,7 @@ public interface AuthenticationService {
      * @param clientIp client IP address for audit logging
      * @return authentication result with JWT tokens
      */
-    ApiResponse<AuthenticationResult> authenticateRegularUser(String username, String password, String clientIp);
+    AuthenticationResult authenticateRegularUser(String username, String password, String clientIp);
 
     /**
      * Authenticate user (determines type automatically)
@@ -41,17 +41,17 @@ public interface AuthenticationService {
      * @param clientIp client IP address for audit logging
      * @return authentication result with JWT tokens
      */
-    ApiResponse<AuthenticationResult> authenticateUser(String username, String password, String clientIp);
+    AuthenticationResult authenticateUser(String username, String password, String clientIp);
 
     /**
      * Refresh access token using refresh token
      */
-    ApiResponse<AuthenticationResult> refreshAccessToken(String refreshToken);
+    AuthenticationResult refreshAccessToken(String refreshToken);
 
     /**
      * Logout current user by blacklisting token
      */
-    ApiResponse<Void> logout(String token, String username);
+    void logout(String token, String username);
 
     /**
      * Change superadmin password
@@ -62,7 +62,7 @@ public interface AuthenticationService {
      * @param changedBy user who initiated the change
      * @return success/failure response
      */
-    ApiResponse<Void> changeSuperadminPassword(String username, String currentPassword, String newPassword, String changedBy);
+    void changeSuperadminPassword(String username, String currentPassword, String newPassword, String changedBy);
 
     /**
      * Reset user password (admin only)
@@ -71,7 +71,7 @@ public interface AuthenticationService {
      * @param resetBy user who initiated the reset
      * @return password reset result
      */
-    ApiResponse<PasswordResetResult> resetUserPassword(String username, String resetBy);
+    PasswordResetResult resetUserPassword(String username, String resetBy);
 
     /**
      * Unlock superadmin account
@@ -80,7 +80,7 @@ public interface AuthenticationService {
      * @param unlockedBy user who unlocked the account
      * @return success/failure response
      */
-    ApiResponse<Void> unlockSuperadminAccount(String username, String unlockedBy);
+    void unlockSuperadminAccount(String username, String unlockedBy);
 
     /**
      * Get security policy for user type
@@ -105,4 +105,12 @@ public interface AuthenticationService {
      * @return true if superadmin user
      */
     boolean isSuperadminUser(String username);
+
+    /**
+     * Issue tokens post successful form login (no password in this flow).
+     * @param username authenticated principal
+     * @param clientIp client IP
+     * @return AuthenticationResult with access and refresh tokens
+     */
+    AuthenticationResult postLoginIssueTokens(String username, String clientIp);
 } 

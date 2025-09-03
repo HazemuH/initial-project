@@ -29,7 +29,7 @@ public abstract class BaseEntity implements Serializable, BaseEntityInterface {
     private static final long serialVersionUID = 1962042912423195489L;
 
     @Id
-    @Column(columnDefinition = "char(36)")
+    @Column(length = 36)
     @GeneratedValue(generator = "system-uuid")
     @GenericGenerator(name = "system-uuid", strategy = "uuid2")
     protected String id;

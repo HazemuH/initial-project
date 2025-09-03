@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 
 import javax.naming.directory.Attributes;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * LDAP Service Implementation
@@ -181,13 +182,13 @@ public class LdapServiceImpl implements LdapService {
     }
 
     @Override
-    public java.util.Optional<LdapUserDetails> searchUserByUsername(String username) {
+    public Optional<LdapUserDetails> searchUserByUsername(String username) {
         try {
             log.debug("Searching for user in LDAP: {}", username);
             
             if (username == null || username.trim().isEmpty()) {
                 log.warn("Cannot search for user with null or empty username");
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
             
             // Create filter to search for user by username
@@ -203,15 +204,15 @@ public class LdapServiceImpl implements LdapService {
             if (!users.isEmpty()) {
                 LdapUserDetails userDetails = users.get(0);
                 log.debug("User found in LDAP: {}", username);
-                return java.util.Optional.of(userDetails);
+                return Optional.of(userDetails);
             } else {
                 log.debug("User not found in LDAP: {}", username);
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
             
         } catch (Exception e) {
             log.error("Error searching for user in LDAP: {}", username, e);
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
     }
 

@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * High-Security Custom Access Denied Handler
@@ -187,6 +188,6 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
      */
     private String generateCorrelationId() {
         return "acc_" + System.currentTimeMillis() + "_" + 
-               java.util.UUID.randomUUID().toString().substring(0, 8);
+               UUID.randomUUID().toString().substring(0, 8);
     }
 } 

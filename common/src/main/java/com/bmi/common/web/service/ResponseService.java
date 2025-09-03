@@ -2,6 +2,8 @@ package com.bmi.common.web.service;
 
 import com.bmi.common.web.wrapper.ApiError;
 import com.bmi.common.web.wrapper.ApiResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -114,6 +116,76 @@ public class ResponseService {
      */
     public <T> ApiResponse<T> internalError(String message) {
         return error("Internal Server Error: " + message);
+    }
+
+    /**
+     * Convert ApiResponse to ResponseEntity using OK for success and mapped error codes for failures
+     */
+    public <T> ResponseEntity<ApiResponse<T>> toResponse(ApiResponse<T> result) {
+        return toResponse(result, HttpStatus.OK, null);
+    }
+
+    /**
+     * Convert ApiResponse to ResponseEntity with custom success status and optional default error status
+     */
+    public <T> ResponseEntity<ApiResponse<T>> toResponse(ApiResponse<T> result, HttpStatus successStatus) {
+        return toResponse(result, successStatus, null);
+    }
+
+    /**
+     * Convert ApiResponse to ResponseEntity with custom success status and default error fallback
+     */
+    public <T> ResponseEntity<ApiResponse<T>> toResponse(ApiResponse<T> result, HttpStatus successStatus, HttpStatus defaultErrorStatus) {
+        if (result == null) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(internalError("Null response"));
+        }
+        try {
+            Boolean isSuccess = (Boolean) ApiResponse.class.getMethod("getSuccess").invoke(result);
+            if (Boolean.TRUE.equals(isSuccess)) {
+                return ResponseEntity.status(successStatus != null ? successStatus : HttpStatus.OK).body(result);
+            }
+            String errorCode = null;
+            try {
+                Object code = ApiResponse.class.getMethod("getErrorCode").invoke(result);
+                errorCode = code != null ? String.valueOf(code) : null;
+            } catch (Exception ignore) {
+                // ignore if ApiResponse has no errorCode accessor
+            }
+            HttpStatus status = mapErrorStatus(errorCode, defaultErrorStatus);
+            return ResponseEntity.status(status).body(result);
+        } catch (Exception e) {
+            // Fallback if reflection fails
+            return ResponseEntity.status(HttpStatus.OK).body(result);
+        }
+    }
+
+    private HttpStatus mapErrorStatus(String errorCode, HttpStatus defaultErrorStatus) {
+        if (defaultErrorStatus != null) return defaultErrorStatus;
+        if (errorCode == null) return HttpStatus.BAD_REQUEST;
+        String code = errorCode.toUpperCase();
+        switch (code) {
+            case "UNAUTHORIZED":
+            case "AUTH_FAILED":
+            case "BAD_CREDENTIALS":
+                return HttpStatus.UNAUTHORIZED;
+            case "ACCESS_DENIED":
+                return HttpStatus.FORBIDDEN;
+            case "NOT_FOUND":
+                return HttpStatus.NOT_FOUND;
+            case "CONFLICT":
+            case "DATA_INTEGRITY_VIOLATION":
+                return HttpStatus.CONFLICT;
+            case "VALIDATION_ERROR":
+            case "MALFORMED_REQUEST":
+            case "CONSTRAINT_VIOLATION":
+                return HttpStatus.BAD_REQUEST;
+            case "RATE_LIMITED":
+                return HttpStatus.TOO_MANY_REQUESTS;
+            case "INTERNAL_ERROR":
+                return HttpStatus.INTERNAL_SERVER_ERROR;
+            default:
+                return HttpStatus.BAD_REQUEST;
+        }
     }
 
     /**

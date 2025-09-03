@@ -1,7 +1,6 @@
 package com.bmi.common.specification.builder;
 
-import com.bmi.common.error.CommonErrorCode;
-import com.bmi.common.exception.ApplicationException;
+import java.lang.IllegalArgumentException;
 import com.bmi.common.specification.criteria.SingleCriterion;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -24,24 +23,24 @@ public interface EntitySpecificationBuilder<T> {
             case LESS_THAN_OR_EQUAL:
                 return searchLessThanOrEqualTo(root, query, builder, criterion);
             default:
-                throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, INVALID_SEARCH_CRITERIA_LOG);
+                throw new IllegalArgumentException(INVALID_SEARCH_CRITERIA_LOG);
             }
         };
     }
 
     default Predicate searchEqual(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder builder,
         SingleCriterion criterion) {
-        throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, INVALID_SEARCH_CRITERIA_LOG);
+        throw new IllegalArgumentException(INVALID_SEARCH_CRITERIA_LOG);
     }
 
     default Predicate searchGreaterThanOrEqualTo(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder builder,
         SingleCriterion criterion) {
-        throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, INVALID_SEARCH_CRITERIA_LOG);
+        throw new IllegalArgumentException(INVALID_SEARCH_CRITERIA_LOG);
     }
 
     default Predicate searchLessThanOrEqualTo(Root<T> root, CriteriaQuery<?> query, CriteriaBuilder builder,
         SingleCriterion criterion) {
-        throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA, INVALID_SEARCH_CRITERIA_LOG);
+        throw new IllegalArgumentException(INVALID_SEARCH_CRITERIA_LOG);
     }
 
     default String getDescription() {

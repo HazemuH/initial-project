@@ -1,6 +1,9 @@
 package com.bmi.bot.gateway.auth.repository;
 
 import com.bmi.bot.gateway.auth.entity.Permission;
+import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import com.bmi.bot.gateway.auth.repository.projection.IdCountProjection;
 
 /**
  * Repository for permission-related database operations
@@ -175,6 +179,15 @@ public interface PermissionRepository extends
     List<Permission> findPermissionsByRole_Id(@Param("roleId") String roleId);
     
     /**
+     * Count permissions assigned to a specific role
+     * 
+     * @param roleId role ID
+     * @return count of permissions assigned to the role
+     */
+    @Query("SELECT COUNT(p.id) FROM Permission p JOIN p.rolePermissions rp WHERE rp.role.id = :roleId")
+    long countPermissionsByRoleId(@Param("roleId") String roleId);
+    
+    /**
      * Find permissions by multiple IDs
      * 
      * @param permissionIds set of permission IDs
@@ -183,10 +196,34 @@ public interface PermissionRepository extends
     List<Permission> findByIdIn(Set<String> permissionIds);
     
     /**
-     * Find permissions with role count
-     * 
-     * @return list of permissions with role counts
+     * Find permission summaries (projection)
      */
-    @Query("SELECT p, COUNT(rp.role.id) as roleCount FROM Permission p LEFT JOIN p.rolePermissions rp WHERE p.active = true GROUP BY p ORDER BY p.permissionName")
-    List<Object[]> findPermissionsWithRoleCount();
+    @Query("SELECT new com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto(p.id, p.permissionName, p.permissionDescription, p.resourceType, p.httpMethod, p.resourcePath, p.action, p.active, COUNT(rp.role.id)) "
+        + "FROM Permission p LEFT JOIN p.rolePermissions rp "
+        + "WHERE p.active = true "
+        + "GROUP BY p.id, p.permissionName, p.permissionDescription, p.resourceType, p.httpMethod, p.resourcePath, p.action, p.active "
+        + "ORDER BY p.permissionName")
+    List<PermissionSummaryDto> findPermissionSummaries();
+
+    /**
+     * Find permission summaries (projection) pageable
+     */
+    @Query(value = "SELECT new com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto(p.id, p.permissionName, p.permissionDescription, p.resourceType, p.httpMethod, p.resourcePath, p.action, p.active, COUNT(rp.role.id)) "
+        + "FROM Permission p LEFT JOIN p.rolePermissions rp "
+        + "WHERE p.active = true "
+        + "GROUP BY p.id, p.permissionName, p.permissionDescription, p.resourceType, p.httpMethod, p.resourcePath, p.action, p.active",
+        countQuery = "SELECT COUNT(p) FROM Permission p WHERE p.active = true")
+    Page<PermissionSummaryDto> findPermissionSummaries(Pageable pageable);
+
+    /**
+     * Batch count permissions per role IDs
+     */
+    @Query("SELECT rp.role.id as id, COUNT(rp.permission.id) as count FROM RolePermission rp WHERE rp.role.id IN :roleIds GROUP BY rp.role.id")
+    List<IdCountProjection> countPermissionsByRoleIds(@Param("roleIds") Set<String> roleIds);
+
+    /**
+     * Batch count roles per permission IDs
+     */
+    @Query("SELECT rp.permission.id as id, COUNT(rp.role.id) as count FROM RolePermission rp WHERE rp.permission.id IN :permissionIds GROUP BY rp.permission.id")
+    List<IdCountProjection> countRolesByPermissionIds(@Param("permissionIds") Set<String> permissionIds);
 } 

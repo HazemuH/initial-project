@@ -1,51 +1,47 @@
 package com.bmi.common.util;
 
-import com.bmi.common.error.ErrorCode;
-import com.bmi.common.exception.ApplicationException;
-import com.bmi.common.exception.DataNotFoundException;
-
 import java.util.Optional;
 
 public class PreconditionUtil {
 
     public static <T> T assertNotNull(T reference, Class<T> clazz) {
         if (reference == null) {
-            throw new DataNotFoundException(clazz);
+            throw new IllegalArgumentException("Required reference of type " + clazz.getSimpleName() + " is null");
         }
         return reference;
     }
 
     public static <T> T assertNotNull(T reference, String message) {
         if (reference == null) {
-            throw new DataNotFoundException(message);
+            throw new IllegalArgumentException(message);
         }
         return reference;
     }
 
-    public static <T> T assertNotNull(T reference, ErrorCode errorCode, String message) {
+    public static <T> T assertNotNull(T reference, Object errorCode, String message) {
         if (reference == null) {
-            throw new ApplicationException(errorCode, message);
+            throw new IllegalArgumentException(message);
         }
         return reference;
     }
 
     public static <T> T assertNotNull(Optional<T> reference, Class<T> clazz) {
         if (!reference.isPresent()) {
-            throw new DataNotFoundException(clazz);
+            throw new IllegalArgumentException("Required reference of type " + clazz.getSimpleName() + " is empty");
         }
         return reference.get();
     }
 
     public static <T> T assertNotNull(Optional<T> reference, String message) {
         if (!reference.isPresent()) {
-            throw new DataNotFoundException(message);
+            throw new IllegalArgumentException(message);
         }
         return reference.get();
     }
 
-    public static void assertTrue(boolean expression, ErrorCode errorCode, String message, Object... args) {
+    public static void assertTrue(boolean expression, Object errorCode, String message, Object... args) {
         if (!expression) {
-            throw new ApplicationException(errorCode, message, args);
+            throw new IllegalArgumentException(message);
         }
     }
 

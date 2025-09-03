@@ -20,7 +20,6 @@ public @interface EnableQuerySpecification {
     String[] basePackages() default {};
 
     Class<?>[] basePackageClasses() default {};
-
 }
 
 

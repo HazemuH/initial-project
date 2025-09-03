@@ -1,6 +1,7 @@
 package com.bmi.bot.gateway.common.controller;
 
 import com.bmi.common.web.wrapper.ApiResponse;
+import com.bmi.common.web.service.ResponseService;
 import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,6 +36,7 @@ public class HealthController {
     private final SecurityMetrics securityMetrics;
     private final ThreatDetectionService threatDetectionService;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final ResponseService responseService;
     private final JdbcTemplate jdbcTemplate;
     
     @GetMapping
@@ -45,7 +47,7 @@ public class HealthController {
         health.put("timestamp", Instant.now());
         health.put("service", "bot-api-gateway");
         
-        return ResponseEntity.ok(ApiResponse.success(health, "Service is healthy"));
+        return responseService.toResponse(ApiResponse.success(health, "Service is healthy"));
     }
     
     @GetMapping("/detailed")
@@ -56,7 +58,7 @@ public class HealthController {
         health.put("timestamp", Instant.now());
         health.put("components", getComponentHealth());
         
-        return ResponseEntity.ok(ApiResponse.success(health, "Detailed health check"));
+        return responseService.toResponse(ApiResponse.success(health, "Detailed health check"));
     }
     
     @GetMapping("/security")
@@ -83,7 +85,7 @@ public class HealthController {
         security.put("threatLevel", threatDetectionService.getCurrentThreatLevel());
         security.put("timestamp", Instant.now());
         
-        return ResponseEntity.ok(ApiResponse.success(security, "Security health status"));
+        return responseService.toResponse(ApiResponse.success(security, "Security health status"));
     }
     
     private Map<String, Object> getComponentHealth() {

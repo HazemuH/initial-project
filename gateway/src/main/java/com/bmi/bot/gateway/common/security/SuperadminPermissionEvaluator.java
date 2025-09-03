@@ -8,19 +8,36 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Component;
 
+@Component
 public class SuperadminPermissionEvaluator implements PermissionEvaluator {
 
 	@Override
 	public boolean hasPermission(Authentication authentication, Object targetDomainObject, Object permission) {
+		System.out.println("=== SuperadminPermissionEvaluator.hasPermission called ===");
+		System.out.println("Authentication: " + (authentication != null ? authentication.getClass().getSimpleName() : "null"));
+		System.out.println("Principal: " + (authentication != null ? authentication.getPrincipal().getClass().getSimpleName() : "null"));
+		System.out.println("Authorities: " + (authentication != null ? authentication.getAuthorities() : "null"));
+		System.out.println("Target: " + targetDomainObject + ", Permission: " + permission);
+		
 		if (authentication == null) {
+			System.out.println("Authentication is null - DENIED");
 			return false;
 		}
-		if (isSuperadmin(authentication)) {
+		
+		boolean superadmin = isSuperadmin(authentication);
+		System.out.println("Is Superadmin: " + superadmin);
+		
+		if (superadmin) {
+			System.out.println("SUPERADMIN ACCESS GRANTED");
 			return true;
 		}
+		
 		String required = buildPermissionName(targetDomainObject, permission);
-		return hasAuthority(authentication, required);
+		boolean hasAuth = hasAuthority(authentication, required);
+		System.out.println("Required permission: " + required + ", Has authority: " + hasAuth);
+		return hasAuth;
 	}
 
 	@Override
@@ -39,6 +56,10 @@ public class SuperadminPermissionEvaluator implements PermissionEvaluator {
 		Object principal = authentication.getPrincipal();
 		if (principal instanceof CustomUserDetails) {
 			return ((CustomUserDetails) principal).isSuperadmin();
+		}
+		// If granted authorities contain ROLE_SUPERADMIN, bypass RBAC
+		if (hasAuthority(authentication, "ROLE_SUPERADMIN")) {
+			return true;
 		}
 		if (authentication instanceof JwtAuthenticationToken) {
 			JwtAuthenticationToken token = (JwtAuthenticationToken) authentication;

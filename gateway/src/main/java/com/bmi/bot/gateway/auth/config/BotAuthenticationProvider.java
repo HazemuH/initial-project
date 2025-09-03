@@ -52,9 +52,8 @@ public class BotAuthenticationProvider extends DaoAuthenticationProvider {
             }
             
             // Check if user account is locked or disabled
-            userRepository.findByUsername(userDetails.getUsername()).ifPresent(user -> {
-                validateUserAccountStatus(user);
-            });
+            userRepository.findByUsername(userDetails.getUsername())
+                .ifPresent(this::validateUserAccountStatus);
             
             // Call parent authentication checks (password validation, etc.)
             super.additionalAuthenticationChecks(userDetails, authentication);

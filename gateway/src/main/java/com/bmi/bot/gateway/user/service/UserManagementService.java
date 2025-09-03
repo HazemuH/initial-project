@@ -1,5 +1,6 @@
 package com.bmi.bot.gateway.user.service;
 
+import com.bmi.bot.gateway.auth.dto.UserProfileResponse;
 import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
@@ -74,52 +75,8 @@ public interface UserManagementService extends BaseService<User> {
      */
     void cleanupExpiredSessions();
 
-    // ========== ADDITIONAL METHODS FOR CONTROLLER ==========
-    
     /**
-     * Create new user (alias for create method)
+     * Get current authenticated user profile by username (from security context)
      */
-    default User createUser(User user) {
-        return create(new CreateUserRequest());
-    }
-    
-    /**
-     * Get all users with pagination and search
-     */
-    Page<User> getAllUsers(Pageable pageable, String search);
-    
-    /**
-     * Update user (alias for update method)
-     */
-    default User updateUser(User user, User updateData) {
-        return update(user, new UpdateUserRequest());
-    }
-    
-    /**
-     * Delete user (alias for delete method)
-     */
-    default void deleteUser(User user) {
-        delete(user);
-    }
-    
-    /**
-     * Activate user (alias for activate method)
-     */
-    default void activateUser(User user) {
-        activate(user);
-    }
-    
-    /**
-     * Deactivate user (alias for deactivate method)
-     */
-    default void deactivateUser(User user) {
-        deactivate(user);
-    }
-    
-    /**
-     * Unlock user (alias for unlock method)
-     */
-    default void unlockUser(User user) {
-        unlock(user);
-    }
+    UserProfileResponse getCurrentUserProfile(String username);
 } 

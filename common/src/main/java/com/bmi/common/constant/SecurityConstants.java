@@ -46,10 +46,7 @@ public final class SecurityConstants {
     public static final int MIN_ACCESS_TOKEN_VALIDITY_MINUTES = 1;
     public static final int MAX_ACCESS_TOKEN_VALIDITY_MINUTES = 1440; // 24 hours
 
-    // JWT Configuration
-    public static final String JWT_ISSUER = "BOT-API";
-    public static final String JWT_AUDIENCE = "BOT-API-Users";
-    public static final String JWT_SUBJECT_PREFIX = "BOT_USER_";
+    // JWT Configuration (moved to application profiles; keep constants minimal)
 
     // Session Configuration
     public static final int MAX_SESSIONS_PER_USER = 1;

@@ -25,10 +25,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import com.bmi.bot.gateway.common.exception.BusinessException;
+import java.time.Instant;
+import java.util.Map;
 
 /**
- * Enhanced Authentication Controller with Separate Endpoints for Different User Types
- * Provides enterprise-grade authentication with isolated flows
+ * Authentication Controller (Unified Endpoints, Role-Aware Policies)
+ * Provides enterprise-grade authentication behind a single endpoint surface
  */
 @Slf4j
 @RestController
@@ -59,160 +62,76 @@ public class AuthenticationController {
         // Rate limiting check
         if (!rateLimiterService.isAuthAllowed(clientIp)) {
             log.warn("Rate limit exceeded for login from IP: {}", clientIp);
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(ApiResponse.error("Too many login attempts. Please try again later."));
+            throw new BusinessException("RATE_LIMITED", "Too many login attempts. Please try again later.", HttpStatus.TOO_MANY_REQUESTS);
         }
-        
-        // Smart routing based on user type
-        try {
-            // Check if user is superadmin
-            if (authenticationService.isSuperadminUser(request.getUsername())) {
-                log.debug("Routing to superadmin authentication for user: {}", request.getUsername());
-                var result = authenticationService.authenticateSuperadmin(
-                    request.getUsername(), 
-                    request.getPassword(), 
-                    clientIp
-                );
-                return result.isSuccess() 
-                    ? ResponseEntity.ok(result)
-                    : ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
-            } else {
-                // Regular user authentication
-                log.debug("Routing to regular user authentication for user: {}", request.getUsername());
-                var result = authenticationService.authenticateRegularUser(
-                    request.getUsername(), 
-                    request.getPassword(), 
-                    clientIp
-                );
-                return result.isSuccess() 
-                    ? ResponseEntity.ok(result)
-                    : ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
-            }
-        } catch (Exception e) {
-            log.error("Error during smart login routing", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("Internal server error during authentication"));
-        }
+
+        // Unified authentication (service handles user type routing)
+        var result = authenticationService.authenticateUser(
+            request.getUsername(),
+            request.getPassword(),
+            clientIp
+        );
+        return responseService.toResponse(responseService.success(result, "OK"));
     }
 
     @PostMapping("/refresh")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<ApiResponse<AuthenticationResult>> refreshToken(@RequestBody java.util.Map<String, String> body) {
+    public ResponseEntity<ApiResponse<AuthenticationResult>> refreshToken(@RequestBody Map<String, String> body) {
         String refreshToken = body != null ? body.get("refreshToken") : null;
         if (refreshToken == null || refreshToken.isBlank()) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("refreshToken is required"));
+            throw new BusinessException("VALIDATION_ERROR", "refreshToken is required", HttpStatus.BAD_REQUEST);
         }
-        try {
-            var result = authenticationService.refreshAccessToken(refreshToken);
-            return result.isSuccess() ? ResponseEntity.ok(result) : ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(result);
-        } catch (Exception e) {
-            log.error("Error refreshing token", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error("Failed to refresh token"));
-        }
+        var result = authenticationService.refreshAccessToken(refreshToken);
+        return responseService.toResponse(responseService.success(result, "Token refreshed"));
     }
 
     @PostMapping("/logout")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<Void>> logout(@RequestHeader(name = "Authorization", required = false) String authorizationHeader) {
-        try {
-            String token = null;
-            if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-                token = authorizationHeader.substring(7);
-            }
-            authenticationService.logout(token, SecurityUtils.getCurrentUsername());
-            return ResponseEntity.ok(ApiResponse.success("Logged out"));
-        } catch (Exception e) {
-            log.error("Error during logout", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error("Failed to logout"));
+        String token = null;
+        if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
+            token = authorizationHeader.substring(7);
         }
+        authenticationService.logout(token, SecurityUtils.getCurrentUsername());
+        return responseService.toResponse(responseService.success(null, "Logged out"));
     }
 
     // Superadmin management endpoints
-    @PostMapping("/superadmin/change-password")
+    @PostMapping("/change-password")
     @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<ApiResponse<Void>> changeSuperadminPassword(@Valid @RequestBody PasswordChangeRequest request,
-                                                             HttpServletRequest httpRequest) {
-        var result = authenticationService.changeSuperadminPassword(
-            request.getUsername(), request.getCurrentPassword(), request.getNewPassword(), SecurityUtils.getCurrentUsername());
-        return result.isSuccess() ? ResponseEntity.ok(ApiResponse.success("Password changed successfully"))
-            : ResponseEntity.badRequest().body(result);
+    public ResponseEntity<ApiResponse<Void>> changeSuperadminPassword(@Valid @RequestBody PasswordChangeRequest request, HttpServletRequest httpRequest) {
+        final String requestedUsername = request.getUsername();
+        final String currentPassword = request.getCurrentPassword();
+        final String newPassword = request.getNewPassword();
+        final String performedBy = SecurityUtils.getCurrentUsername();
+
+        authenticationService.changeSuperadminPassword(
+            requestedUsername, currentPassword, newPassword, performedBy);
+
+        return responseService.toResponse(responseService.success(null, "Password changed"));
     }
-
-    @PostMapping("/superadmin/{username}/unlock")
-    @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<ApiResponse<Void>> unlockSuperadminAccount(@PathVariable String username) {
-        var result = authenticationService.unlockSuperadminAccount(username, SecurityUtils.getCurrentUsername());
-        return result.isSuccess() ? ResponseEntity.ok(ApiResponse.success("Account unlocked successfully"))
-            : ResponseEntity.badRequest().body(result);
-    }
-
-
-    // Regular user endpoints
 
     // Admin endpoints
     @PostMapping("/users/{username}/reset-password")
     @PreAuthorize("hasRole('ADMIN') or hasRole('SUPERADMIN')")
     public ResponseEntity<ApiResponse<PasswordResetResult>> resetUserPassword(@PathVariable String username) {
-        var result = authenticationService.resetUserPassword(username, SecurityUtils.getCurrentUsername());
-        return result.isSuccess() ? ResponseEntity.ok(result)
-            : ResponseEntity.badRequest().body(result);
+        final String requestedBy = SecurityUtils.getCurrentUsername();
+        PasswordResetResult result = authenticationService.resetUserPassword(username, requestedBy);
+        return responseService.toResponse(responseService.success(result, "Password reset initiated"));
     }
 
     // Health
     @GetMapping("/health")
     public ResponseEntity<ApiResponse<Object>> healthCheck() {
         var policy = authenticationService.getSecurityPolicy(false);
-        return ResponseEntity.ok(ApiResponse.success(
-            java.util.Map.of(
+        return ResponseEntity.ok(responseService.success(
+            Map.of(
                 "status", "UP",
-                "timestamp", java.time.Instant.now(),
+                "timestamp", Instant.now(),
                 "securityPolicy", policy != null ? "ACTIVE" : "NOT_FOUND"
             ),
             "Authentication service is healthy"
         ));
     }
 
-    @GetMapping("/superadmin/health")
-    public ResponseEntity<ApiResponse<Object>> superadminHealthCheck() {
-        return ResponseEntity.ok(ApiResponse.success(
-            java.util.Map.of(
-                "status", "UP",
-                "userType", "SUPERADMIN",
-                "timestamp", java.time.Instant.now()
-            ),
-            "Superadmin authentication service is healthy"
-        ));
-    }
-
-    @GetMapping("/regular/health")
-    public ResponseEntity<ApiResponse<Object>> regularUserHealthCheck() {
-        return ResponseEntity.ok(ApiResponse.success(
-            java.util.Map.of(
-                "status", "UP",
-                "userType", "REGULAR_USER",
-                "timestamp", java.time.Instant.now()
-            ),
-            "Regular user authentication service is healthy"
-        ));
-    }
-
-    @GetMapping("/superadmin/profile")
-    @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<ApiResponse<Object>> getSuperadminProfile() {
-        String username = SecurityUtils.getCurrentUsername();
-        java.util.Map<String, Object> data = new java.util.HashMap<>();
-        data.put("username", username);
-        data.put("userType", "SUPERADMIN");
-        return ResponseEntity.ok(ApiResponse.success(data, "Superadmin profile"));
-    }
-
-    @GetMapping("/regular/profile")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<Object>> getRegularUserProfile() {
-        String username = SecurityUtils.getCurrentUsername();
-        java.util.Map<String, Object> data = new java.util.HashMap<>();
-        data.put("username", username);
-        data.put("userType", "REGULAR_USER");
-        return ResponseEntity.ok(ApiResponse.success(data, "Regular user profile"));
-    }
 } 

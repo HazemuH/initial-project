@@ -11,6 +11,10 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import com.bmi.common.specification.annotation.CriteriaParam;
+import com.bmi.common.specification.criteria.Criteria;
+import com.bmi.bot.gateway.auth.specification.SecurityPolicySpecificationBuilder;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -34,13 +38,14 @@ import java.util.List;
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/admin/security-policies")
+@RequestMapping("/api/v1/security-policies")
 @RequiredArgsConstructor
 @Tag(name = "Security Policies", description = "Security policy management endpoints")
 public class SecurityPolicyController {
     
     private final SecurityPolicyService securityPolicyService;
     private final ResponseService responseService;
+    private final SecurityPolicySpecificationBuilder securityPolicySpecificationBuilder;
     
     @PostMapping
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'CREATE')")
@@ -53,22 +58,19 @@ public class SecurityPolicyController {
         SecurityPolicy policy = securityPolicyService.create(request);
         SecurityPolicyResponse response = securityPolicyService.toResponse(policy);
         
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(responseService.success(response, "Security policy created successfully"));
+        return responseService.toResponse(responseService.success(response, "Security policy created successfully"), HttpStatus.CREATED);
     }
     
     @GetMapping
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
-    @Operation(summary = "Get all security policies", description = "Retrieves all security policies with pagination")
+    @Operation(summary = "Get security policies", description = "List security policies with filters and pagination")
     public ResponseEntity<ApiResponse<Page<SecurityPolicyResponse>>> getAllSecurityPolicies(
+            @CriteriaParam Criteria criteria,
             @Parameter(description = "Pagination parameters") Pageable pageable) {
-        
-        log.debug("Getting all security policies with pageable: {}", pageable);
-        
-        Page<SecurityPolicy> policies = securityPolicyService.findAll(pageable);
+        Specification<SecurityPolicy> spec = criteria.toSpecification(securityPolicySpecificationBuilder);
+        Page<SecurityPolicy> policies = securityPolicyService.findAll(spec, pageable);
         Page<SecurityPolicyResponse> responses = policies.map(securityPolicyService::toResponse);
-        
-        return ResponseEntity.ok(responseService.success(responses, "Security policies retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "OK"));
     }
     
     @GetMapping("/active")
@@ -81,7 +83,7 @@ public class SecurityPolicyController {
         List<SecurityPolicy> policies = securityPolicyService.findAllActive();
         List<SecurityPolicyResponse> responses = securityPolicyService.toResponseList(policies);
         
-        return ResponseEntity.ok(responseService.success(responses, "Active security policies retrieved successfully"));
+        return responseService.toResponse(responseService.success(responses, "Active security policies retrieved successfully"));
     }
     
     @GetMapping("/{id}")
@@ -94,7 +96,7 @@ public class SecurityPolicyController {
         
         SecurityPolicyResponse response = securityPolicyService.toResponse(policy);
         
-        return ResponseEntity.ok(responseService.success(response, "Security policy retrieved successfully"));
+        return responseService.toResponse(responseService.success(response, "Security policy retrieved successfully"));
     }
     
     @GetMapping("/name/{policyName}")
@@ -110,7 +112,7 @@ public class SecurityPolicyController {
         
         SecurityPolicyResponse response = securityPolicyService.toResponse(policy);
         
-        return ResponseEntity.ok(responseService.success(response, "Security policy retrieved successfully"));
+        return responseService.toResponse(responseService.success(response, "Security policy retrieved successfully"));
     }
     
     @GetMapping("/default")
@@ -123,7 +125,7 @@ public class SecurityPolicyController {
         SecurityPolicy policy = securityPolicyService.findDefaultPolicy();
         SecurityPolicyResponse response = securityPolicyService.toResponse(policy);
         
-        return ResponseEntity.ok(responseService.success(response, "Default security policy retrieved successfully"));
+        return responseService.toResponse(responseService.success(response, "Default security policy retrieved successfully"));
     }
     
     @PutMapping("/{id}")
@@ -138,7 +140,7 @@ public class SecurityPolicyController {
         SecurityPolicy updatedPolicy = securityPolicyService.update(policy, request);
         SecurityPolicyResponse response = securityPolicyService.toResponse(updatedPolicy);
         
-        return ResponseEntity.ok(responseService.success(response, "Security policy updated successfully"));
+        return responseService.toResponse(responseService.success(response, "Security policy updated successfully"));
     }
     
     @DeleteMapping("/{id}")
@@ -151,7 +153,7 @@ public class SecurityPolicyController {
         
         securityPolicyService.delete(policy);
         
-        return ResponseEntity.ok(responseService.success(null, "Security policy deleted successfully"));
+        return responseService.toResponse(responseService.success(null, "Security policy deleted successfully"), HttpStatus.NO_CONTENT);
     }
     
     @PostMapping("/{id}/activate")
@@ -164,7 +166,7 @@ public class SecurityPolicyController {
         
         securityPolicyService.activate(policy);
         
-        return ResponseEntity.ok(responseService.success(null, "Security policy activated successfully"));
+        return responseService.toResponse(responseService.success(null, "Security policy activated successfully"));
     }
     
     @PostMapping("/{id}/deactivate")
@@ -177,7 +179,7 @@ public class SecurityPolicyController {
         
         securityPolicyService.deactivate(policy);
         
-        return ResponseEntity.ok(responseService.success(null, "Security policy deactivated successfully"));
+        return responseService.toResponse(responseService.success(null, "Security policy deactivated successfully"));
     }
     
     @GetMapping("/check-name/{policyName}")
@@ -190,6 +192,6 @@ public class SecurityPolicyController {
         
         boolean exists = securityPolicyService.existsByPolicyName(policyName);
         
-        return ResponseEntity.ok(responseService.success(exists, "Policy name existence checked successfully"));
+        return responseService.toResponse(responseService.success(exists, "Policy name existence checked successfully"));
     }
 } 

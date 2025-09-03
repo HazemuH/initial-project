@@ -11,8 +11,10 @@ import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
 import com.bmi.bot.gateway.auth.dto.AccountValidationResult;
 import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
+import org.springframework.http.HttpStatus;
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
-import com.bmi.common.web.wrapper.ApiResponse;
+import com.bmi.bot.gateway.auth.exception.AuthErrorCode;
+import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.common.exception.UserAccountException;
 import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.repository.UserRepository;
@@ -49,43 +52,53 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final UserRepository userRepository;
 
     @Override
-    public ApiResponse<AuthenticationResult> refreshAccessToken(String refreshToken) {
-        try {
-            if (!jwtService.validateRefreshToken(refreshToken)) {
-                return ApiResponse.error("Invalid refresh token");
-            }
-            String username = jwtService.extractUsername(refreshToken);
-            String userType = jwtService.extractUserType(refreshToken);
-            String newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
-            AuthenticationResult result = AuthenticationResult.builder()
-                .accessToken(newAccess)
-                .refreshToken(refreshToken)
-                .tokenType("Bearer")
-                .username(username)
-                .userType(userType)
-                .build();
-            return ApiResponse.success(result, "Token refreshed");
-        } catch (Exception e) {
-            log.error("Error refreshing access token", e);
-            return ApiResponse.error("Failed to refresh token");
-        }
+    public AuthenticationResult postLoginIssueTokens(String username, String clientIp) {
+        boolean isSuperadmin = superadminUserRepository.existsByUsername(username);
+        String userType = isSuperadmin ? "SUPERADMIN" : "REGULAR";
+        String accessToken = jwtService.generateAccessToken(username, userType, clientIp);
+        String refreshToken = jwtService.generateRefreshToken(username, userType, clientIp);
+        securityMetrics.recordJwtIssued(userType);
+        return AuthenticationResult.builder()
+            .accessToken(accessToken)
+            .refreshToken(refreshToken)
+            .tokenType("Bearer")
+            .username(username)
+            .userType(userType)
+            .build();
     }
 
     @Override
-    public ApiResponse<Void> logout(String token, String username) {
+    public AuthenticationResult refreshAccessToken(String refreshToken) {
+        if (!jwtService.validateRefreshToken(refreshToken)) {
+            throw new BusinessException("Invalid refresh token", AuthErrorCode.TOKEN_INVALID.name(), HttpStatus.UNAUTHORIZED);
+        }
+        String username = jwtService.extractUsername(refreshToken);
+        String userType = jwtService.extractUserType(refreshToken);
+        String newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
+        return AuthenticationResult.builder()
+            .accessToken(newAccess)
+            .refreshToken(refreshToken)
+            .tokenType("Bearer")
+            .username(username)
+            .userType(userType)
+            .build();
+    }
+
+    @Override
+    public void logout(String token, String username) {
+        if (token == null || token.isBlank()) {
+            return;
+        }
         try {
-            if (token != null && !token.isBlank()) {
-                jwtService.blacklistToken(token);
-            }
-            return ApiResponse.success("Logged out");
+            jwtService.blacklistToken(token);
         } catch (Exception e) {
             log.error("Error during logout for user {}", username, e);
-            return ApiResponse.error("Failed to logout");
+            throw new BusinessException("Failed to logout", AuthErrorCode.LOGOUT_FAILED.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
-    public ApiResponse<AuthenticationResult> authenticateSuperadmin(String username, String password, String clientIp) {
+    public AuthenticationResult authenticateSuperadmin(String username, String password, String clientIp) {
         Timer.Sample timer = securityMetrics.startAuthTimer();
         
         try {
@@ -95,7 +108,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             if (threatDetectionService.isIpBlocked(clientIp)) {
                 log.warn("Blocked IP attempted superadmin login: {} for user: {}", clientIp, username);
                 securityMetrics.recordAuthBlocked("ip_blocked");
-                return ApiResponse.error("Access denied");
+                throw new BusinessException("Access denied", AuthErrorCode.RATE_LIMITED.name(), HttpStatus.FORBIDDEN);
             }
 
             // Find superadmin user
@@ -111,7 +124,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 log.warn("Superadmin account validation failed for user: {} - Reason: {}", username, validation.getReason());
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "account_validation_failed");
                 securityMetrics.recordAuthFailure("account_invalid");
-                return ApiResponse.error(validation.getReason());
+                throw new BusinessException(validation.getReason(), AuthErrorCode.ACCOUNT_INACTIVE.name(), HttpStatus.UNAUTHORIZED);
             }
 
             // Check if account is locked
@@ -119,7 +132,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 log.warn("Superadmin account is locked for user: {} - Lockout expires at: {}", 
                     username, validation.getLockoutExpiresAt());
                 securityMetrics.recordAuthFailure("account_locked");
-                return ApiResponse.error("Account is locked due to multiple failed login attempts. Please contact administrator.");
+                throw new BusinessException("Account is locked", AuthErrorCode.ACCOUNT_LOCKED.name(), HttpStatus.LOCKED);
             }
 
             // Validate password
@@ -127,14 +140,14 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 handleSuperadminFailedLogin(superadmin, policy, clientIp);
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "invalid_credentials");
                 securityMetrics.recordAuthFailure("bad_credentials");
-                return ApiResponse.error("Invalid username or password");
+                throw new BusinessException("Invalid username or password", AuthErrorCode.INVALID_CREDENTIALS.name(), HttpStatus.UNAUTHORIZED);
             }
 
             // Check if password change is forced
             if (superadmin.isPasswordChangeForced()) {
                 log.info("Superadmin password change is forced for user: {}", username);
                 securityMetrics.recordAuthFailure("password_change_required");
-                return ApiResponse.error("Password change is required. Please contact administrator.");
+                throw new BusinessException("Password change required", AuthErrorCode.PASSWORD_CHANGE_REQUIRED.name(), HttpStatus.FORBIDDEN);
             }
 
             // Successful authentication
@@ -159,21 +172,21 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             );
 
             log.info("Superadmin authentication successful for user: {} from IP: {}", username, clientIp);
-            return ApiResponse.success(result);
+            return result;
 
         } catch (Exception e) {
             log.error("Error authenticating superadmin user: {} from IP: {}", username, clientIp, e);
             threatDetectionService.reportSuspiciousActivity(clientIp, "superadmin_auth_error", 
-                java.util.Map.of("username", username, "error", e.getClass().getSimpleName()));
+                Map.of("username", username, "error", e.getClass().getSimpleName()));
             securityMetrics.recordAuthFailure("error");
-            return ApiResponse.error("Authentication failed. Please try again or contact administrator.");
+            throw new BusinessException("Authentication failed", AuthErrorCode.INTERNAL_ERROR.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         } finally {
             securityMetrics.recordAuthDuration(timer);
         }
     }
 
     @Override
-    public ApiResponse<AuthenticationResult> authenticateRegularUser(String username, String password, String clientIp) {
+    public AuthenticationResult authenticateRegularUser(String username, String password, String clientIp) {
         Timer.Sample timer = securityMetrics.startAuthTimer();
         
         try {
@@ -183,7 +196,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             if (threatDetectionService.isIpBlocked(clientIp)) {
                 log.warn("Blocked IP attempted regular user login: {} for user: {}", clientIp, username);
                 securityMetrics.recordAuthBlocked("ip_blocked");
-                return ApiResponse.error("Access denied");
+                throw new BusinessException("Access denied", AuthErrorCode.RATE_LIMITED.name(), HttpStatus.FORBIDDEN);
             }
 
             // Get regular user security policy
@@ -195,7 +208,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 log.warn("Regular user not found in database: {}", username);
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "user_not_found");
                 securityMetrics.recordAuthFailure("user_not_found");
-                return ApiResponse.error("Invalid username or password");
+                throw new BusinessException("Invalid username or password", AuthErrorCode.INVALID_CREDENTIALS.name(), HttpStatus.UNAUTHORIZED);
             }
 
             User user = userOpt.get();
@@ -205,7 +218,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 log.warn("Inactive regular user attempted login: {}", username);
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "account_inactive");
                 securityMetrics.recordAuthFailure("account_inactive");
-                return ApiResponse.error("Account is inactive");
+                throw new BusinessException("Account is inactive", AuthErrorCode.ACCOUNT_INACTIVE.name(), HttpStatus.FORBIDDEN);
             }
 
             // Check if account is locked
@@ -213,13 +226,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 log.warn("Locked regular user attempted login: {}", username);
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "account_locked");
                 securityMetrics.recordAuthFailure("account_locked");
-                return ApiResponse.error("Account is locked");
+                throw new BusinessException("Account is locked", AuthErrorCode.ACCOUNT_LOCKED.name(), HttpStatus.LOCKED);
             }
 
             // Check failed attempts
             if (user.getFailedAttempts() != null && user.getFailedAttempts() >= policy.getMaxFailedAttempts()) {
                 handleAccountLockout(user, policy, clientIp);
-                return ApiResponse.error("Account is temporarily locked due to too many failed attempts");
+                throw new BusinessException("Account is temporarily locked due to too many failed attempts", AuthErrorCode.ACCOUNT_LOCKED.name(), HttpStatus.LOCKED);
             }
 
             // Authenticate against LDAP
@@ -230,7 +243,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 handleRegularUserFailedLogin(user, clientIp);
                 threatDetectionService.reportAuthenticationFailure(username, clientIp, "ldap_auth_failed");
                 securityMetrics.recordAuthFailure("ldap_failure");
-                return ApiResponse.error(ldapResult.getMessage());
+                throw new BusinessException(ldapResult.getMessage(), AuthErrorCode.LDAP_ERROR.name(), HttpStatus.UNAUTHORIZED);
             }
 
             // LDAP authentication successful, reset failed attempts
@@ -255,41 +268,32 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             );
 
             log.info("Regular user authentication successful for user: {} from IP: {}", username, clientIp);
-            return ApiResponse.success(result);
+            return result;
 
         } catch (Exception e) {
             log.error("Error authenticating regular user: {} from IP: {}", username, clientIp, e);
             threatDetectionService.reportSuspiciousActivity(clientIp, "regular_auth_error", 
-                java.util.Map.of("username", username, "error", e.getClass().getSimpleName()));
+                Map.of("username", username, "error", e.getClass().getSimpleName()));
             securityMetrics.recordAuthFailure("error");
-            return ApiResponse.error("Authentication failed. Please try again or contact administrator.");
+            throw new BusinessException("Authentication failed", AuthErrorCode.INTERNAL_ERROR.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         } finally {
             securityMetrics.recordAuthDuration(timer);
         }
     }
 
     @Override
-    public ApiResponse<AuthenticationResult> authenticateUser(String username, String password, String clientIp) {
-        try {
-            log.info("Authenticating user: {} from IP: {}", username, clientIp);
-
-            // Check if user is superadmin
-            if (isSuperadminUser(username)) {
-                log.debug("User {} is superadmin, using superadmin authentication", username);
-                return authenticateSuperadmin(username, password, clientIp);
-            } else {
-                log.debug("User {} is regular user, using LDAP authentication", username);
-                return authenticateRegularUser(username, password, clientIp);
-            }
-
-        } catch (Exception e) {
-            log.error("Error determining user type for authentication: {} from IP: {}", username, clientIp, e);
-            return ApiResponse.error("Authentication failed. Please try again or contact administrator.");
+    public AuthenticationResult authenticateUser(String username, String password, String clientIp) {
+        log.info("Authenticating user: {} from IP: {}", username, clientIp);
+        if (isSuperadminUser(username)) {
+            log.debug("User {} is superadmin, using superadmin authentication", username);
+            return authenticateSuperadmin(username, password, clientIp);
         }
+        log.debug("User {} is regular user, using LDAP authentication", username);
+        return authenticateRegularUser(username, password, clientIp);
     }
 
     @Override
-    public ApiResponse<Void> changeSuperadminPassword(String username, String currentPassword, String newPassword, String changedBy) {
+    public void changeSuperadminPassword(String username, String currentPassword, String newPassword, String changedBy) {
         try {
             log.info("Changing superadmin password for user: {} by: {}", username, changedBy);
 
@@ -300,7 +304,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             // Validate current password
             if (!passwordEncoder.matches(currentPassword, superadmin.getPasswordHash())) {
                 log.warn("Invalid current password for superadmin user: {}", username);
-                return ApiResponse.error("Current password is incorrect");
+                throw new BusinessException("Current password is incorrect", AuthErrorCode.INVALID_CREDENTIALS.name(), HttpStatus.UNAUTHORIZED);
             }
 
             // Validate new password
@@ -308,7 +312,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             if (newPassword.length() < policy.getPasswordMinLength()) {
                 log.warn("New password too short for superadmin user: {} - Required: {}, Provided: {}", 
                     username, policy.getPasswordMinLength(), newPassword.length());
-                return ApiResponse.error("Password must be at least " + policy.getPasswordMinLength() + " characters long");
+                throw new BusinessException("Password must be at least " + policy.getPasswordMinLength() + " characters long", AuthErrorCode.PASSWORD_POLICY_VIOLATION.name(), HttpStatus.UNPROCESSABLE_ENTITY);
             }
 
             // Hash new password
@@ -319,44 +323,43 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             superadminUserRepository.updatePassword(username, newPasswordHash, now, false);
             
             log.info("Superadmin password changed successfully for user: {} by: {}", username, changedBy);
-            return ApiResponse.success(null);
 
         } catch (Exception e) {
             log.error("Error changing superadmin password for user: {}", username, e);
-            return ApiResponse.error("Failed to change password. Please try again or contact administrator.");
+            throw new BusinessException("Failed to change password", AuthErrorCode.INTERNAL_ERROR.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
-    public ApiResponse<PasswordResetResult> resetUserPassword(String username, String resetBy) {
+    public PasswordResetResult resetUserPassword(String username, String resetBy) {
         try {
             log.info("Resetting password for user: {} by: {}", username, resetBy);
 
             // Check if user exists in LDAP
             if (!ldapService.userExists(username)) {
                 log.warn("User not found in LDAP: {}", username);
-                return ApiResponse.error("User not found in LDAP");
+                throw new BusinessException("User not found in LDAP", AuthErrorCode.USER_NOT_FOUND.name(), HttpStatus.NOT_FOUND);
             }
 
             // Generate a temporary password and force password change on next login (placeholder implementation)
             // For production, integrate with LDAP password reset policy and notify user via secure channel
             
             log.info("Password reset initiated for user: {} by: {}", username, resetBy);
-            return ApiResponse.success(new PasswordResetResult(
+            return new PasswordResetResult(
                 username, 
                 "TEMP_PASSWORD_" + System.currentTimeMillis(), 
                 LocalDateTime.now().plusHours(24),
                 resetBy
-            ));
+            );
 
         } catch (Exception e) {
             log.error("Error resetting password for user: {}", username, e);
-            return ApiResponse.error("Failed to reset password. Please try again or contact administrator.");
+            throw new BusinessException("Failed to reset password", AuthErrorCode.INTERNAL_ERROR.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     @Override
-    public ApiResponse<Void> unlockSuperadminAccount(String username, String unlockedBy) {
+    public void unlockSuperadminAccount(String username, String unlockedBy) {
         try {
             log.info("Unlocking superadmin account for user: {} by: {}", username, unlockedBy);
 
@@ -367,18 +370,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             // Check if account is actually locked
             if (!superadmin.isLocked()) {
                 log.warn("Superadmin account is not locked for user: {}", username);
-                return ApiResponse.error("Account is not locked");
+                throw new BusinessException("Account is not locked", AuthErrorCode.ACCOUNT_NOT_LOCKED.name(), HttpStatus.BAD_REQUEST);
             }
 
             // Unlock account
             superadminUserRepository.unlockUserAccount(username);
             
             log.info("Superadmin account unlocked successfully for user: {} by: {}", username, unlockedBy);
-            return ApiResponse.success(null);
 
         } catch (Exception e) {
             log.error("Error unlocking superadmin account for user: {}", username, e);
-            return ApiResponse.error("Failed to unlock account. Please try again or contact administrator.");
+            throw new BusinessException("Failed to unlock account", AuthErrorCode.INTERNAL_ERROR.name(), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 

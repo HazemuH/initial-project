@@ -1,30 +1,29 @@
 package com.bmi.bot.gateway.common.util;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Optional;
 
-/**
- * Security Utility Class
- * Provides security-related utility methods for controllers and services
- * 
- * Features:
- * - Current user extraction
- * - Client IP address extraction
- * - Security context utilities
- * - Clean, scalable design
- * - No code duplication
- */
 @Slf4j
 @Component
 public class SecurityUtils {
+
+    private static String jwtSubjectPrefix = "";
+
+    @Value("${jwt.subject-prefix:}")
+    public void setJwtSubjectPrefix(String prefix) {
+        jwtSubjectPrefix = prefix == null ? "" : prefix;
+    }
 
     /**
      * Get current authenticated username
@@ -38,25 +37,14 @@ public class SecurityUtils {
                     return ((UserDetails) principal).getUsername();
                 } else if (principal instanceof String) {
                     return (String) principal;
-                } else if (principal instanceof org.springframework.security.oauth2.jwt.Jwt) {
-                    org.springframework.security.oauth2.jwt.Jwt jwt = (org.springframework.security.oauth2.jwt.Jwt) principal;
-                    String subject = jwt.getSubject();
-                    if (subject != null && !subject.isBlank()) {
-                        return subject;
-                    }
-                    Object uname = jwt.getClaims().get("username");
-                    return uname != null ? String.valueOf(uname) : null;
-                } else if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) {
-                    org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken token =
-                        (org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken) authentication;
-                    org.springframework.security.oauth2.jwt.Jwt jwt = token.getToken();
+                } else if (principal instanceof Jwt) {
+                    Jwt jwt = (Jwt) principal;
+                    return extractUsernameFromJwt(jwt);
+                } else if (authentication instanceof JwtAuthenticationToken) {
+                    JwtAuthenticationToken token = (JwtAuthenticationToken) authentication;
+                    Jwt jwt = token.getToken();
                     if (jwt != null) {
-                        String subject = jwt.getSubject();
-                        if (subject != null && !subject.isBlank()) {
-                            return subject;
-                        }
-                        Object uname = jwt.getClaims().get("username");
-                        return uname != null ? String.valueOf(uname) : null;
+                        return extractUsernameFromJwt(jwt);
                     }
                 }
             }
@@ -64,6 +52,31 @@ public class SecurityUtils {
         } catch (Exception e) {
             log.warn("Failed to get current username", e);
             return null;
+        }
+    }
+
+    private static String normalizeSubject(String subject) {
+        if (subject == null || subject.isBlank()) {
+            return null;
+        }
+        if (jwtSubjectPrefix != null && !jwtSubjectPrefix.isEmpty() && subject.startsWith(jwtSubjectPrefix)) {
+            return subject.substring(jwtSubjectPrefix.length());
+        }
+        return subject;
+    }
+
+    private static String extractUsernameFromJwt(Jwt jwt) {
+        try {
+            Object uname = jwt.getClaims().get("username");
+            if (uname != null) {
+                String asString = String.valueOf(uname);
+                if (!asString.isBlank()) {
+                    return asString;
+                }
+            }
+            return normalizeSubject(jwt.getSubject());
+        } catch (Exception e) {
+            return normalizeSubject(jwt != null ? jwt.getSubject() : null);
         }
     }
 

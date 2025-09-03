@@ -1,7 +1,6 @@
 package com.bmi.common.specification.factory;
 
-import com.bmi.common.error.CommonErrorCode;
-import com.bmi.common.exception.ApplicationException;
+import java.lang.IllegalArgumentException;
 import com.bmi.common.specification.criteria.SingleCriterion;
 import com.bmi.common.specification.executor.OperationExecutorWrapper;
 import org.springframework.data.jpa.domain.Specification;
@@ -50,8 +49,7 @@ class QuerySpecificationBuilderProxyTarget {
                     case LESS_THAN_OR_EQUAL:
                         return operationExecutorWrapper.executeLessThanOperation(root, query, builder, criterion);
                     default:
-                        throw new ApplicationException(CommonErrorCode.INVALID_SEARCH_CRITERIA,
-                            "Invalid Search Criterion");
+                        throw new IllegalArgumentException("Invalid Search Criterion");
                     }
                 }
             };

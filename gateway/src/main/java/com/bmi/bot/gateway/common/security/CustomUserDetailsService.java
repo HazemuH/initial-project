@@ -1,7 +1,9 @@
 package com.bmi.bot.gateway.common.security;
 
 import com.bmi.bot.gateway.auth.entity.User;
+import com.bmi.bot.gateway.auth.entity.SuperadminUser;
 import com.bmi.bot.gateway.auth.repository.UserRepository;
+import com.bmi.bot.gateway.auth.repository.SuperadminUserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
+    private final SuperadminUserRepository superadminUserRepository;
 
     /**
      * Load user details by username
@@ -48,12 +51,24 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         try {
-            log.debug("Loading user details for username: {}", username);
+            if (username == null) {
+                throw new UsernameNotFoundException("Username is required");
+            }
+            String normalizedUsername = username.trim();
+            if (normalizedUsername.isEmpty()) {
+                throw new UsernameNotFoundException("Username is required");
+            }
+            log.debug("Loading user details for username: {}", normalizedUsername);
+
+            // Route to superadmin repository if username exists there
+            if (superadminUserRepository.existsByUsername(normalizedUsername)) {
+                return loadSuperadmin(normalizedUsername);
+            }
             
-            User user = userRepository.findByUsernameAndIsActiveTrue(username)
+            User user = userRepository.findByUsernameAndIsActiveTrue(normalizedUsername)
                 .orElseThrow(() -> {
-                    log.warn("User not found or inactive: {}", username);
-                    return new UsernameNotFoundException("User not found or inactive: " + username);
+                    log.warn("User not found or inactive: {}", normalizedUsername);
+                    return new UsernameNotFoundException("User not found or inactive: " + normalizedUsername);
                 });
 
             // Validate user account status
@@ -70,7 +85,7 @@ public class CustomUserDetailsService implements UserDetailsService {
             // Build authorities from user roles and permissions
             List<SimpleGrantedAuthority> authorities = buildAuthorities(user);
             
-            log.debug("Loaded user: {} with {} authorities", username, authorities.size());
+            log.debug("Loaded user: {} with {} authorities", normalizedUsername, authorities.size());
             
             return new CustomUserDetails(user, authorities);
             
@@ -80,6 +95,19 @@ public class CustomUserDetailsService implements UserDetailsService {
             log.error("Error loading user details for username: {}", username, e);
             throw new UsernameNotFoundException("Error loading user details: " + username, e);
         }
+    }
+
+    private UserDetails loadSuperadmin(String username) {
+        SuperadminUser su = superadminUserRepository.findByUsername(username)
+            .filter(s -> s.getAccountStatus() == SuperadminUser.AccountStatus.ACTIVE)
+            .orElseThrow(() -> new UsernameNotFoundException("Superadmin not found or inactive: " + username));
+        return org.springframework.security.core.userdetails.User
+            .withUsername(su.getUsername())
+            .password(su.getPasswordHash() != null ? su.getPasswordHash() : "")
+            .authorities(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_SUPERADMIN"))
+            .accountLocked(su.getAccountStatus() == SuperadminUser.AccountStatus.LOCKED)
+            .disabled(su.getAccountStatus() != SuperadminUser.AccountStatus.ACTIVE)
+            .build();
     }
 
     /**
