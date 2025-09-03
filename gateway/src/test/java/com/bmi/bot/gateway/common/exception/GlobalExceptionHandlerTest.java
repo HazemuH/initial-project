@@ -2,7 +2,7 @@ package com.bmi.bot.gateway.common.exception;
 
 import com.bmi.common.web.wrapper.ApiResponse;
 import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
-import com.bmi.bot.gateway.common.security.DataMaskingService;
+
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
@@ -55,8 +55,7 @@ class GlobalExceptionHandlerTest {
 	@Mock
 	private ThreatDetectionService threatDetectionService;
 
-	@Mock
-	private DataMaskingService dataMaskingService;
+
 
 	@Mock
 	private HttpServletRequest request;
@@ -67,8 +66,7 @@ class GlobalExceptionHandlerTest {
 	void setUp() {
 		globalExceptionHandler = new GlobalExceptionHandler(
 			securityMetrics, 
-			threatDetectionService, 
-			dataMaskingService
+			threatDetectionService
 		);
 		when(request.getRequestURI()).thenReturn("/api/test");
 		when(request.getRemoteAddr()).thenReturn("192.168.1.1");

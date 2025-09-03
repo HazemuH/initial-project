@@ -5,7 +5,7 @@ import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
 import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.entity.SuperadminUser;
-import org.springframework.http.ResponseEntity;
+
 
 /**
  * Authentication Service Interface

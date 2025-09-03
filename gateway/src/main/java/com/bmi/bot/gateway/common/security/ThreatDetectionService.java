@@ -55,7 +55,6 @@ public class ThreatDetectionService {
     private int blockDurationMinutes;
     
     // In-memory tracking for real-time analysis
-    private final Map<String, AtomicInteger> ipFailureCount = new ConcurrentHashMap<>();
     private final Map<String, List<Instant>> ipAccessPatterns = new ConcurrentHashMap<>();
     private final Map<String, ThreatMetrics> threatMetrics = new ConcurrentHashMap<>();
     

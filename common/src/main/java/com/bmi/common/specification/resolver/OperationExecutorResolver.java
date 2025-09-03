@@ -69,7 +69,7 @@ public class OperationExecutorResolver implements BeanFactoryAware {
                         return executor;
                     } catch (BeansException bex) {
                         try {
-                            executor = customExecutorClazz.newInstance();
+                            executor = customExecutorClazz.getDeclaredConstructor().newInstance();
                             return executor;
                         } catch (Exception e) {
                             throw new RuntimeException("Failed to instantiate " + customExecutorClazz.toString());

@@ -11,8 +11,8 @@ public class CookieHeaderLocaleResolver extends CookieLocaleResolver {
     @Override
     protected Locale determineDefaultLocale(HttpServletRequest request) {
         String acceptLanguage = request.getHeader("Accept-Language");
-        if (StringUtils.isEmpty(acceptLanguage)) {
-            return super.determineDefaultLocale(request);
+        if (!StringUtils.hasText(acceptLanguage)) {
+            return getDefaultLocale();
         }
         return request.getLocale();
     }

@@ -65,7 +65,7 @@ public abstract class CriteriaParser {
      */
     public static Criteria parse(String query) {
         try {
-            if (StringUtils.isEmpty(query)) {
+            if (!StringUtils.hasText(query)) {
                 return Criteria.where(Criterion.EMPTY);
             }
             Stack<Criteria> values = new Stack<>();

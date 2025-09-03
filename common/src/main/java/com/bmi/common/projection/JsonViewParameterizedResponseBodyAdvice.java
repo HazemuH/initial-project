@@ -35,7 +35,7 @@ public class JsonViewParameterizedResponseBodyAdvice extends AbstractMappingJack
     @Override
     protected void beforeBodyWriteInternal(MappingJacksonValue bodyContainer, MediaType contentType,
         MethodParameter returnType, ServerHttpRequest request, ServerHttpResponse response) {
-        UriComponents uriComponents = UriComponentsBuilder.fromHttpRequest(request).build();
+        UriComponents uriComponents = UriComponentsBuilder.fromUri(request.getURI()).query(request.getURI().getQuery()).build();
         String value = uriComponents.getQueryParams().getFirst(configuration.getQueryKey());
         if (value != null) {
             Class<?> clazz = configuration.getValueMap().get(value.toLowerCase(Locale.ENGLISH));

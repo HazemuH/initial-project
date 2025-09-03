@@ -2,6 +2,7 @@ package com.bmi.bot.gateway.common.config;
 
 import com.bmi.bot.gateway.common.security.CustomAccessDeniedHandler;
 import com.bmi.common.constant.SecurityConstants;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,10 +15,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.UUID;
 import java.util.Arrays;
 
 /**
@@ -220,23 +218,5 @@ public class SecurityConfigHelper {
         }
         
         return false;
-    }
-
-    /**
-     * Generate unique request ID for tracking
-     * 
-     * @return request ID
-     */
-    private static String generateRequestId() {
-        return "req_" + System.currentTimeMillis() + "_" + Thread.currentThread().threadId();
-    }
-
-    /**
-     * Generate correlation ID for request tracing
-     * 
-     * @return correlation ID
-     */
-    private static String generateCorrelationId() {
-        return "corr_" + UUID.randomUUID().toString().substring(0, 8);
     }
 } 

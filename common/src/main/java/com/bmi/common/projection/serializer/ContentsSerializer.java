@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 
 import java.io.IOException;
 
-public class ContentsSerializer extends StdSerializer<Contents> {
+public class ContentsSerializer extends StdSerializer<Contents<?>> {
 
     private static final long serialVersionUID = 7033429548569125378L;
 
@@ -16,7 +16,7 @@ public class ContentsSerializer extends StdSerializer<Contents> {
     }
 
     @Override
-    public void serialize(Contents value, JsonGenerator gen, SerializerProvider provider) throws IOException {
+    public void serialize(Contents<?> value, JsonGenerator gen, SerializerProvider provider) throws IOException {
         gen.writeStartObject();
         gen.writeFieldName("content");
         provider.defaultSerializeValue(value.getContent(), gen);

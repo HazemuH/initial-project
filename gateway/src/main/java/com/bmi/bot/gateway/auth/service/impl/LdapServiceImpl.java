@@ -12,7 +12,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
-import org.springframework.security.ldap.userdetails.LdapUserDetailsService;
+
 import org.springframework.stereotype.Service;
 
 import javax.naming.directory.Attributes;
@@ -30,7 +30,6 @@ public class LdapServiceImpl implements LdapService {
 
     private final LdapTemplate ldapTemplate;
     private final LdapAuthenticationProvider ldapAuthenticationProvider;
-    private final LdapUserDetailsService ldapUserDetailsService;
 
     @Value("${ldap.base}")
     private String ldapBase;

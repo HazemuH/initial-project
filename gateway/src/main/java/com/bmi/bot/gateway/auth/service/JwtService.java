@@ -383,30 +383,7 @@ public class JwtService {
 		}
 	}
 
-	/**
-	 * Get client IP address from the current request context
-	 */
-	private String getClientIp() {
-		try {
-			RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
-			if (attrs instanceof ServletRequestAttributes servletAttrs) {
-				var request = servletAttrs.getRequest();
-				String xForwardedFor = request.getHeader("X-Forwarded-For");
-				if (xForwardedFor != null && !xForwardedFor.isEmpty() && !"unknown".equalsIgnoreCase(xForwardedFor)) {
-					return xForwardedFor.split(",")[0].trim();
-				}
-				String xRealIp = request.getHeader("X-Real-IP");
-				if (xRealIp != null && !xRealIp.isEmpty() && !"unknown".equalsIgnoreCase(xRealIp)) {
-					return xRealIp;
-				}
-				return request.getRemoteAddr();
-			}
-			return "UNKNOWN";
-		} catch (Exception e) {
-			log.debug("Unable to extract client IP from context");
-			return "UNKNOWN";
-		}
-	}
+
 
 	private SecurityPolicy getApplicableSecurityPolicy(boolean isSuperadmin) {
 		try {

@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.redis.connection.RedisConnectionFactory;
 
 /**
  * High-Security Redis Metrics Configuration
@@ -24,8 +23,6 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 @Configuration
 @RequiredArgsConstructor
 public class RedisMetricsConfig {
-
-    private final RedisConnectionFactory redisConnectionFactory;
 
     /**
      * Custom meter registry configuration

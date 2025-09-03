@@ -3,7 +3,6 @@ package com.bmi.bot.gateway.user.controller;
 import com.bmi.bot.gateway.auth.dto.UserProfileResponse;
 import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.service.LdapService;
-import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
 import com.bmi.bot.gateway.common.security.DataMaskingService;
 import com.bmi.bot.gateway.common.util.SecurityUtils;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
@@ -53,7 +52,6 @@ public class UserManagementController {
 
     private final UserManagementService userManagementService;
     private final ResponseService responseService;
-    private final SecurityMetrics securityMetrics;
     private final DataMaskingService dataMaskingService;
     private final LdapService ldapService;
 

@@ -13,7 +13,7 @@ import java.lang.annotation.Target;
 @Documented
 public @interface QuerySpecification {
 
-    Class<? extends EntitySpecificationBuilder> builder();
+    Class<? extends EntitySpecificationBuilder<?>> builder();
 
     String value() default "query";
 

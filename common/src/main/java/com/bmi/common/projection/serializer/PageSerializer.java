@@ -7,7 +7,7 @@ import org.springframework.data.domain.Page;
 
 import java.io.IOException;
 
-public class PageSerializer extends StdSerializer<Page> {
+public class PageSerializer extends StdSerializer<Page<?>> {
 
     private static final long serialVersionUID = -4477577634664184774L;
 
@@ -16,7 +16,7 @@ public class PageSerializer extends StdSerializer<Page> {
     }
 
     @Override
-    public void serialize(Page value, JsonGenerator gen, SerializerProvider provider) throws IOException {
+    public void serialize(Page<?> value, JsonGenerator gen, SerializerProvider provider) throws IOException {
         gen.writeStartObject();
         gen.writeFieldName("content");
         provider.defaultSerializeValue(value.getContent(), gen);

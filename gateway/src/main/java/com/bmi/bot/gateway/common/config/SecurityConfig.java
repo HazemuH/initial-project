@@ -3,7 +3,6 @@ package com.bmi.bot.gateway.common.config;
 import com.bmi.bot.gateway.auth.config.BotAuthenticationProvider;
 import com.bmi.bot.gateway.auth.handler.LoginFailureHandler;
 import com.bmi.bot.gateway.auth.handler.LoginSuccessHandler;
-import com.bmi.bot.gateway.auth.service.AuthenticationService;
 import com.bmi.bot.gateway.common.security.CustomAccessDeniedHandler;
 import com.bmi.bot.gateway.common.security.CustomJwtAuthenticationConverter;
 import com.bmi.bot.gateway.common.security.IpWhitelistFilter;
@@ -60,7 +59,6 @@ import javax.crypto.spec.SecretKeySpec;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final AuthenticationService authService;
     private final LoginSuccessHandler loginSuccessHandler;
     private final LoginFailureHandler loginFailureHandler;
     private final CustomJwtAuthenticationConverter customJwtAuthenticationConverter;

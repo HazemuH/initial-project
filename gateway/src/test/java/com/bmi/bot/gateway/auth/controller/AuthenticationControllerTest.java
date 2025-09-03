@@ -91,8 +91,6 @@ class AuthenticationControllerTest {
 			.expiresAt(LocalDateTime.now().plusHours(1))
 			.build();
 		
-		ApiResponse<AuthenticationResult> result = ApiResponse.success(authResult, "Login successful");
-		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);
 		when(authenticationService.authenticateUser("superadmin", "password", "192.168.1.1"))
@@ -132,7 +130,6 @@ class AuthenticationControllerTest {
 			.expiresAt(LocalDateTime.now().plusHours(1))
 			.build();
 		
-		ApiResponse<AuthenticationResult> result = ApiResponse.success(authResult, "Login successful");
 		
 		when(httpRequest.getRemoteAddr()).thenReturn("192.168.1.1");
 		when(rateLimiterService.isAuthAllowed("192.168.1.1")).thenReturn(true);

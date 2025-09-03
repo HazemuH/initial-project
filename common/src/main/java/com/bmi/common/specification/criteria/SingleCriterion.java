@@ -52,7 +52,7 @@ public final class SingleCriterion implements Criterion {
     @Override
     public <T> Specification<T> toSpecification(EntitySpecificationBuilder<T> specificationBuilder) {
         SingleCriterion singleCriterion = this;
-        if (singleCriterion.getValue() != null && !StringUtils.isEmpty(singleCriterion.getValue()
+        if (singleCriterion.getValue() != null && StringUtils.hasText(singleCriterion.getValue()
             .toString())) {
             return specificationBuilder.build(singleCriterion);
         } else {

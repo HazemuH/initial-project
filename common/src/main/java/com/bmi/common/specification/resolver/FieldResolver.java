@@ -20,11 +20,11 @@ public class FieldResolver {
         return field;
     }
 
-    public Field resolve(Class clazz, String fieldName) throws NoSuchFieldException {
+    public Field resolve(Class<?> clazz, String fieldName) throws NoSuchFieldException {
         try {
             return clazz.getDeclaredField(fieldName);
         } catch (NoSuchFieldException e) {
-            Class superClass = clazz.getSuperclass();
+            Class<?> superClass = clazz.getSuperclass();
             if (superClass == null) {
                 throw e;
             } else {

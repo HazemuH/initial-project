@@ -28,12 +28,7 @@ public final class SpecificationUtil {
             DefaultOperationExecutor.<String>buildExecutor(Operator.EQUAL, "id"));
     }
 
-    private static String[] buildExpression(String[] otherAttributes, String... paths) {
-        List<String> keys = new ArrayList<>();
-        keys.addAll(Arrays.asList(otherAttributes));
-        keys.addAll(Arrays.asList(paths));
-        return keys.toArray(new String[keys.size()]);
-    }
+
 
     public static Boolean castToBoolean(Object value) {
         if (value.toString().equalsIgnoreCase(Boolean.TRUE.toString())) {

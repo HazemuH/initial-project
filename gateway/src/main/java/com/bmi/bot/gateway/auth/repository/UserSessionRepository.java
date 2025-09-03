@@ -16,7 +16,7 @@ import java.util.Optional;
  * Repository interface for UserSession entity
  */
 @Repository
-public interface UserSessionRepository extends JpaRepository<UserSession, Long>, JpaSpecificationExecutor<UserSession> {
+public interface UserSessionRepository extends JpaRepository<UserSession, String>, JpaSpecificationExecutor<UserSession> {
     
     /**
      * Find active session by session token

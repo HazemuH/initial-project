@@ -1,10 +1,9 @@
 package com.bmi.bot.gateway.common.exception;
 
-import com.bmi.common.web.wrapper.ApiResponse;
 import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
-import com.bmi.bot.gateway.common.security.DataMaskingService;
 import com.bmi.bot.gateway.common.security.ThreatDetectionService;
 import com.bmi.bot.gateway.common.util.SecurityUtils;
+import com.bmi.common.web.wrapper.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -44,7 +43,6 @@ public class GlobalExceptionHandler {
 	
 	private final SecurityMetrics securityMetrics;
 	private final ThreatDetectionService threatDetectionService;
-	private final DataMaskingService dataMaskingService;
 	
 	@Value("${app.debug:false}")
 	private boolean debugMode;

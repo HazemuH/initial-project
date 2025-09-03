@@ -153,13 +153,13 @@ spring:
     store-type: redis
     redis:
       namespace: "BOT_API:SESSION:"
-      flush-mode: on_save
+      flush-mode: on-save
     timeout: 15m
     create: if_required
   
   # Jackson Configuration
   jackson:
-    default-property-inclusion: non_null
+    default-property-inclusion: non-null
     serialization:
       write-dates-as-timestamps: false
       write-durations-as-timestamps: false
@@ -245,6 +245,8 @@ management:
       show-details: when-authorized
       show-components: always
       validate-group-membership: false
+      probes:
+        enabled: true
       group:
         readiness:
           include:
@@ -261,20 +263,19 @@ management:
       enabled: true
     prometheus:
       enabled: true
-  metrics:
-    export:
-      prometheus:
+  prometheus:
+    metrics:
+      export:
         enabled: true
         descriptions: true
         step: 60s
+  metrics:
     distribution:
       percentiles-histogram:
         http.server.requests: true
       percentiles:
         http.server.requests: 0.5,0.95,0.99
   health:
-    probes:
-      enabled: true
     redis:
       enabled: true
     ldap:
@@ -422,12 +423,13 @@ spring:
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
-  redis:
-    lettuce:
-      pool:
-        max-active: 10
-        max-idle: 5
-        min-idle: 2
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 10
+          max-idle: 5
+          min-idle: 2
 logging:
   level:
     com.bmi.bot.gateway: INFO
@@ -442,12 +444,13 @@ spring:
     hikari:
       maximum-pool-size: 15
       minimum-idle: 3
-  redis:
-    lettuce:
-      pool:
-        max-active: 15
-        max-idle: 8
-        min-idle: 3
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 15
+          max-idle: 8
+          min-idle: 3
 logging:
   level:
     com.bmi.bot.gateway: INFO
@@ -462,12 +465,13 @@ spring:
     hikari:
       maximum-pool-size: 30
       minimum-idle: 10
-  redis:
-    lettuce:
-      pool:
-        max-active: 30
-        max-idle: 15
-        min-idle: 10
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 30
+          max-idle: 15
+          min-idle: 10
 logging:
   level:
     com.bmi.bot.gateway: WARN
