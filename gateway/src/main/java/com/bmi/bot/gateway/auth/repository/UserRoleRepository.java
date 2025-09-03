@@ -1,8 +1,10 @@
 package com.bmi.bot.gateway.auth.repository;
 
-import com.bmi.bot.gateway.auth.entity.UserRole;
-import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.entity.Role;
+import com.bmi.bot.gateway.auth.entity.User;
+import com.bmi.bot.gateway.auth.entity.UserRole;
+import com.bmi.bot.gateway.auth.repository.projection.IdCountProjection;
+import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Repository for UserRole entity operations
@@ -33,6 +36,17 @@ public interface UserRoleRepository extends
      * @return list of active user roles
      */
     List<UserRole> findByUserAndActiveTrue(User user);
+    
+    /**
+     * Projection: user role summaries by user ID (active only)
+     * @param userId user id
+     * @return list of user role summaries
+     */
+    @Query("SELECT new com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto(r.id, r.roleName, ur.active) "
+        + "FROM UserRole ur JOIN ur.role r "
+        + "WHERE ur.user.id = :userId AND ur.active = true "
+        + "ORDER BY r.roleName")
+    List<UserRoleSummaryDto> findUserRoleSummariesByUserId(@Param("userId") String userId);
     
     /**
      * Find user roles by user and role
@@ -89,4 +103,20 @@ public interface UserRoleRepository extends
      */
     @Query("UPDATE UserRole ur SET ur.active = false WHERE ur.role.id = :roleId")
     int deactivateByRoleId(@Param("roleId") String roleId);
+    
+    /**
+     * Count active users by role ID
+     * @param roleId the role ID
+     * @return count of active users assigned to the role
+     */
+    @Query("SELECT COUNT(ur.user.id) FROM UserRole ur WHERE ur.role.id = :roleId AND ur.active = true")
+    long countActiveUsersByRoleId(@Param("roleId") String roleId);
+    
+    /**
+     * Batch count active users by role IDs
+     * @param roleIds set of role IDs
+     * @return list of role ID and user count projections
+     */
+    @Query("SELECT ur.role.id as id, COUNT(ur.user.id) as count FROM UserRole ur WHERE ur.role.id IN :roleIds AND ur.active = true GROUP BY ur.role.id")
+    List<IdCountProjection> countActiveUsersByRoleIds(@Param("roleIds") Set<String> roleIds);
 } 

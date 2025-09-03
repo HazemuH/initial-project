@@ -7,6 +7,7 @@ import com.bmi.bot.gateway.auth.entity.Role;
 import com.bmi.bot.gateway.auth.entity.RolePermission;
 import com.bmi.bot.gateway.auth.repository.PermissionRepository;
 import com.bmi.bot.gateway.auth.repository.RoleRepository;
+import com.bmi.bot.gateway.auth.repository.UserRoleRepository;
 import com.bmi.bot.gateway.auth.service.RoleService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -19,8 +20,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +36,7 @@ public class RoleServiceImpl implements RoleService {
 
 	private final RoleRepository roleRepository;
 	private final PermissionRepository permissionRepository;
+	private final UserRoleRepository userRoleRepository;
 
 	@PersistenceContext
 	private EntityManager entityManager;
@@ -193,6 +197,7 @@ public class RoleServiceImpl implements RoleService {
 	}
 
 	@Override
+	@org.springframework.transaction.annotation.Transactional(readOnly = true)
 	public RoleResponse toResponse(Role role) {
 		RoleResponse resp = new RoleResponse();
 		resp.setId(role.getId());
@@ -204,16 +209,60 @@ public class RoleServiceImpl implements RoleService {
 		resp.setCreatedBy(role.getCreatedBy());
 		resp.setUpdatedAt(role.getUpdatedAt());
 		resp.setUpdatedBy(role.getUpdatedBy());
-		int userCount = role.getUserRoles() != null ? role.getUserRoles().size() : 0;
-		resp.setUserCount(userCount);
-		int permissionCount = role.getRolePermissions() != null ? role.getRolePermissions().size() : 0;
-		resp.setPermissionCount(permissionCount);
+		
+		// Use database queries instead of accessing lazy-loaded collections
+		long userCount = userRoleRepository.countActiveUsersByRoleId(role.getId());
+		resp.setUserCount((int) userCount);
+		
+		long permissionCount = permissionRepository.countPermissionsByRoleId(role.getId());
+		resp.setPermissionCount((int) permissionCount);
+		
 		resp.setPermissions(getRolePermissions(role).stream().sorted().collect(Collectors.toList()));
 		return resp;
 	}
 
 	@Override
+	@org.springframework.transaction.annotation.Transactional(readOnly = true)
 	public List<RoleResponse> toResponseList(List<Role> roles) {
-		return roles.stream().map(this::toResponse).collect(Collectors.toList());
+		if (roles.isEmpty()) {
+			return new ArrayList<>();
+		}
+		
+		// Optimize with batch queries to avoid N+1 issues
+		Set<String> roleIds = roles.stream().map(Role::getId).collect(Collectors.toSet());
+		
+		// Batch fetch user counts
+		Map<String, Long> userCounts = userRoleRepository.countActiveUsersByRoleIds(roleIds)
+			.stream()
+			.collect(Collectors.toMap(projection -> projection.getId(), projection -> projection.getCount()));
+		
+		// Batch fetch permission counts
+		Map<String, Long> permissionCounts = permissionRepository.countPermissionsByRoleIds(roleIds)
+			.stream()
+			.collect(Collectors.toMap(projection -> projection.getId(), projection -> projection.getCount()));
+		
+		// Convert to responses using cached counts
+		return roles.stream().map(role -> {
+			RoleResponse resp = new RoleResponse();
+			resp.setId(role.getId());
+			resp.setRoleName(role.getRoleName());
+			resp.setRoleDescription(role.getRoleDescription());
+			resp.setSystemRole(role.isSystemRole());
+			resp.setActive(role.isActive());
+			resp.setCreatedAt(role.getCreatedAt());
+			resp.setCreatedBy(role.getCreatedBy());
+			resp.setUpdatedAt(role.getUpdatedAt());
+			resp.setUpdatedBy(role.getUpdatedBy());
+			
+			// Use cached counts instead of individual queries
+			long userCount = userCounts.getOrDefault(role.getId(), 0L);
+			resp.setUserCount((int) userCount);
+			
+			long permissionCount = permissionCounts.getOrDefault(role.getId(), 0L);
+			resp.setPermissionCount((int) permissionCount);
+			
+			resp.setPermissions(getRolePermissions(role).stream().sorted().collect(Collectors.toList()));
+			return resp;
+		}).collect(Collectors.toList());
 	}
 } 
