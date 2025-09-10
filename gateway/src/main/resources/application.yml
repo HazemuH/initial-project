@@ -181,6 +181,25 @@ spring:
     base-environment:
       com.sun.jndi.ldap.connect.timeout: "${LDAP_CONNECT_TIMEOUT:5000}"
       com.sun.jndi.ldap.read.timeout: "${LDAP_READ_TIMEOUT:5000}"
+    # LDAP connection pool (consumed by LdapConfig via @Value("${ldap.pool.*}"))
+    pool:
+      max-active: ${LDAP_POOL_MAX_ACTIVE:10}
+      max-idle: ${LDAP_POOL_MAX_IDLE:5}
+      min-idle: ${LDAP_POOL_MIN_IDLE:2}
+      max-wait: ${LDAP_POOL_MAX_WAIT:30000}
+      time-between-eviction-runs: ${LDAP_POOL_TIME_BETWEEN_EVICTION_RUNS:60000}
+      min-evictable-idle-time: ${LDAP_POOL_MIN_EVICTABLE_IDLE_TIME:300000}
+      test-on-borrow: ${LDAP_POOL_TEST_ON_BORROW:true}
+      test-on-return: ${LDAP_POOL_TEST_ON_RETURN:false}
+      test-while-idle: ${LDAP_POOL_TEST_WHILE_IDLE:true}
+
+# LDAP Search Configuration (custom)
+# Exposed as simple properties to satisfy @Value("${LDAP_*}") lookups in LdapConfig
+LDAP_USER_SEARCH_BASE: ${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+LDAP_USER_SEARCH_FILTER: ${LDAP_USER_SEARCH_FILTER:(cn={0})}
+LDAP_GROUP_SEARCH_BASE: ${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+LDAP_GROUP_SEARCH_FILTER: ${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}
+LDAP_GROUP_ROLE_ATTRIBUTE: ${LDAP_GROUP_ROLE_ATTRIBUTE:cn}
 
 # Server Configuration
 server:
