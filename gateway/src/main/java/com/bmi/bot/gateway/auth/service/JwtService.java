@@ -115,6 +115,25 @@ public class JwtService {
 	}
 
 	/**
+	 * Generate access token including explicit authorities claims (roles and permissions)
+	 */
+	public String generateAccessTokenWithAuthorities(String username, String userType, String clientIp, List<String> roles, List<String> permissions) {
+		try {
+			boolean isSuperadmin = userType != null && userType.equalsIgnoreCase("SUPERADMIN");
+			SecurityPolicy securityPolicy = getApplicableSecurityPolicy(isSuperadmin);
+			long validityMillis = securityPolicy.getAccessTokenValidityMinutes() * 60 * 1000L;
+
+			log.debug("Generating access token for user: {} with validity: {} minutes, roles: {}, permissions: {}", 
+				username, securityPolicy.getAccessTokenValidityMinutes(), roles != null ? roles.size() : 0, permissions != null ? permissions.size() : 0);
+
+			return generateTokenWithAuthorities(username, userType, validityMillis, "ACCESS", roles, permissions);
+		} catch (Exception e) {
+			log.error("Failed to generate access token for user: {} (with authorities)", username, e);
+			throw new RuntimeException("Failed to generate access token", e);
+		}
+	}
+
+	/**
 	 * Generate refresh token for regular user
 	 * Uses security policy for token validity period
 	 */
@@ -160,6 +179,36 @@ public class JwtService {
 		log.debug("Generated {} token for user: {} with expiry: {}", 
 			tokenType, username, LocalDateTime.ofInstant(expiry, ZoneId.systemDefault()));
 		
+		return signedJWT.serialize();
+	}
+
+	private String generateTokenWithAuthorities(String username, String userType, long validityMillis, String tokenType, List<String> roles, List<String> permissions) throws JOSEException {
+		Instant now = Instant.now();
+		Instant expiry = now.plusMillis(validityMillis);
+
+		List<String> rolesClaim = roles != null && !roles.isEmpty() ? roles : (userType != null && userType.equals("SUPERADMIN") ? List.of("SUPERADMIN") : List.of("USER"));
+		List<String> permsClaim = permissions != null ? permissions : List.of();
+
+		JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
+			.subject(subjectPrefix + username)
+			.issuer(issuer)
+			.audience(audience)
+			.issueTime(Date.from(now))
+			.expirationTime(Date.from(expiry))
+			.notBeforeTime(Date.from(now))
+			.claim("username", username)
+			.claim("userType", userType)
+			.claim("tokenType", tokenType)
+			.claim("roles", rolesClaim)
+			.claim("permissions", permsClaim)
+			.build();
+
+		SignedJWT signedJWT = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), claimsSet);
+		signedJWT.sign(new MACSigner(secretKey));
+
+		log.debug("Generated {} token (with authorities) for user: {} with expiry: {}", 
+			tokenType, username, LocalDateTime.ofInstant(expiry, ZoneId.systemDefault()));
+
 		return signedJWT.serialize();
 	}
 

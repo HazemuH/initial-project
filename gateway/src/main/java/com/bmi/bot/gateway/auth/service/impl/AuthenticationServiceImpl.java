@@ -249,8 +249,22 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             // LDAP authentication successful, reset failed attempts
             handleRegularUserSuccessfulLogin(user, clientIp);
 
-            // Generate JWT tokens with configurable expiry from security policy
-            String accessToken = jwtService.generateAccessToken(username, "REGULAR_USER", clientIp);
+            // Compute roles and permissions to embed into JWT
+            java.util.List<String> roleNames = user.getUserRoles().stream()
+                .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                .map(ur -> ur.getRole().getRoleName())
+                .distinct()
+                .toList();
+            java.util.List<String> permissions = user.getUserRoles().stream()
+                .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                .flatMap(ur -> ur.getRole().getRolePermissions().stream())
+                .filter(rp -> rp.isActive() && rp.getPermission().isActive())
+                .map(rp -> rp.getPermission().getPermissionName())
+                .distinct()
+                .toList();
+
+            // Generate JWT tokens with authorities for resource server method security
+            String accessToken = jwtService.generateAccessTokenWithAuthorities(username, "REGULAR_USER", clientIp, roleNames, permissions);
             String refreshToken = jwtService.generateRefreshToken(username, "REGULAR_USER", clientIp);
             
             // Record metrics
