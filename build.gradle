@@ -4,8 +4,8 @@ plugins {
 }
 
 ext {
-	springBootVersion = '3.3.13'
-	springCloudVersion = '2023.0.4'
+	springBootVersion = '3.4.3'
+	springCloudVersion = '2024.0.2'
 	javaVersion = 21
 	flywayVersion = '10.15.0'
 }
