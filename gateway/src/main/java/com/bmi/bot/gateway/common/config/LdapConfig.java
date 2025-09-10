@@ -50,20 +50,23 @@ public class LdapConfig {
     @Value("${spring.ldap.password}")
     private String managerPassword;
     
-    @Value("${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
+    @Value("${app.ldap.user-search-base:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String userSearchBase;
     
-    @Value("${LDAP_USER_SEARCH_FILTER:(cn={0})}")
+    @Value("${app.ldap.user-search-filter:(cn={0})}")
     private String userSearchFilter;
     
-    @Value("${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
+    @Value("${app.ldap.group-search-base:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String groupSearchBase;
     
-    @Value("${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}")
+    @Value("${app.ldap.group-search-filter:(uniqueMember={0})}")
     private String groupSearchFilter;
     
-    @Value("${LDAP_GROUP_ROLE_ATTRIBUTE:cn}")
+    @Value("${app.ldap.group-role-attribute:cn}")
     private String groupRoleAttribute;
+    
+    @Value("${app.ldap.username-attr:cn}")
+    private String usernameAttr;
     
     @Value("${spring.ldap.base-environment.com.sun.jndi.ldap.connect.timeout:5000}")
     private String connectionTimeout;
@@ -71,31 +74,31 @@ public class LdapConfig {
     @Value("${spring.ldap.base-environment.com.sun.jndi.ldap.read.timeout:5000}")
     private String readTimeout;
     
-    @Value("${ldap.pool.max-active:10}")
+    @Value("${spring.ldap.pool.max-active:10}")
     private int maxActive;
     
-    @Value("${ldap.pool.max-idle:5}")
+    @Value("${spring.ldap.pool.max-idle:5}")
     private int maxIdle;
     
-    @Value("${ldap.pool.min-idle:2}")
+    @Value("${spring.ldap.pool.min-idle:2}")
     private int minIdle;
     
-    @Value("${ldap.pool.max-wait:30000}")
+    @Value("${spring.ldap.pool.max-wait:30000}")
     private int maxWait;
     
-    @Value("${ldap.pool.time-between-eviction-runs:60000}")
+    @Value("${spring.ldap.pool.time-between-eviction-runs:60000}")
     private int timeBetweenEvictionRuns;
     
-    @Value("${ldap.pool.min-evictable-idle-time:300000}")
+    @Value("${spring.ldap.pool.min-evictable-idle-time:300000}")
     private int minEvictableIdleTime;
     
-    @Value("${ldap.pool.test-on-borrow:true}")
+    @Value("${spring.ldap.pool.test-on-borrow:true}")
     private boolean testOnBorrow;
     
-    @Value("${ldap.pool.test-on-return:false}")
+    @Value("${spring.ldap.pool.test-on-return:false}")
     private boolean testOnReturn;
     
-    @Value("${ldap.pool.test-while-idle:true}")
+    @Value("${spring.ldap.pool.test-while-idle:true}")
     private boolean testWhileIdle;
     
     /**
