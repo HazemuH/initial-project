@@ -53,7 +53,8 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public String getPassword() {
-        return user.getPassword();
+        // Regular users authenticate against LDAP; no local password stored
+        return "";
     }
 
     @Override
