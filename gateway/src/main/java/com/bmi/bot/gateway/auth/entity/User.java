@@ -41,9 +41,6 @@ public class User extends BaseEntity {
     @Size(min = 3, max = 128, message = "Username must be between 3 and 128 characters")
     private String username;
 
-    @Column(name = "password", length = 255)
-    @Size(max = 255, message = "Password must not exceed 255 characters")
-    private String password;
 
     @Column(name = "email", length = 255)
     @Email(message = "Email must be valid")
