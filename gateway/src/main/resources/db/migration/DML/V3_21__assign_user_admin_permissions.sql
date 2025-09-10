@@ -9,7 +9,7 @@ WITH role_cte AS (
   SELECT id FROM roles WHERE role_name = 'USER_ADMIN' AND is_active = true LIMIT 1
 ), perm_cte AS (
   SELECT id FROM permissions WHERE permission_name IN (
-    'USER_READ','USER_VIEW','USER_CREATE','USER_UPDATE','USER_DELETE','USER_ACTIVATE','USER_DEACTIVATE','USER_UNLOCK'
+    'USER_VIEW','USER_CREATE','USER_UPDATE','USER_DELETE','USER_ACTIVATE','USER_DEACTIVATE','USER_UNLOCK'
   ) AND is_active = true
 )
 INSERT INTO role_permissions (id, role_id, permission_id, is_active, created_by)
