@@ -24,6 +24,23 @@ public class RoleResponse {
     private int permissionCount;
     private List<String> permissions;
     
+    // UI-aligned convenience fields (non-breaking additions)
+    private String authority;              // e.g., "Custom", "Full Access"
+    private Integer authorityMenuCount;    // mirrors permissionCount or unique menu count in future
+    private Integer totalUsers;            // mirrors userCount for UI naming consistency
+    private LocalDateTime lastEditedAt;    // mirrors updatedAt
+    private String lastEditedBy;           // mirrors updatedBy
+
+    // Role detail drawer: assigned users list
+    private List<AssignedUserItem> assignedUsers;
+
+    @lombok.Data
+    public static class AssignedUserItem {
+        private String id;
+        private String fullName;
+        private String username;
+    }
+    
     /**
      * Check if this is a system role
      * 

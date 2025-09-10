@@ -68,13 +68,7 @@ public class RbacServiceImpl implements RbacService {
 	@Override
 	@Transactional(readOnly = true)
 	public Page<RoleDto> getRoles(Criteria criteria, Pageable pageable) {
-		// Handle null or empty criteria gracefully
-		Page<Role> roles;
-		if (criteria == null || criteria.isEmpty()) {
-			roles = roleRepository.findAll(pageable);
-		} else {
-			roles = roleRepository.findAll(criteria.toSpecification(roleSpecificationBuilder), pageable);
-		}
+		Page<Role> roles = roleRepository.findAll(criteria.toSpecification(roleSpecificationBuilder), pageable);
 		Set<String> roleIds = roles.map(Role::getId).toSet();
 		Map<String, Long> counts = permissionRepository.countPermissionsByRoleIds(roleIds)
 			.stream()

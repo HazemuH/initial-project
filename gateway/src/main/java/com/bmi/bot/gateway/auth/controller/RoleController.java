@@ -9,6 +9,7 @@ import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Set;
 
@@ -71,6 +71,7 @@ public class RoleController {
         
         return responseService.toResponse(responseService.success(responses, "Roles retrieved successfully"));
     }
+
     
     @GetMapping("/active")
     @PreAuthorize("hasPermission('ROLE', 'VIEW')")
@@ -123,6 +124,7 @@ public class RoleController {
         
         return responseService.toResponse(responseService.success(response, "Role retrieved successfully"));
     }
+
     
     @GetMapping("/name/{roleName}")
     @PreAuthorize("hasPermission('ROLE', 'VIEW')")

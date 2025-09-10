@@ -36,4 +36,15 @@ public class CreateUserRequest {
     
     @Size(max = 512, message = "LDAP DN must not exceed 512 characters")
     private String ldapDn;
+
+    // BOT UI requirements
+    @Builder.Default
+    private Boolean isActive = Boolean.TRUE; // Active/Inactive radio
+
+    @NotBlank(message = "Role ID is required")
+    private String roleId; // single role select per UI
+
+    // Reports To (optional) and Alternate (optional)
+    private String supervisorUserId;
+    private String alternateSupervisorUserId;
 } 

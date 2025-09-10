@@ -150,10 +150,16 @@ public class SecurityConfigHelper {
         
         // Additional security measures
         configuration.setAllowedOriginPatterns(Arrays.asList(
-            "https://*.mayapada.co.id", 
+            "https://*.mayapada.co.id",
             "https://*.mayapada.com",
             "https://localhost:*",
-            "https://127.0.0.1:*"));
+            "https://127.0.0.1:*",
+            // Local development (Angular)
+            "http://localhost:4200",
+            "http://127.0.0.1:4200",
+            "http://localhost:*",
+            "http://127.0.0.1:*"
+        ));
         
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

@@ -19,9 +19,7 @@ public interface RoleSpecificationBuilder extends EntitySpecificationBuilder<Rol
 		@QueryCriterion(key = "roleName", operator = Operator.LIKE),
 		@QueryCriterion(key = "roleDescription", operator = Operator.LIKE),
 		@QueryCriterion(key = "active"),
-		@QueryCriterion(key = "systemRole"),
-		@QueryCriterion(key = "createdBy", operator = Operator.LIKE),
-		@QueryCriterion(key = "updatedBy", operator = Operator.LIKE)
+		@QueryCriterion(key = "systemRole")
 	})
 	@Override
 	Predicate searchEqual(Root<Role> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);

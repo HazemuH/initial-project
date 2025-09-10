@@ -38,38 +38,38 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class LdapConfig {
     
-    @Value("${ldap.url}")
+    @Value("${spring.ldap.urls}")
     private String ldapUrl;
     
-    @Value("${ldap.base}")
+    @Value("${spring.ldap.base}")
     private String ldapBase;
     
-    @Value("${ldap.manager-dn}")
+    @Value("${spring.ldap.username}")
     private String managerDn;
     
-    @Value("${ldap.manager-password}")
+    @Value("${spring.ldap.password}")
     private String managerPassword;
     
-    @Value("${ldap.user-search-base}")
+    @Value("${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String userSearchBase;
     
-    @Value("${ldap.user-search-filter}")
+    @Value("${LDAP_USER_SEARCH_FILTER:(cn={0})}")
     private String userSearchFilter;
     
-    @Value("${ldap.group-search-base}")
+    @Value("${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String groupSearchBase;
     
-    @Value("${ldap.group-search-filter}")
+    @Value("${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}")
     private String groupSearchFilter;
     
-    @Value("${ldap.group-role-attribute}")
+    @Value("${LDAP_GROUP_ROLE_ATTRIBUTE:cn}")
     private String groupRoleAttribute;
     
-    @Value("${ldap.connection-timeout:5000}")
-    private int connectionTimeout;
+    @Value("${spring.ldap.base-environment.com.sun.jndi.ldap.connect.timeout:5000}")
+    private String connectionTimeout;
     
-    @Value("${ldap.read-timeout:5000}")
-    private int readTimeout;
+    @Value("${spring.ldap.base-environment.com.sun.jndi.ldap.read.timeout:5000}")
+    private String readTimeout;
     
     @Value("${ldap.pool.max-active:10}")
     private int maxActive;
@@ -120,8 +120,9 @@ public class LdapConfig {
         // If using LDAPS, ensure proper truststore is configured via JVM opts.
         
         // Connection timeout configuration
-        config.put("com.sun.jndi.ldap.connect.timeout", connectionTimeout);
-        config.put("com.sun.jndi.ldap.read.timeout", readTimeout);
+        // JNDI expects String values for timeouts
+        config.put("com.sun.jndi.ldap.connect.timeout", String.valueOf(connectionTimeout));
+        config.put("com.sun.jndi.ldap.read.timeout", String.valueOf(readTimeout));
         
         // Security settings
         config.put("java.naming.security.authentication", "simple");

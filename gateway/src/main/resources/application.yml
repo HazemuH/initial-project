@@ -4,9 +4,9 @@ spring:
   
   # Database Configuration
   datasource:
-    url: jdbc:postgresql://localhost:5432/bot_gateway
-    username: ${DB_USERNAME:bot}
-    password: ${DB_PASSWORD:bot}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bot_gateway}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:bot}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:bot}}
     driver-class-name: org.postgresql.Driver
     # PostgreSQL 16 compatibility properties
     properties:
@@ -172,29 +172,15 @@ spring:
     time-zone: UTC
     date-format: yyyy-MM-dd HH:mm:ss
 
-# LDAP Configuration
-ldap:
-  url: ${LDAP_URL:ldap://localhost:389}
-  base: ${LDAP_BASE:dc=onlinemayapada,dc=local}
-  manager-dn: ${LDAP_MANAGER_DN:cn=admin,dc=onlinemayapada,dc=local}
-  manager-password: ${LDAP_MANAGER_PASSWORD:admin}
-  user-search-base: ${LDAP_USER_SEARCH_BASE:ou=Users,dc=onlinemayapada,dc=local}
-  user-search-filter: ${LDAP_USER_SEARCH_FILTER:(cn={0})}
-  group-search-base: ${LDAP_GROUP_SEARCH_BASE:ou=BOT-OU,dc=onlinemayapada,dc=local}
-  group-search-filter: ${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}
-  group-role-attribute: ${LDAP_GROUP_ROLE_ATTRIBUTE:cn}
-  connection-timeout: "5000"
-  read-timeout: "5000"
-  pool:
-    max-active: "10"
-    max-idle: "5"
-    min-idle: "2"
-    max-wait: "30000"
-    time-between-eviction-runs: "60000"
-    min-evictable-idle-time: "300000"
-    test-on-borrow: true
-    test-on-return: false
-    test-while-idle: true
+  # LDAP Configuration (Spring LDAP official)
+  ldap:
+    urls: ${LDAP_URL:ldap://host.docker.internal:389}
+    base: ${LDAP_BASE:dc=onlinemayapada,dc=local}
+    username: ${LDAP_MANAGER_DN:cn=admin,dc=onlinemayapada,dc=local}
+    password: ${LDAP_MANAGER_PASSWORD:admin}
+    base-environment:
+      com.sun.jndi.ldap.connect.timeout: "${LDAP_CONNECT_TIMEOUT:5000}"
+      com.sun.jndi.ldap.read.timeout: "${LDAP_READ_TIMEOUT:5000}"
 
 # Server Configuration
 server:
@@ -517,11 +503,31 @@ springdoc:
     tags-sorter: alpha
   show-actuator: false
 
+# Gateway Routes
+---
+spring:
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: core-service
+            uri: ${CORE_SERVICE_URL:http://localhost:8081}
+            predicates:
+              - Path=/api/v1/core/**
+            filters:
+              - RewritePath=/api/v1/core/(?<remaining>.*), /api/v1/${remaining}
+          - id: utility-service
+            uri: ${UTILITY_SERVICE_URL:http://localhost:8083}
+            predicates:
+              - Path=/api/v1/utility/**
+            filters:
+              - RewritePath=/api/v1/utility/(?<remaining>.*), /utility/${remaining}
+
 # Application Configuration
 app:
   version: 1.0.0
   environment: ${APP_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:production}}
-  debug: ${APP_DEBUG:false} 
+  debug: ${APP_DEBUG:false}
 
 # Production defaults
 jwt:

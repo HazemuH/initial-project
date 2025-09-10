@@ -5,8 +5,10 @@ import com.bmi.bot.gateway.auth.dto.RoleResponse;
 import com.bmi.bot.gateway.auth.entity.Permission;
 import com.bmi.bot.gateway.auth.entity.Role;
 import com.bmi.bot.gateway.auth.entity.RolePermission;
+import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.repository.PermissionRepository;
 import com.bmi.bot.gateway.auth.repository.RoleRepository;
+import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.repository.UserRoleRepository;
 import com.bmi.bot.gateway.auth.service.RoleService;
 import jakarta.persistence.EntityManager;
@@ -37,6 +39,7 @@ public class RoleServiceImpl implements RoleService {
 	private final RoleRepository roleRepository;
 	private final PermissionRepository permissionRepository;
 	private final UserRoleRepository userRoleRepository;
+	private final UserRepository userRepository;
 
 	@PersistenceContext
 	private EntityManager entityManager;
@@ -218,6 +221,31 @@ public class RoleServiceImpl implements RoleService {
 		resp.setPermissionCount((int) permissionCount);
 		
 		resp.setPermissions(getRolePermissions(role).stream().sorted().collect(Collectors.toList()));
+
+		// Assigned users for detail drawer
+		List<User> users = userRepository.findDistinctByUserRoles_Role_IdAndUserRoles_ActiveTrueAndIsActiveTrue(role.getId());
+		List<RoleResponse.AssignedUserItem> assigned = users.stream().map(u -> {
+			RoleResponse.AssignedUserItem item = new RoleResponse.AssignedUserItem();
+			item.setId(u.getId());
+			item.setFullName(u.getFullName());
+			item.setUsername(u.getUsername());
+			return item;
+		}).collect(Collectors.toList());
+		resp.setAssignedUsers(assigned);
+
+		// UI-aligned convenience fields
+		boolean isSuperAdmin = role.getRoleName() != null && role.getRoleName().equalsIgnoreCase("SUPER_ADMIN");
+		if (isSuperAdmin) {
+			resp.setAuthority("Full Access");
+			int allActivePerms = permissionRepository.findByActiveTrue().size();
+			resp.setAuthorityMenuCount(Integer.valueOf(allActivePerms));
+		} else {
+			resp.setAuthority(permissionCount > 0 ? "Custom" : "None");
+			resp.setAuthorityMenuCount((int) permissionCount);
+		}
+		resp.setTotalUsers((int) userCount);
+		resp.setLastEditedAt(role.getUpdatedAt());
+		resp.setLastEditedBy(role.getUpdatedBy());
 		return resp;
 	}
 
@@ -242,6 +270,7 @@ public class RoleServiceImpl implements RoleService {
 			.collect(Collectors.toMap(projection -> projection.getId(), projection -> projection.getCount()));
 		
 		// Convert to responses using cached counts
+		int allActivePerms = permissionRepository.findByActiveTrue().size();
 		return roles.stream().map(role -> {
 			RoleResponse resp = new RoleResponse();
 			resp.setId(role.getId());
@@ -262,6 +291,19 @@ public class RoleServiceImpl implements RoleService {
 			resp.setPermissionCount((int) permissionCount);
 			
 			resp.setPermissions(getRolePermissions(role).stream().sorted().collect(Collectors.toList()));
+			resp.setAssignedUsers(null); // list endpoint does not need heavy payload
+			// UI-aligned convenience fields
+			boolean isSuperAdmin = role.getRoleName() != null && role.getRoleName().equalsIgnoreCase("SUPER_ADMIN");
+			if (isSuperAdmin) {
+				resp.setAuthority("Full Access");
+				resp.setAuthorityMenuCount(Integer.valueOf(allActivePerms));
+			} else {
+				resp.setAuthority(permissionCount > 0 ? "Custom" : "None");
+				resp.setAuthorityMenuCount((int) permissionCount);
+			}
+			resp.setTotalUsers((int) userCount);
+			resp.setLastEditedAt(role.getUpdatedAt());
+			resp.setLastEditedBy(role.getUpdatedBy());
 			return resp;
 		}).collect(Collectors.toList());
 	}

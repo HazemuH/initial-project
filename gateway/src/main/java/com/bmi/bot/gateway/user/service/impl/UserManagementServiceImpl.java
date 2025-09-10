@@ -9,6 +9,7 @@ import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.repository.UserSessionRepository;
 import com.bmi.bot.gateway.auth.service.LdapService;
 import com.bmi.bot.gateway.common.exception.BusinessException;
+import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
@@ -45,6 +46,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final SuperadminUserRepository superadminUserRepository;
     private final UserSessionRepository userSessionRepository;
     private final LdapService ldapService;
+    private final RbacService rbacService;
     private final EntitySpecificationBuilder<User> specificationBuilder;
     
     @Override
@@ -52,14 +54,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         Assert.notNull(request, "CreateUserRequest cannot be null");
         Assert.hasText(request.getUsername(), "Username cannot be empty");
 
-        return createInternal(
-            request.getUsername(),
-            request.getEmail(),
-            request.getFullName(),
-            request.getDepartment(),
-            request.getEmployeeId(),
-            request.getLdapDn()
-        );
+        return createInternal(NewUserSpec.fromRequest(request));
     }
     
     @Override
@@ -67,14 +62,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         Assert.notNull(entity, "User entity cannot be null");
         Assert.hasText(entity.getUsername(), "Username cannot be empty");
 
-        return createInternal(
-            entity.getUsername(),
-            entity.getEmail(),
-            entity.getFullName(),
-            entity.getDepartment(),
-            entity.getEmployeeId(),
-            entity.getLdapDn()
-        );
+        return createInternal(NewUserSpec.fromEntity(entity));
     }
     
     @Override
@@ -286,39 +274,78 @@ public class UserManagementServiceImpl implements UserManagementService {
             .build();
     }
 
-    private User createInternal(
-        String username,
-        String email,
-        String fullName,
-        String department,
-        String employeeId,
-        String ldapDn
-    ) {
-        log.info("Creating new user with username: {}", username);
-
-        if (userRepository.existsByUsername(username)) {
-            log.warn("Username already exists: {}", username);
-            throw new BusinessException("Username already exists: " + username, UserErrorCode.USERNAME_CONFLICT.name(), HttpStatus.CONFLICT);
+    private User createInternal(NewUserSpec spec) {
+        log.info("Creating new user with username: {}", spec.username);
+        if (userRepository.existsByUsername(spec.username)) {
+            log.warn("Username already exists: {}", spec.username);
+            throw new BusinessException("Username already exists: " + spec.username, UserErrorCode.USERNAME_CONFLICT.name(), HttpStatus.CONFLICT);
         }
 
-        if (ldapService.searchUserByUsername(username).isEmpty()) {
-            log.warn("Username does not exist in LDAP: {}", username);
-            throw new BusinessException("Username does not exist in LDAP: " + username, UserErrorCode.USERNAME_NOT_IN_LDAP.name(), HttpStatus.UNPROCESSABLE_ENTITY);
+        if (ldapService.searchUserByUsername(spec.username).isEmpty()) {
+            log.warn("Username does not exist in LDAP: {}", spec.username);
+            throw new BusinessException("Username does not exist in LDAP: " + spec.username, UserErrorCode.USERNAME_NOT_IN_LDAP.name(), HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         User user = new User();
-        user.setUsername(username);
-        user.setEmail(email);
-        user.setFullName(fullName);
-        user.setDepartment(department);
-        user.setEmployeeId(employeeId);
-        user.setLdapDn(ldapDn);
-        user.setIsActive(Boolean.TRUE);
+        user.setUsername(spec.username);
+        user.setEmail(spec.email);
+        user.setFullName(spec.fullName);
+        user.setDepartment(spec.department);
+        user.setEmployeeId(spec.employeeId);
+        user.setLdapDn(spec.ldapDn);
+        user.setIsActive(spec.isActive != null ? spec.isActive : Boolean.TRUE);
         user.setIsLocked(Boolean.FALSE);
         user.setFailedAttempts(0);
+        user.setSupervisorUserId(spec.supervisorUserId);
+        user.setAlternateSupervisorUserId(spec.alternateSupervisorUserId);
 
         User createdUser = userRepository.save(user);
+        if (spec.roleId != null && !spec.roleId.isBlank()) {
+            rbacService.assignRole(createdUser.getId(), spec.roleId);
+        }
         log.info("User created successfully with ID: {}", createdUser.getId());
         return createdUser;
+    }
+
+    private static final class NewUserSpec {
+        private String username;
+        private String email;
+        private String fullName;
+        private String department;
+        private String employeeId;
+        private String ldapDn;
+        private Boolean isActive;
+        private String supervisorUserId;
+        private String alternateSupervisorUserId;
+        private String roleId;
+
+        private static NewUserSpec fromRequest(com.bmi.bot.gateway.user.dto.CreateUserRequest request) {
+            NewUserSpec s = new NewUserSpec();
+            s.username = request.getUsername();
+            s.email = request.getEmail();
+            s.fullName = request.getFullName();
+            s.department = request.getDepartment();
+            s.employeeId = request.getEmployeeId();
+            s.ldapDn = request.getLdapDn();
+            s.isActive = request.getIsActive();
+            s.supervisorUserId = request.getSupervisorUserId();
+            s.alternateSupervisorUserId = request.getAlternateSupervisorUserId();
+            s.roleId = request.getRoleId();
+            return s;
+        }
+
+        private static NewUserSpec fromEntity(com.bmi.bot.gateway.auth.entity.User entity) {
+            NewUserSpec s = new NewUserSpec();
+            s.username = entity.getUsername();
+            s.email = entity.getEmail();
+            s.fullName = entity.getFullName();
+            s.department = entity.getDepartment();
+            s.employeeId = entity.getEmployeeId();
+            s.ldapDn = entity.getLdapDn();
+            s.isActive = entity.getIsActive();
+            s.supervisorUserId = entity.getSupervisorUserId();
+            s.alternateSupervisorUserId = entity.getAlternateSupervisorUserId();
+            return s;
+        }
     }
 } 

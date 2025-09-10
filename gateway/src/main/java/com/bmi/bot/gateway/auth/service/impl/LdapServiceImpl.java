@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.ldap.core.AttributesMapper;
+import org.springframework.ldap.core.ContextMapper;
+import org.springframework.ldap.core.DirContextAdapter;
 import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.ldap.filter.EqualsFilter;
 import org.springframework.ldap.filter.Filter;
@@ -31,20 +33,36 @@ public class LdapServiceImpl implements LdapService {
     private final LdapTemplate ldapTemplate;
     private final LdapAuthenticationProvider ldapAuthenticationProvider;
 
-    @Value("${ldap.base}")
+    @Value("${spring.ldap.base}")
     private String ldapBase;
 
-    @Value("${ldap.user-search-base}")
+    @Value("${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String userSearchBase;
 
-    @Value("${ldap.user-search-filter}")
+    @Value("${LDAP_USER_SEARCH_FILTER:(cn={0})}")
     private String userSearchFilter;
 
-    @Value("${ldap.group-search-base}")
+    @Value("${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}")
     private String groupSearchBase;
 
-    @Value("${ldap.group-search-filter}")
+    @Value("${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}")
     private String groupSearchFilter;
+
+    @Value("${LDAP_USERNAME_ATTR:cn}")
+    private String usernameAttr;
+
+    private String effectiveUserSearchBase() {
+        if (userSearchBase == null || userSearchBase.isBlank()) {
+            return "";
+        }
+        if (ldapBase != null && !ldapBase.isBlank()) {
+            String suffix = "," + ldapBase;
+            if (userSearchBase.endsWith(suffix)) {
+                return userSearchBase.substring(0, userSearchBase.length() - suffix.length());
+            }
+        }
+        return userSearchBase;
+    }
 
     @Override
     public LdapAuthenticationResult authenticateUser(String username, String password, String clientIp) {
@@ -109,11 +127,11 @@ public class LdapServiceImpl implements LdapService {
             }
 
             // Search for user in LDAP
-            Filter filter = new EqualsFilter("sAMAccountName", username);
+            Filter filter = new EqualsFilter(usernameAttr, username);
             List<LdapUserDetails> users = ldapTemplate.search(
-                userSearchBase,
+                effectiveUserSearchBase(),
                 filter.encode(),
-                (AttributesMapper<LdapUserDetails>) attrs -> mapToLdapUserDetails(attrs)
+                (ContextMapper<LdapUserDetails>) ctx -> mapToLdapUserDetails((DirContextAdapter) ctx)
             );
 
             boolean exists = !users.isEmpty();
@@ -136,11 +154,11 @@ public class LdapServiceImpl implements LdapService {
             }
 
             // Search for user in LDAP
-            Filter filter = new EqualsFilter("sAMAccountName", username);
+            Filter filter = new EqualsFilter(usernameAttr, username);
             List<LdapUserDetails> users = ldapTemplate.search(
-                userSearchBase,
+                effectiveUserSearchBase(),
                 filter.encode(),
-                (AttributesMapper<LdapUserDetails>) attrs -> mapToLdapUserDetails(attrs)
+                (ContextMapper<LdapUserDetails>) ctx -> mapToLdapUserDetails((DirContextAdapter) ctx)
             );
 
             if (!users.isEmpty()) {
@@ -191,13 +209,13 @@ public class LdapServiceImpl implements LdapService {
             }
             
             // Create filter to search for user by username
-            Filter filter = new EqualsFilter("sAMAccountName", username);
+            Filter filter = new EqualsFilter(usernameAttr, username);
             
             // Search in LDAP
             List<LdapUserDetails> users = ldapTemplate.search(
-                userSearchBase,
+                effectiveUserSearchBase(),
                 filter.encode(),
-                (AttributesMapper<LdapUserDetails>) attrs -> mapToLdapUserDetails(attrs)
+                (ContextMapper<LdapUserDetails>) ctx -> mapToLdapUserDetails((DirContextAdapter) ctx)
             );
             
             if (!users.isEmpty()) {
@@ -221,18 +239,36 @@ public class LdapServiceImpl implements LdapService {
      * @param attrs LDAP attributes
      * @return LdapUserDetails object
      */
-    private LdapUserDetails mapToLdapUserDetails(Attributes attrs) {
-        if (attrs == null) {
+    private LdapUserDetails mapToLdapUserDetails(DirContextAdapter ctx) {
+        if (ctx == null) {
             return null;
         }
 
-        // Extract values from LDAP attributes
-        String username = getAttributeValue(attrs, "sAMAccountName");
+        Attributes attrs = ctx.getAttributes();
+
+        // Extract values from LDAP attributes with robust fallbacks
+        String username = getAttributeValue(attrs, usernameAttr);
+        if (username == null) username = getAttributeValue(attrs, "uid");
+        if (username == null) username = getAttributeValue(attrs, "cn");
+
         String displayName = getAttributeValue(attrs, "displayName");
+        if (displayName == null) {
+            String givenName = getAttributeValue(attrs, "givenName");
+            String sn = getAttributeValue(attrs, "sn");
+            String cn = getAttributeValue(attrs, "cn");
+            displayName = (givenName != null || sn != null)
+                ? ((givenName != null ? givenName : "") + (sn != null ? (givenName != null ? " " : "") + sn : ""))
+                : cn;
+        }
+
         String email = getAttributeValue(attrs, "mail");
         String department = getAttributeValue(attrs, "department");
+        if (department == null) department = getAttributeValue(attrs, "ou");
+
         String employeeId = getAttributeValue(attrs, "employeeID");
-        String distinguishedName = getAttributeValue(attrs, "distinguishedName");
+        if (employeeId == null) employeeId = getAttributeValue(attrs, "employeeNumber");
+
+        String distinguishedName = ctx.getDn() != null ? ctx.getDn().toString() : null;
         
         // Default to active if not specified
         boolean isActive = true;

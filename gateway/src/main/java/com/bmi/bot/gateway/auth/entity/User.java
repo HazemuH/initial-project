@@ -1,11 +1,7 @@
 package com.bmi.bot.gateway.auth.entity;
 
-import com.bmi.common.base.entity.BaseEntity;
 import com.bmi.bot.gateway.common.converter.EncryptedStringConverter;
-import lombok.Getter;
-import lombok.Setter;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
+import com.bmi.common.base.entity.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -17,6 +13,9 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -105,6 +104,12 @@ public class User extends BaseEntity {
     @Column(name = "phone_number", length = 20)
     @Convert(converter = EncryptedStringConverter.class)
     private String phoneNumber;
+
+    @Column(name = "supervisor_user_id", length = 64)
+    private String supervisorUserId;
+
+    @Column(name = "alternate_supervisor_user_id", length = 64)
+    private String alternateSupervisorUserId;
 
     // Relationships
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
