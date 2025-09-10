@@ -237,21 +237,21 @@ public class LdapConfig {
      */
     @Bean
     public LdapAuthoritiesPopulator ldapAuthoritiesPopulator(PooledContextSource pooledContextSource) {
-        DefaultLdapAuthoritiesPopulator authoritiesPopulator = new DefaultLdapAuthoritiesPopulator(
+        DefaultLdapAuthoritiesPopulator base = new DefaultLdapAuthoritiesPopulator(
             pooledContextSource,
             groupSearchBase
         );
-        
-        authoritiesPopulator.setGroupSearchFilter(groupSearchFilter);
-        authoritiesPopulator.setGroupRoleAttribute(groupRoleAttribute);
-        authoritiesPopulator.setRolePrefix("ROLE_");
-        authoritiesPopulator.setConvertToUpperCase(true);
-        authoritiesPopulator.setSearchSubtree(true);
-        
-        log.info("LDAP authorities populator configured with group base: {} and filter: {}", 
+        base.setGroupSearchFilter(groupSearchFilter);
+        base.setGroupRoleAttribute(groupRoleAttribute);
+        base.setRolePrefix("ROLE_");
+        base.setConvertToUpperCase(true);
+        base.setSearchSubtree(true);
+
+        log.info("LDAP authorities populator configured with group base: {} and filter: {}",
             groupSearchBase, groupSearchFilter);
-        
-        return authoritiesPopulator;
+
+        // Wrap with safe populator to avoid auth failure when group base is missing
+        return new com.bmi.bot.gateway.common.security.SafeLdapAuthoritiesPopulator(base);
     }
     
     /**
