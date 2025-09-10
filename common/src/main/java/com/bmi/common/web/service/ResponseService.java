@@ -2,22 +2,20 @@ package com.bmi.common.web.service;
 
 import com.bmi.common.web.wrapper.ApiError;
 import com.bmi.common.web.wrapper.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * Service for creating standardized API responses
  */
-@Service
 public class ResponseService {
 
     /**

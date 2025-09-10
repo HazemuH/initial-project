@@ -4,14 +4,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Service;
 
 /**
- * Response Service
- * Provides standardized response handling for all controllers
+ * Response Service (Wrapper Implementation)
+ * Alternative response handling implementation - not used by default
+ * The main ResponseService is in com.bmi.common.web.service.ResponseService
  */
 @Slf4j
-@Service
 @RequiredArgsConstructor
 public class ResponseService {
 
