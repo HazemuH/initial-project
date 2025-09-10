@@ -118,13 +118,25 @@ public class CustomUserDetailsService implements UserDetailsService {
      * @return list of granted authorities
      */
     private List<SimpleGrantedAuthority> buildAuthorities(User user) {
-        return user.getUserRoles().stream()
+        // Start with a baseline role for any authenticated regular user
+        List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+
+        // Add role authorities (ROLE_<ROLENAME>) for each active assigned role
+        user.getUserRoles().stream()
+            .filter(ur -> ur.isActive() && ur.getRole().isActive())
+            .map(ur -> new SimpleGrantedAuthority("ROLE_" + ur.getRole().getRoleName()))
+            .forEach(authorities::add);
+
+        // Add fine-grained permission authorities
+        user.getUserRoles().stream()
             .filter(ur -> ur.isActive() && ur.getRole().isActive())
             .flatMap(ur -> ur.getRole().getRolePermissions().stream())
             .filter(rp -> rp.isActive() && rp.getPermission().isActive())
             .map(rp -> new SimpleGrantedAuthority(rp.getPermission().getPermissionName()))
-            .distinct()
-            .collect(Collectors.toList());
+            .forEach(authorities::add);
+
+        return authorities.stream().distinct().collect(Collectors.toList());
     }
 
     /**
