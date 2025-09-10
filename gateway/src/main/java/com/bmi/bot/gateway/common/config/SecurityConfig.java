@@ -107,7 +107,9 @@ public class SecurityConfig {
 
     @Bean
     @Order(3)
-    public SecurityFilterChain regularUserAuthFilterChain(HttpSecurity http, BotAuthenticationProvider botAuthenticationProvider) throws Exception {
+    public SecurityFilterChain regularUserAuthFilterChain(HttpSecurity http,
+                                                          BotAuthenticationProvider botAuthenticationProvider,
+                                                          org.springframework.security.ldap.authentication.LdapAuthenticationProvider ldapAuthenticationProvider) throws Exception {
         http.securityMatcher("/api/v1/auth/login")
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(csrf -> csrf
@@ -131,7 +133,9 @@ public class SecurityConfig {
                 .failureHandler(loginFailureHandler)
                 .permitAll()
             )
+            // Try DAO (superadmin) first so LDAP errors don't short-circuit fallback
             .authenticationProvider(botAuthenticationProvider)
+            .authenticationProvider(ldapAuthenticationProvider)
             .addFilterBefore(new JsonLoginRequestParameterFilter(objectMapper), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
