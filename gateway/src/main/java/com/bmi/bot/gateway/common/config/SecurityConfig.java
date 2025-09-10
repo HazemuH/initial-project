@@ -8,6 +8,8 @@ import com.bmi.bot.gateway.common.security.CustomJwtAuthenticationConverter;
 import com.bmi.bot.gateway.common.security.IpWhitelistFilter;
 import com.bmi.bot.gateway.common.security.JsonLoginRequestParameterFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,11 +31,15 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.session.web.http.CookieHttpSessionIdResolver;
+import org.springframework.session.web.http.DefaultCookieSerializer;
+import org.springframework.session.web.http.HttpSessionIdResolver;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 
 import javax.crypto.spec.SecretKeySpec;
 
@@ -90,7 +96,8 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 .anyRequest().hasRole("SUPERADMIN"))
             .csrf(AbstractHttpConfigurer::disable)
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()));
         
         SecurityConfigHelper.applyCommonCors(http);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
@@ -111,6 +118,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             )
+            .securityContext(sc -> sc.securityContextRepository(new HttpSessionSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/api/v1/auth/login").permitAll()
                 .anyRequest().authenticated())
@@ -137,10 +145,11 @@ public class SecurityConfig {
     @Bean
     @Order(2) // High priority for admin API
     public SecurityFilterChain adminApiSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.securityMatcher("/api/v1/users/**", "/api/v1/rbac/**")
+        http.securityMatcher("/api/v1/users/**", "/api/v1/rbac/**", "/api/v1/core/**", "/api/v1/utility/**", "/api/v1/roles/**")
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -171,6 +180,7 @@ public class SecurityConfig {
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -201,8 +211,9 @@ public class SecurityConfig {
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/favicon.ico", "/robots.txt").permitAll()
                 .anyRequest().hasAnyRole("SUPERADMIN", "USER"))
@@ -222,11 +233,73 @@ public class SecurityConfig {
         return http.build();
     }
 
-    @Bean
-    public SecurityContextRepository securityContextRepository() {
-        return new HttpSessionSecurityContextRepository();
-    }
+    // No global session-based SecurityContextRepository for stateless APIs
     
+    /**
+     * Use a path-aware session id resolver so Spring Session cookies are only
+     * resolved for stateful login endpoints and ignored for stateless APIs.
+     */
+    @Bean
+    public HttpSessionIdResolver httpSessionIdResolver() {
+        return new PathAwareCookieSessionIdResolver(SecurityConfigHelper.CUSTOM_SESSION_COOKIE_NAME, requireHttps);
+    }
+
+    /**
+     * Resolves session ids only for non-API or explicit auth endpoints.
+     * This prevents Spring Session from engaging on stateless JWT endpoints like /api/v1/**.
+     */
+    static class PathAwareCookieSessionIdResolver implements HttpSessionIdResolver {
+        private final CookieHttpSessionIdResolver delegate;
+
+        PathAwareCookieSessionIdResolver(String cookieName, boolean secure) {
+            this.delegate = new CookieHttpSessionIdResolver();
+            DefaultCookieSerializer serializer = new DefaultCookieSerializer();
+            serializer.setCookieName(cookieName);
+            serializer.setUseHttpOnlyCookie(true);
+            serializer.setSameSite("Lax");
+            serializer.setUseSecureCookie(secure);
+            this.delegate.setCookieSerializer(serializer);
+        }
+
+        private boolean shouldUseSession(HttpServletRequest request) {
+            String path = request.getRequestURI();
+            // Allow sessions only for explicit auth endpoints
+            if (path.startsWith("/api/v1/auth/")) {
+                return true;
+            }
+            // Ignore for other /api/v1/** endpoints (stateless JWT)
+            if (path.startsWith("/api/v1/")) {
+                return false;
+            }
+            // Non-API endpoints (e.g., Swagger) may use sessions if needed
+            return true;
+        }
+
+        @Override
+        public java.util.List<String> resolveSessionIds(HttpServletRequest request) {
+            if (!shouldUseSession(request)) {
+                return Collections.emptyList();
+            }
+            return delegate.resolveSessionIds(request);
+        }
+
+        @Override
+        public void setSessionId(HttpServletRequest request, HttpServletResponse response, String sessionId) {
+            if (!shouldUseSession(request)) {
+                return;
+            }
+            delegate.setSessionId(request, response, sessionId);
+        }
+
+        @Override
+        public void expireSession(HttpServletRequest request, HttpServletResponse response) {
+            if (!shouldUseSession(request)) {
+                return;
+            }
+            delegate.expireSession(request, response);
+        }
+    }
+
     /**
      * JWT Decoder Bean - Critical for JWT authentication to work
      * This was missing and causing the 403 errors
