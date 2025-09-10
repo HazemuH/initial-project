@@ -198,9 +198,11 @@ public class LdapConfig {
     public FilterBasedLdapUserSearch ldapUserSearch(PooledContextSource pooledContextSource) {
         // Use the underlying LdapContextSource from the pooled source
         LdapContextSource contextSource = (LdapContextSource) pooledContextSource.getContextSource();
-        
+        // Ensure we don't double-append the base DN
+        String effectiveBase = normalizeSearchBase(userSearchBase, ldapBase);
+
         FilterBasedLdapUserSearch userSearch = new FilterBasedLdapUserSearch(
-            userSearchBase,
+            effectiveBase,
             userSearchFilter,
             contextSource
         );
@@ -208,9 +210,22 @@ public class LdapConfig {
         userSearch.setSearchSubtree(true);
         userSearch.setReturningAttributes(new String[]{"uid", "cn", "mail", "department", "employeeID"});
         
-        log.info("LDAP user search configured with base: {} and filter: {}", userSearchBase, userSearchFilter);
+        log.info("LDAP user search configured with base: {} (orig: {}) and filter: {}", effectiveBase, userSearchBase, userSearchFilter);
         
         return userSearch;
+    }
+
+    private String normalizeSearchBase(String configuredBase, String contextBase) {
+        if (configuredBase == null || configuredBase.isBlank()) {
+            return "";
+        }
+        if (contextBase != null && !contextBase.isBlank()) {
+            String suffix = "," + contextBase;
+            if (configuredBase.endsWith(suffix)) {
+                return configuredBase.substring(0, configuredBase.length() - suffix.length());
+            }
+        }
+        return configuredBase;
     }
     
     /**
