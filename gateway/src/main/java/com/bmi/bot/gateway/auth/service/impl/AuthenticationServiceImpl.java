@@ -1,24 +1,26 @@
 package com.bmi.bot.gateway.auth.service.impl;
 
+import com.bmi.bot.gateway.auth.dto.AccountValidationResult;
+import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
+import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.entity.SuperadminUser;
+import com.bmi.bot.gateway.auth.entity.User;
+import com.bmi.bot.gateway.auth.exception.AuthErrorCode;
 import com.bmi.bot.gateway.auth.repository.SecurityPolicyRepository;
 import com.bmi.bot.gateway.auth.repository.SuperadminUserRepository;
+import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.service.AuthenticationService;
 import com.bmi.bot.gateway.auth.service.JwtService;
 import com.bmi.bot.gateway.auth.service.LdapService;
-import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
-import com.bmi.bot.gateway.auth.dto.AccountValidationResult;
-import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
-import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
-import org.springframework.http.HttpStatus;
-import com.bmi.bot.gateway.common.security.ThreatDetectionService;
-import com.bmi.bot.gateway.auth.exception.AuthErrorCode;
 import com.bmi.bot.gateway.common.exception.BusinessException;
+import com.bmi.bot.gateway.common.monitoring.SecurityMetrics;
+import com.bmi.bot.gateway.common.security.ThreatDetectionService;
 import com.bmi.common.exception.UserAccountException;
 import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +29,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import com.bmi.bot.gateway.auth.entity.User;
-import com.bmi.bot.gateway.auth.repository.UserRepository;
 
 /**
  * Authentication Service Implementation
@@ -74,7 +74,31 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         }
         String username = jwtService.extractUsername(refreshToken);
         String userType = jwtService.extractUserType(refreshToken);
-        String newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
+        String newAccess;
+        if ("SUPERADMIN".equalsIgnoreCase(userType)) {
+            newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
+        } else {
+            // Load user roles/permissions to embed in new access token
+            var userOpt = userRepository.findByUsername(username);
+            if (userOpt.isPresent()) {
+                var user = userOpt.get();
+                java.util.List<String> roleNames = user.getUserRoles().stream()
+                    .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                    .map(ur -> ur.getRole().getRoleName())
+                    .distinct()
+                    .toList();
+                java.util.List<String> permissions = user.getUserRoles().stream()
+                    .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                    .flatMap(ur -> ur.getRole().getRolePermissions().stream())
+                    .filter(rp -> rp.isActive() && rp.getPermission().isActive())
+                    .map(rp -> rp.getPermission().getPermissionName())
+                    .distinct()
+                    .toList();
+                newAccess = jwtService.generateAccessTokenWithAuthorities(username, userType, "0.0.0.0", roleNames, permissions);
+            } else {
+                newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
+            }
+        }
         return AuthenticationResult.builder()
             .accessToken(newAccess)
             .refreshToken(refreshToken)
