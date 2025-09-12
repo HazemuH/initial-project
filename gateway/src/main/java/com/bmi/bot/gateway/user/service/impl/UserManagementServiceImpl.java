@@ -6,12 +6,16 @@ import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.entity.UserSession;
 import com.bmi.bot.gateway.auth.repository.SuperadminUserRepository;
 import com.bmi.bot.gateway.auth.repository.UserRepository;
+import com.bmi.bot.gateway.auth.repository.UserRoleRepository;
 import com.bmi.bot.gateway.auth.repository.UserSessionRepository;
 import com.bmi.bot.gateway.auth.service.LdapService;
 import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
+import com.bmi.bot.gateway.user.dto.UserAccountStatus;
+import com.bmi.bot.gateway.user.dto.UserDetailResponse;
+import com.bmi.bot.gateway.user.dto.UserListItemResponse;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.bot.gateway.user.exception.UserErrorCode;
 import com.bmi.bot.gateway.user.service.UserManagementService;
@@ -45,6 +49,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final UserRepository userRepository;
     private final SuperadminUserRepository superadminUserRepository;
     private final UserSessionRepository userSessionRepository;
+    private final UserRoleRepository userRoleRepository;
     private final LdapService ldapService;
     private final RbacService rbacService;
     private final EntitySpecificationBuilder<User> specificationBuilder;
@@ -71,10 +76,28 @@ public class UserManagementServiceImpl implements UserManagementService {
         Assert.notNull(request, "UpdateUserRequest cannot be null");
         
         log.info("Updating user with ID: {}", user.getId());
-        
-        // Use BeanCopyUtil to copy non-null properties safely
-        BeanCopyUtil.copyPropertiesExcludeNull(request, user);
-        
+
+        // Enforce immutability for core identity fields
+        if (request.getUsername() != null && !request.getUsername().isBlank() && !request.getUsername().trim().equals(user.getUsername())) {
+            throw new BusinessException("Username cannot be changed", UserErrorCode.IMMUTABLE_FIELD.name(), HttpStatus.BAD_REQUEST);
+        }
+        if (request.getEmail() != null && !request.getEmail().isBlank() && (user.getEmail() == null || !request.getEmail().trim().equalsIgnoreCase(user.getEmail()))) {
+            throw new BusinessException("Email cannot be changed", UserErrorCode.IMMUTABLE_FIELD.name(), HttpStatus.BAD_REQUEST);
+        }
+        if (request.getFullName() != null && !request.getFullName().isBlank() && (user.getFullName() == null || !request.getFullName().trim().equals(user.getFullName()))) {
+            throw new BusinessException("Full name cannot be changed", UserErrorCode.IMMUTABLE_FIELD.name(), HttpStatus.BAD_REQUEST);
+        }
+
+        // Copy allowed non-null fields only (exclude immutable ones)
+        BeanCopyUtil.copyPropertiesExclude(request, user, "username", "email", "fullName");
+
+        // Handle role change if provided
+        if (request.getRoleId() != null && !request.getRoleId().isBlank()) {
+            int deactivated = userRoleRepository.deactivateByUserId(user.getId());
+            log.debug("Deactivated {} existing roles for user {}", deactivated, user.getId());
+            rbacService.assignRole(user.getId(), request.getRoleId());
+        }
+
         User updatedUser = userRepository.save(user);
         log.info("User updated successfully with ID: {}", updatedUser.getId());
         
@@ -95,13 +118,22 @@ public class UserManagementServiceImpl implements UserManagementService {
     public void delete(User user) {
         Assert.notNull(user, "User cannot be null");
         
-        log.info("Deleting user with ID: {}", user.getId());
+        log.info("Soft-deleting user with ID: {}", user.getId());
         
-        // Invalidate all user sessions before deletion
+        // Invalidate all user sessions
         invalidateAllUserSessions(user);
-        
-        userRepository.deleteById(user.getId());
-        log.info("User deleted successfully with ID: {}", user.getId());
+
+        // Deactivate roles
+        userRoleRepository.deactivateByUserId(user.getId());
+
+        // Mark as deleted: set inactive, locked, and append username
+        user.setIsActive(false);
+        user.setIsLocked(true);
+        if (user.getUsername() != null && !user.getUsername().endsWith("_DELETED")) {
+            user.setUsername(user.getUsername() + "_DELETED");
+        }
+        userRepository.save(user);
+        log.info("User soft-deleted successfully with ID: {}", user.getId());
     }
     
     @Override
@@ -123,12 +155,108 @@ public class UserManagementServiceImpl implements UserManagementService {
         
         return userRepository.findAll(criteria.toSpecification(specificationBuilder), pageable);
     }
+
+    @Override
+    public Page<UserListItemResponse> getUserList(Criteria criteria, Pageable pageable) {
+        Assert.notNull(pageable, "Pageable cannot be null");
+        Page<User> page = userRepository.findAll(criteria.toSpecification(specificationBuilder), pageable);
+        return page.map(this::toListItem);
+    }
     
     @Override
     public Optional<User> findById(String id) {
         Assert.hasText(id, "User ID cannot be empty");
         
+        Optional<User> withRoles = userRepository.findByIdWithRolesAndPermissions(id);
+        if (withRoles.isPresent()) {
+            return withRoles;
+        }
         return userRepository.findById(id);
+    }
+
+    @Override
+    public UserDetailResponse getUserDetailById(String id) {
+        User user = findById(id)
+            .orElseThrow(() -> new BusinessException(
+                "User not found with ID: " + id,
+                UserErrorCode.USER_NOT_FOUND.name(),
+                HttpStatus.NOT_FOUND
+            ));
+        return buildDetail(user);
+    }
+
+    public UserDetailResponse buildDetail(User user) {
+        Assert.notNull(user, "User cannot be null");
+        List<UserDetailResponse.AssignedRoleItem> roles = user.getUserRoles().stream()
+            .filter(ur -> ur.isActive() && ur.getRole().isActive())
+            .map(ur -> UserDetailResponse.AssignedRoleItem.builder()
+                .id(ur.getRole().getId())
+                .roleName(ur.getRole().getRoleName())
+                .roleDescription(ur.getRole().getRoleDescription())
+                .systemRole(ur.getRole().isSystemRole())
+                .active(ur.getRole().isActive())
+                .build())
+            .collect(Collectors.toList());
+
+        UserAccountStatus status;
+        if (Boolean.FALSE.equals(user.getIsActive()) && user.getUsername() != null && user.getUsername().endsWith("_DELETED")) {
+            status = UserAccountStatus.DELETED;
+        } else if (Boolean.FALSE.equals(user.getIsActive())) {
+            status = UserAccountStatus.DEACTIVATED;
+        } else if (Boolean.TRUE.equals(user.getIsLocked())) {
+            status = UserAccountStatus.LOCKED;
+        } else {
+            status = UserAccountStatus.ACTIVE;
+        }
+
+        return UserDetailResponse.builder()
+            .id(user.getId())
+            .username(user.getUsername())
+            .fullName(user.getFullName())
+            .email(user.getEmail())
+            .department(user.getDepartment())
+            .employeeId(user.getEmployeeId())
+            .ldapDn(user.getLdapDn())
+            .active(user.getIsActive())
+            .locked(user.getIsLocked())
+            .createdAt(user.getCreatedAt())
+            .createdBy(user.getCreatedBy())
+            .updatedAt(user.getUpdatedAt())
+            .updatedBy(user.getUpdatedBy())
+            .lastLoginAt(user.getLastLoginAt())
+            .lastActivity(user.getLastActivity())
+            .status(status)
+            .supervisorUserId(user.getSupervisorUserId())
+            .alternateSupervisorUserId(user.getAlternateSupervisorUserId())
+            .roles(roles)
+            .build();
+    }
+
+    private UserListItemResponse toListItem(User user) {
+        List<String> roleNames = user.getUserRoles().stream()
+            .filter(ur -> ur.isActive() && ur.getRole().isActive())
+            .map(ur -> ur.getRole().getRoleName())
+            .distinct()
+            .collect(Collectors.toList());
+        UserAccountStatus status;
+        if (Boolean.FALSE.equals(user.getIsActive()) && user.getUsername() != null && user.getUsername().endsWith("_DELETED")) {
+            status = UserAccountStatus.DELETED;
+        } else if (Boolean.FALSE.equals(user.getIsActive())) {
+            status = UserAccountStatus.DEACTIVATED;
+        } else if (Boolean.TRUE.equals(user.getIsLocked())) {
+            status = UserAccountStatus.LOCKED;
+        } else {
+            status = UserAccountStatus.ACTIVE;
+        }
+        return UserListItemResponse.builder()
+            .id(user.getId())
+            .username(user.getUsername())
+            .fullName(user.getFullName())
+            .email(user.getEmail())
+            .roles(roleNames)
+            .lastLoginAt(user.getLastLoginAt())
+            .status(status)
+            .build();
     }
     
     @Override
@@ -136,7 +264,10 @@ public class UserManagementServiceImpl implements UserManagementService {
         Assert.notNull(user, "User cannot be null");
         
         log.info("Activating user with ID: {}", user.getId());
-        
+        if (user.getUsername() != null && user.getUsername().endsWith("_DELETED")) {
+            throw new BusinessException("Deleted user cannot be activated", UserErrorCode.USER_DELETED.name(), HttpStatus.BAD_REQUEST);
+        }
+
         user.setIsActive(true);
         user.setIsLocked(false);
         user.setFailedAttempts(0);
@@ -319,7 +450,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         private String alternateSupervisorUserId;
         private String roleId;
 
-        private static NewUserSpec fromRequest(com.bmi.bot.gateway.user.dto.CreateUserRequest request) {
+        private static NewUserSpec fromRequest(CreateUserRequest request) {
             NewUserSpec s = new NewUserSpec();
             s.username = request.getUsername();
             s.email = request.getEmail();
@@ -334,7 +465,7 @@ public class UserManagementServiceImpl implements UserManagementService {
             return s;
         }
 
-        private static NewUserSpec fromEntity(com.bmi.bot.gateway.auth.entity.User entity) {
+        private static NewUserSpec fromEntity(User entity) {
             NewUserSpec s = new NewUserSpec();
             s.username = entity.getUsername();
             s.email = entity.getEmail();

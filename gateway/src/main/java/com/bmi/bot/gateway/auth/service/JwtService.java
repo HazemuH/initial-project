@@ -186,7 +186,7 @@ public class JwtService {
 		Instant now = Instant.now();
 		Instant expiry = now.plusMillis(validityMillis);
 
-		List<String> rolesClaim = roles != null && !roles.isEmpty() ? roles : (userType != null && userType.equals("SUPERADMIN") ? List.of("SUPERADMIN") : List.of("USER"));
+		List<String> rolesClaim = roles != null && !roles.isEmpty() ? roles : (userType != null && userType.equals("SUPERADMIN") ? List.of("SUPERADMIN") : List.of());
 		List<String> permsClaim = permissions != null ? permissions : List.of();
 
 		JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()

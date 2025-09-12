@@ -76,6 +76,17 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
     Optional<User> findByIdAndIsActiveTrue(String id);
 
     /**
+     * Fetch user with roles and role permissions eagerly for detail view
+     */
+    @Query("SELECT u FROM User u " +
+           "LEFT JOIN FETCH u.userRoles ur " +
+           "LEFT JOIN FETCH ur.role r " +
+           "LEFT JOIN FETCH r.rolePermissions rp " +
+           "LEFT JOIN FETCH rp.permission p " +
+           "WHERE u.id = :id")
+    Optional<User> findByIdWithRolesAndPermissions(@Param("id") String id);
+
+    /**
      * Find users by user type
      */
     List<User> findByUserType(String userType);

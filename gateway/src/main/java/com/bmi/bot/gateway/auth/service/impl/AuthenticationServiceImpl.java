@@ -54,9 +54,41 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public AuthenticationResult postLoginIssueTokens(String username, String clientIp) {
         boolean isSuperadmin = superadminUserRepository.existsByUsername(username);
-        String userType = isSuperadmin ? "SUPERADMIN" : "REGULAR";
-        String accessToken = jwtService.generateAccessToken(username, userType, clientIp);
-        String refreshToken = jwtService.generateRefreshToken(username, userType, clientIp);
+        String userType = isSuperadmin ? "SUPERADMIN" : "REGULAR_USER";
+        String accessToken;
+        String refreshToken;
+
+        if (isSuperadmin) {
+            accessToken = jwtService.generateAccessToken(username, userType, clientIp);
+            refreshToken = jwtService.generateRefreshToken(username, userType, clientIp);
+        } else {
+            // Regular user: embed DB roles and permissions into JWT
+            var userOpt = userRepository.findByUsername(username);
+            if (userOpt.isEmpty()) {
+                // Should not happen because login gated before, but fail-secure
+                log.warn("postLoginIssueTokens: regular user not found in DB after auth: {}", username);
+                accessToken = jwtService.generateAccessToken(username, userType, clientIp);
+                refreshToken = jwtService.generateRefreshToken(username, userType, clientIp);
+            } else {
+                var user = userOpt.get();
+                java.util.List<String> roleNames = user.getUserRoles().stream()
+                    .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                    .map(ur -> ur.getRole().getRoleName())
+                    .distinct()
+                    .toList();
+                java.util.List<String> permissions = user.getUserRoles().stream()
+                    .filter(ur -> ur.isActive() && ur.getRole().isActive())
+                    .flatMap(ur -> ur.getRole().getRolePermissions().stream())
+                    .filter(rp -> rp.isActive() && rp.getPermission().isActive())
+                    .map(rp -> rp.getPermission().getPermissionName())
+                    .distinct()
+                    .toList();
+                log.info("[login] DB authorities for user {} -> roles ({}): {}, permissions ({}): {}",
+                    username, roleNames.size(), roleNames, permissions.size(), permissions);
+                accessToken = jwtService.generateAccessTokenWithAuthorities(username, userType, clientIp, roleNames, permissions);
+                refreshToken = jwtService.generateRefreshToken(username, userType, clientIp);
+            }
+        }
         securityMetrics.recordJwtIssued(userType);
         return AuthenticationResult.builder()
             .accessToken(accessToken)
@@ -94,6 +126,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     .map(rp -> rp.getPermission().getPermissionName())
                     .distinct()
                     .toList();
+                log.info("[refresh] DB authorities for user {} -> roles ({}): {}, permissions ({}): {}",
+                    username, roleNames.size(), roleNames, permissions.size(), permissions);
                 newAccess = jwtService.generateAccessTokenWithAuthorities(username, userType, "0.0.0.0", roleNames, permissions);
             } else {
                 newAccess = jwtService.generateAccessToken(username, userType, "0.0.0.0");
@@ -286,6 +320,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .map(rp -> rp.getPermission().getPermissionName())
                 .distinct()
                 .toList();
+            log.info("DB authorities for user {} -> roles ({}): {}, permissions ({}): {}",
+                username, roleNames.size(), roleNames, permissions.size(), permissions);
 
             // Generate JWT tokens with authorities for resource server method security
             String accessToken = jwtService.generateAccessTokenWithAuthorities(username, "REGULAR_USER", clientIp, roleNames, permissions);

@@ -15,6 +15,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UpdateUserRequest {
+    @Size(min = 3, max = 128, message = "Username must be between 3 and 128 characters")
+    private String username;
     
     @Email(message = "Email should be valid")
     @Size(max = 255, message = "Email must not exceed 255 characters")
@@ -33,4 +35,9 @@ public class UpdateUserRequest {
     private String ldapDn;
     
     private Boolean isActive;
+
+    // Role and supervisor updates
+    private String roleId;
+    private String supervisorUserId;
+    private String alternateSupervisorUserId;
 } 

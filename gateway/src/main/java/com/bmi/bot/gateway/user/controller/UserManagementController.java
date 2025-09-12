@@ -8,6 +8,7 @@ import com.bmi.bot.gateway.common.util.SecurityUtils;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.LdapUserPreviewResponse;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
+import com.bmi.bot.gateway.user.dto.UserDetailResponse;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.bot.gateway.user.service.UserManagementService;
 import com.bmi.common.specification.annotation.CriteriaParam;
@@ -25,8 +26,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -67,19 +66,19 @@ public class UserManagementController {
     @GetMapping
     @PreAuthorize("hasPermission('USER', 'READ')")
     @Operation(summary = "Get all users with pagination and filtering")
-    public ResponseEntity<ApiResponse<Page<User>>> getAllUsers(
+    public ResponseEntity<ApiResponse<Page<com.bmi.bot.gateway.user.dto.UserListItemResponse>>> getAllUsers(
             @Parameter(description = "Filter criteria") @CriteriaParam Criteria criteria,
             @Parameter(description = "Pageable parameters") Pageable pageable) {
-        Page<User> users = userManagementService.findAll(criteria, pageable);
+        Page<com.bmi.bot.gateway.user.dto.UserListItemResponse> users = userManagementService.getUserList(criteria, pageable);
         return responseService.toResponse(ApiResponse.success(users, "Users retrieved successfully"));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasPermission('USER', 'READ')")
     @Operation(summary = "Get user by ID")
-    public ResponseEntity<ApiResponse<User>> getUserById(@PathVariable("id") User user) {
-
-        return responseService.toResponse(ApiResponse.success(user, "User retrieved successfully"));
+    public ResponseEntity<ApiResponse<UserDetailResponse>> getUserById(@PathVariable("id") String id) {
+        UserDetailResponse detail = userManagementService.getUserDetailById(id);
+        return responseService.toResponse(ApiResponse.success(detail, "User retrieved successfully"));
     }
 
     @PutMapping("/{id}")
@@ -195,14 +194,5 @@ public class UserManagementController {
 
         UserProfileResponse profile = userManagementService.getCurrentUserProfile(username);
         return responseService.toResponse(ApiResponse.success(profile, "User profile retrieved successfully"));
-    }
-    
-    @GetMapping("/test")
-    @Operation(summary = "Test endpoint for debugging")
-    public ResponseEntity<ApiResponse<String>> testAuth() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return responseService.toResponse(responseService.success(
-            "Auth: " + (auth != null ? auth.getName() + " - " + auth.getAuthorities() : "null"), 
-            "Test successful"));
     }
 } 

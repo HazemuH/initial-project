@@ -7,6 +7,7 @@ import com.bmi.bot.gateway.auth.repository.projection.IdCountProjection;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -93,6 +94,7 @@ public interface UserRoleRepository extends
      * @param userId the user ID
      * @return number of updated records
      */
+    @Modifying
     @Query("UPDATE UserRole ur SET ur.active = false WHERE ur.user.id = :userId")
     int deactivateByUserId(@Param("userId") String userId);
     
@@ -101,6 +103,7 @@ public interface UserRoleRepository extends
      * @param roleId the role ID
      * @return number of updated records
      */
+    @Modifying
     @Query("UPDATE UserRole ur SET ur.active = false WHERE ur.role.id = :roleId")
     int deactivateByRoleId(@Param("roleId") String roleId);
     

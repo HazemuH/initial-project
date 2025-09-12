@@ -4,6 +4,11 @@ import com.bmi.bot.gateway.auth.dto.RoleRequest;
 import com.bmi.bot.gateway.auth.dto.RoleResponse;
 import com.bmi.bot.gateway.auth.entity.Role;
 import com.bmi.bot.gateway.auth.service.RoleService;
+import com.bmi.bot.gateway.rbac.dto.AssignRoleRequest;
+import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
+import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
+import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
+import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +48,7 @@ public class RoleController {
     
     private final RoleService roleService;
     private final ResponseService responseService;
+    private final RbacService rbacService;
     
     @PostMapping
     @PreAuthorize("hasPermission('ROLE', 'CREATE')")
@@ -248,5 +254,58 @@ public class RoleController {
         Set<String> permissions = roleService.getRolePermissions(role);
         
         return responseService.toResponse(responseService.success(permissions, "Role permissions retrieved successfully"));
+    }
+
+    // ==== Migrated endpoints from RbacController ====
+
+    @GetMapping("/permissions/summary")
+    @PreAuthorize("hasPermission('PERMISSION','VIEW')")
+    @Operation(summary = "List permissions (summary)")
+    public ResponseEntity<ApiResponse<Page<com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto>>> listPermissionSummaries(
+            @Parameter(description = "Pagination") Pageable pageable) {
+        Page<PermissionSummaryDto> data = rbacService.getPermissions(null, pageable);
+        return responseService.toResponse(responseService.success(data));
+    }
+
+    @GetMapping("/role-permissions/summary")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "List role-permissions (summary)")
+    public ResponseEntity<ApiResponse<Page<RolePermissionSummaryDto>>> listRolePermissionSummaries(
+            @Parameter(description = "Pagination") Pageable pageable) {
+        Page<RolePermissionSummaryDto> data = rbacService.getRolePermissions(null, pageable);
+        return responseService.toResponse(responseService.success(data));
+    }
+
+    @GetMapping("/user-roles")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "List user-role assignments (page)")
+    public ResponseEntity<ApiResponse<Page<UserRoleSummaryDto>>> listUserRoles(
+            @Parameter(description = "Pagination") Pageable pageable) {
+        Page<UserRoleSummaryDto> data = rbacService.getUserRoles(null, pageable);
+        return responseService.toResponse(responseService.success(data));
+    }
+
+    @GetMapping("/users/{userId}/roles")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "List roles for a user (summary)")
+    public ResponseEntity<ApiResponse<List<UserRoleSummaryDto>>> getRolesForUser(@PathVariable String userId) {
+        List<UserRoleSummaryDto> roles = rbacService.getUserRoles(userId);
+        return responseService.toResponse(responseService.success(roles));
+    }
+
+    @PostMapping("/users/{userId}/roles")
+    @PreAuthorize("hasPermission('ROLE','UPDATE')")
+    @Operation(summary = "Assign role to user")
+    public ResponseEntity<ApiResponse<Void>> assignRoleToUser(@PathVariable String userId, @Valid @RequestBody AssignRoleRequest request) {
+        rbacService.assignRole(userId, request.getRoleId());
+        return responseService.toResponse(responseService.success(null, "Role assigned"));
+    }
+
+    @DeleteMapping("/users/{userId}/roles/{roleId}")
+    @PreAuthorize("hasPermission('ROLE','UPDATE')")
+    @Operation(summary = "Remove role from user")
+    public ResponseEntity<ApiResponse<Void>> removeRoleFromUser(@PathVariable String userId, @PathVariable String roleId) {
+        rbacService.removeRole(userId, roleId);
+        return responseService.toResponse(responseService.success(null, "Role removed"));
     }
 } 

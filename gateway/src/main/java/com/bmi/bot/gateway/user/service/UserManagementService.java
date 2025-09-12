@@ -4,6 +4,7 @@ import com.bmi.bot.gateway.auth.dto.UserProfileResponse;
 import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
 import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
+import com.bmi.bot.gateway.user.dto.UserDetailResponse;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.common.base.service.BaseService;
 import com.bmi.common.specification.criteria.Criteria;
@@ -34,11 +35,21 @@ public interface UserManagementService extends BaseService<User> {
      * Find all users with criteria and pagination
      */
     Page<User> findAll(Criteria criteria, Pageable pageable);
+
+    /**
+     * Get list items for user list page with roles, lastLogin, status
+     */
+    Page<com.bmi.bot.gateway.user.dto.UserListItemResponse> getUserList(Criteria criteria, Pageable pageable);
     
     /**
      * Find user by ID
      */
     Optional<User> findById(String id);
+    
+    /**
+     * Get detailed user response by id (with roles and status fields)
+     */
+    UserDetailResponse getUserDetailById(String id);
     
     /**
      * Activate user account
