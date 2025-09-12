@@ -1,9 +1,9 @@
 package com.bmi.bot.gateway.common.security;
 
-import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.entity.SuperadminUser;
-import com.bmi.bot.gateway.auth.repository.UserRepository;
+import com.bmi.bot.gateway.auth.entity.User;
 import com.bmi.bot.gateway.auth.repository.SuperadminUserRepository;
+import com.bmi.bot.gateway.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;
@@ -118,25 +118,13 @@ public class CustomUserDetailsService implements UserDetailsService {
      * @return list of granted authorities
      */
     private List<SimpleGrantedAuthority> buildAuthorities(User user) {
-        // Start with a baseline role for any authenticated regular user
-        List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
-        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
-
-        // Add role authorities (ROLE_<ROLENAME>) for each active assigned role
-        user.getUserRoles().stream()
-            .filter(ur -> ur.isActive() && ur.getRole().isActive())
-            .map(ur -> new SimpleGrantedAuthority("ROLE_" + ur.getRole().getRoleName()))
-            .forEach(authorities::add);
-
-        // Add fine-grained permission authorities
-        user.getUserRoles().stream()
+        return user.getUserRoles().stream()
             .filter(ur -> ur.isActive() && ur.getRole().isActive())
             .flatMap(ur -> ur.getRole().getRolePermissions().stream())
             .filter(rp -> rp.isActive() && rp.getPermission().isActive())
             .map(rp -> new SimpleGrantedAuthority(rp.getPermission().getPermissionName()))
-            .forEach(authorities::add);
-
-        return authorities.stream().distinct().collect(Collectors.toList());
+            .distinct()
+            .collect(Collectors.toList());
     }
 
     /**

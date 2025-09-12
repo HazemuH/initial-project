@@ -109,12 +109,12 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
                     .collect(Collectors.toList());
             }
 
-            // Fallback: map userType to a role to avoid empty authorities
+            // Only map superadmin implicitly; regular users should not receive default ROLE_USER
             String userType = jwt.getClaim("userType");
             if (userType != null && userType.equalsIgnoreCase("SUPERADMIN")) {
                 return List.of(new SimpleGrantedAuthority("ROLE_SUPERADMIN"));
             }
-            return List.of(new SimpleGrantedAuthority("ROLE_USER"));
+            return List.of();
             
         } catch (Exception e) {
             log.warn("Error extracting custom authorities from JWT claims", e);

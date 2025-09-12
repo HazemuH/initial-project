@@ -1,5 +1,8 @@
 package com.bmi.bot.gateway.common.config;
 
+import com.bmi.bot.gateway.auth.config.GatedLdapAuthenticationProvider;
+import com.bmi.bot.gateway.auth.repository.UserRepository;
+import com.bmi.bot.gateway.common.security.SafeLdapAuthoritiesPopulator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,7 +15,6 @@ import org.springframework.ldap.pool2.factory.PooledContextSource;
 import org.springframework.ldap.pool2.validation.DefaultDirContextValidator;
 import org.springframework.ldap.pool2.validation.DirContextValidator;
 import org.springframework.security.ldap.authentication.BindAuthenticator;
-import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
 import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
 import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
@@ -251,7 +253,7 @@ public class LdapConfig {
             groupSearchBase, groupSearchFilter);
 
         // Wrap with safe populator to avoid auth failure when group base is missing
-        return new com.bmi.bot.gateway.common.security.SafeLdapAuthoritiesPopulator(base);
+        return new SafeLdapAuthoritiesPopulator(base);
     }
     
     /**
@@ -287,17 +289,16 @@ public class LdapConfig {
      * Integrates LDAP authentication with Spring Security
      */
     @Bean
-    public LdapAuthenticationProvider ldapAuthenticationProvider(
+    public GatedLdapAuthenticationProvider ldapAuthenticationProvider(
+            UserRepository userRepository,
             BindAuthenticator bindAuthenticator,
             LdapAuthoritiesPopulator authoritiesPopulator) {
         
-        LdapAuthenticationProvider provider = new LdapAuthenticationProvider(bindAuthenticator, authoritiesPopulator);
-        
-        // Configure authentication behavior
+        GatedLdapAuthenticationProvider provider = new GatedLdapAuthenticationProvider(userRepository, bindAuthenticator, authoritiesPopulator);
         provider.setHideUserNotFoundExceptions(false);
         provider.setUseAuthenticationRequestCredentials(true);
         
-        log.info("LDAP authentication provider configured");
+        log.info("Gated LDAP authentication provider configured (DB presence required)");
         
         return provider;
     }

@@ -1,14 +1,15 @@
 package com.bmi.bot.gateway.common.security;
 
-import java.io.Serializable;
-import java.util.Collection;
-import java.util.Locale;
 import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+
+import java.io.Serializable;
+import java.util.Collection;
+import java.util.Locale;
 
 @Component
 public class SuperadminPermissionEvaluator implements PermissionEvaluator {
@@ -35,9 +36,33 @@ public class SuperadminPermissionEvaluator implements PermissionEvaluator {
 		}
 		
 		String required = buildPermissionName(targetDomainObject, permission);
+		// Direct authority check
 		boolean hasAuth = hasAuthority(authentication, required);
-		System.out.println("Required permission: " + required + ", Has authority: " + hasAuth);
-		return hasAuth;
+		if (hasAuth) {
+			System.out.println("Required permission: " + required + ", Has authority: true, Authentication: " + authentication);
+			return true;
+		}
+		// Alias mapping: *_READ -> *_VIEW (DB enum uses VIEW)
+		String alias = toAlias(required);
+		if (alias != null && hasAuthority(authentication, alias)) {
+			System.out.println("Alias permission matched: " + alias + ", Authentication: " + authentication);
+			return true;
+		}
+		// Fallback: check raw JWT claims 'permissions' if present
+		if (authentication instanceof JwtAuthenticationToken jwtAuth) {
+			Jwt jwt = jwtAuth.getToken();
+			Object permsObj = jwt.getClaims().get("permissions");
+			if (permsObj instanceof java.util.Collection<?> perms) {
+				boolean claimMatch = perms.stream().map(String::valueOf)
+					.anyMatch(p -> p.equalsIgnoreCase(required) || (alias != null && p.equalsIgnoreCase(alias)));
+				System.out.println("JWT claim permissions contains required/alias: " + claimMatch);
+				if (claimMatch) {
+					return true;
+				}
+			}
+		}
+		System.out.println("Required permission: " + required + ", Has authority: false, Authentication: " + authentication);
+		return false;
 	}
 
 	@Override
@@ -81,14 +106,31 @@ public class SuperadminPermissionEvaluator implements PermissionEvaluator {
 
 	private boolean hasAuthority(Authentication authentication, String authorityName) {
 		Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
+
+		System.out.println("Authorities: " + authorities);
+		System.out.println("Checking required authority: " + authorityName);
 		if (authorities == null) {
 			return false;
 		}
 		for (GrantedAuthority ga : authorities) {
-			if (authorityName.equals(ga.getAuthority())) {
+			String granted = ga.getAuthority();
+			System.out.println("Comparing granted authority: " + granted + " with required: " + authorityName);
+			if (authorityName.equals(granted)) {
+				System.out.println("Authority match found: " + granted);
 				return true;
 			}
 		}
+		System.out.println("No authority matched for required: " + authorityName);
 		return false;
+	}
+
+	private String toAlias(String required) {
+		if (required == null) {
+			return null;
+		}
+		if (required.endsWith("_READ")) {
+			return required.substring(0, required.length() - 5) + "_VIEW";
+		}
+		return null;
 	}
 } 

@@ -42,7 +42,7 @@ public class ThreatDetectionService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ApplicationEventPublisher eventPublisher;
     
-    @Value("${security.threat.detection.enabled:true}")
+    @Value("${security.threat.detection.enabled:false}")
     private boolean threatDetectionEnabled;
     
     @Value("${security.threat.max.failures.per.ip:10}")
