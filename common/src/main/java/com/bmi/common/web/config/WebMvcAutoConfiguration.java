@@ -4,8 +4,9 @@ import com.bmi.common.resolver.PathVariableCheckingMethodArgumentResolver;
 import com.bmi.common.specification.resolver.CriteriaMethodArgumentResolver;
 import com.bmi.common.specification.resolver.SpecificationMethodArgumentResolver;
 import com.fasterxml.jackson.databind.Module;
-import com.fasterxml.jackson.datatype.hibernate5.jakarta.Hibernate5JakartaModule;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,14 +40,19 @@ public class WebMvcAutoConfiguration implements WebMvcConfigurer {
      * Use Accept-Language header based locale resolver to avoid deprecated CookieLocaleResolver APIs
      */
     @Bean
+    @ConditionalOnMissingBean(name = "localeResolver")
     public AcceptHeaderLocaleResolver localeResolver() {
         return new AcceptHeaderLocaleResolver();
     }
 
     @Bean
+    @ConditionalOnClass(name = "com.fasterxml.jackson.datatype.hibernate5.jakarta.Hibernate5JakartaModule")
     public Module hibernate5JakartaModule() {
-        Hibernate5JakartaModule module = new Hibernate5JakartaModule();
-        module.disable(Hibernate5JakartaModule.Feature.USE_TRANSIENT_ANNOTATION);
-        return module;
+        try {
+            Class<?> clazz = Class.forName("com.fasterxml.jackson.datatype.hibernate5.jakarta.Hibernate5JakartaModule");
+            return (Module) clazz.getDeclaredConstructor().newInstance();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to instantiate Hibernate5JakartaModule", e);
+        }
     }
 }
