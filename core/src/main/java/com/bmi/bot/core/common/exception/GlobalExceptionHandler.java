@@ -1,0 +1,79 @@
+package com.bmi.bot.core.common.exception;
+
+import com.bmi.common.web.service.ResponseService;
+import com.bmi.common.web.wrapper.ApiError;
+import com.bmi.common.web.wrapper.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@ControllerAdvice
+public class GlobalExceptionHandler {
+
+	private final ResponseService responseService = new ResponseService();
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	@ResponseBody
+	public ApiResponse<Object> handleValidationExceptions(MethodArgumentNotValidException ex) {
+		Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
+			.collect(Collectors.toMap(
+				fe -> fe.getField(),
+				fe -> fe.getDefaultMessage(),
+				(first, second) -> first,
+				HashMap::new
+			));
+		return responseService.error("Validation failed", ex.getBindingResult());
+	}
+
+	@ExceptionHandler(ConstraintViolationException.class)
+	@ResponseStatus(HttpStatus.BAD_REQUEST)
+	@ResponseBody
+	public ApiResponse<Object> handleConstraintViolationException(ConstraintViolationException ex) {
+		return responseService.error("Constraint violation");
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException ex, HttpServletRequest request) {
+		String root = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+		ApiError error;
+		if (root != null && root.contains("uq_referral_code")) {
+			error = ApiError.fieldError("referralCode", "DATA_ALREADY_EXIST", "Referral code already exists");
+		} else {
+			error = ApiError.error("DATA_INTEGRITY_VIOLATION", "Data integrity violation");
+		}
+		ApiResponse<Void> body = new ApiResponse<>();
+		body.setSuccess(false);
+		body.setMessage(error.getMessage());
+		body.setErrors(java.util.List.of(error));
+		body.setPath(request.getRequestURI());
+		body.setTimestamp(java.time.LocalDateTime.now());
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+	}
+
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+		ApiResponse<Object> resp = responseService.error("Method not supported")
+			.withPath(request.getRequestURI());
+		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(resp);
+	}
+
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<ApiResponse<Object>> handleGlobalException(Exception ex, HttpServletRequest request) {
+		ApiResponse<Object> resp = responseService.error("Internal Server Error")
+			.withPath(request.getRequestURI());
+		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
+	}
+}
