@@ -123,6 +123,18 @@ docker-force-all:
 	$(COMPOSE) build --no-cache --pull $(MODULES)
 	$(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
 
+docker-force-dev-all:
+	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) build --no-cache --pull $(MODULES)
+	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+
+docker-force-prod-all:
+	SPRING_PROFILES_ACTIVE=prod $(COMPOSE) build --no-cache --pull $(MODULES)
+	SPRING_PROFILES_ACTIVE=prod $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+
+docker-force-all:
+	$(COMPOSE) build --no-cache --pull $(MODULES)
+	$(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+
 docker-up-all:
 	$(COMPOSE) up -d $(MODULES)
 
