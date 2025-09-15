@@ -207,6 +207,9 @@ server:
   port: ${SERVER_PORT:8080}
   servlet:
     context-path: /
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
     session:
       timeout: 15m
       cookie:
