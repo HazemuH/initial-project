@@ -260,7 +260,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
     
     @Override
-    public void activate(User user) {
+    public UserDetailResponse activate(User user) {
         Assert.notNull(user, "User cannot be null");
         
         log.info("Activating user with ID: {}", user.getId());
@@ -272,12 +272,13 @@ public class UserManagementServiceImpl implements UserManagementService {
         user.setIsLocked(false);
         user.setFailedAttempts(0);
         
-        userRepository.save(user);
-        log.info("User activated successfully with ID: {}", user.getId());
+        User saved = userRepository.save(user);
+        log.info("User activated successfully with ID: {}", saved.getId());
+        return buildDetail(saved);
     }
     
     @Override
-    public void deactivate(User user) {
+    public UserDetailResponse deactivate(User user) {
         Assert.notNull(user, "User cannot be null");
         
         log.info("Deactivating user with ID: {}", user.getId());
@@ -287,12 +288,13 @@ public class UserManagementServiceImpl implements UserManagementService {
         // Invalidate all user sessions when deactivating
         invalidateAllUserSessions(user);
         
-        userRepository.save(user);
-        log.info("User deactivated successfully with ID: {}", user.getId());
+        User saved = userRepository.save(user);
+        log.info("User deactivated successfully with ID: {}", saved.getId());
+        return buildDetail(saved);
     }
     
     @Override
-    public void unlock(User user) {
+    public UserDetailResponse unlock(User user) {
         Assert.notNull(user, "User cannot be null");
         
         log.info("Unlocking user with ID: {}", user.getId());
@@ -300,8 +302,9 @@ public class UserManagementServiceImpl implements UserManagementService {
         user.setIsLocked(false);
         user.setFailedAttempts(0);
         
-        userRepository.save(user);
-        log.info("User unlocked successfully with ID: {}", user.getId());
+        User saved = userRepository.save(user);
+        log.info("User unlocked successfully with ID: {}", saved.getId());
+        return buildDetail(saved);
     }
     
     @Override

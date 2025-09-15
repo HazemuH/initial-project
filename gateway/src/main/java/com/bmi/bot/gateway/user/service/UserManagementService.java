@@ -54,17 +54,17 @@ public interface UserManagementService extends BaseService<User> {
     /**
      * Activate user account
      */
-    void activate(User user);
+    UserDetailResponse activate(User user);
     
     /**
      * Deactivate user account
      */
-    void deactivate(User user);
+    UserDetailResponse deactivate(User user);
     
     /**
      * Unlock user account
      */
-    void unlock(User user);
+    UserDetailResponse unlock(User user);
     
     /**
      * Get user sessions

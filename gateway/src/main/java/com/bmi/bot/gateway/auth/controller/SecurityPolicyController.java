@@ -4,19 +4,21 @@ import com.bmi.bot.gateway.auth.dto.SecurityPolicyRequest;
 import com.bmi.bot.gateway.auth.dto.SecurityPolicyResponse;
 import com.bmi.bot.gateway.auth.entity.SecurityPolicy;
 import com.bmi.bot.gateway.auth.service.SecurityPolicyService;
+import com.bmi.bot.gateway.auth.specification.SecurityPolicySpecificationBuilder;
+import com.bmi.common.audit.Audit;
+import com.bmi.common.specification.annotation.CriteriaParam;
+import com.bmi.common.specification.criteria.Criteria;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.bmi.common.specification.annotation.CriteriaParam;
-import com.bmi.common.specification.criteria.Criteria;
-import com.bmi.bot.gateway.auth.specification.SecurityPolicySpecificationBuilder;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,7 +31,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 
 /**
@@ -50,6 +51,7 @@ public class SecurityPolicyController {
     @PostMapping
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'CREATE')")
     @Operation(summary = "Create a new security policy", description = "Creates a new security policy with the specified settings")
+    @Audit(menu = "SECURITY_POLICY", action = "CREATE")
     public ResponseEntity<ApiResponse<SecurityPolicyResponse>> createSecurityPolicy(
             @Valid @RequestBody SecurityPolicyRequest request) {
         
@@ -64,6 +66,7 @@ public class SecurityPolicyController {
     @GetMapping
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Get security policies", description = "List security policies with filters and pagination")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<Page<SecurityPolicyResponse>>> getAllSecurityPolicies(
             @CriteriaParam Criteria criteria,
             @Parameter(description = "Pagination parameters") Pageable pageable) {
@@ -76,6 +79,7 @@ public class SecurityPolicyController {
     @GetMapping("/active")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Get all active security policies", description = "Retrieves all active security policies")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<List<SecurityPolicyResponse>>> getActiveSecurityPolicies() {
         
         log.debug("Getting all active security policies");
@@ -89,6 +93,7 @@ public class SecurityPolicyController {
     @GetMapping("/{id}")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Get security policy by ID", description = "Retrieves a specific security policy by its ID")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<SecurityPolicyResponse>> getSecurityPolicyById(
             @Parameter(description = "Security policy ID") @PathVariable("id") SecurityPolicy policy) {
         
@@ -102,6 +107,7 @@ public class SecurityPolicyController {
     @GetMapping("/name/{policyName}")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Get security policy by name", description = "Retrieves a specific security policy by its name")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<SecurityPolicyResponse>> getSecurityPolicyByName(
             @Parameter(description = "Security policy name") @PathVariable String policyName) {
         
@@ -118,6 +124,7 @@ public class SecurityPolicyController {
     @GetMapping("/default")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Get default security policy", description = "Retrieves the default security policy")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<SecurityPolicyResponse>> getDefaultSecurityPolicy() {
         
         log.debug("Getting default security policy");
@@ -131,6 +138,7 @@ public class SecurityPolicyController {
     @PutMapping("/{id}")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'UPDATE')")
     @Operation(summary = "Update security policy", description = "Updates an existing security policy")
+    @Audit(menu = "SECURITY_POLICY", action = "UPDATE")
     public ResponseEntity<ApiResponse<SecurityPolicyResponse>> updateSecurityPolicy(
             @Parameter(description = "Security policy ID") @PathVariable("id") SecurityPolicy policy,
             @Valid @RequestBody SecurityPolicyRequest request) {
@@ -146,6 +154,7 @@ public class SecurityPolicyController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'DELETE')")
     @Operation(summary = "Delete security policy", description = "Deletes a security policy (cannot delete default policy)")
+    @Audit(menu = "SECURITY_POLICY", action = "DELETE")
     public ResponseEntity<ApiResponse<Void>> deleteSecurityPolicy(
             @Parameter(description = "Security policy ID") @PathVariable("id") SecurityPolicy policy) {
         
@@ -159,6 +168,7 @@ public class SecurityPolicyController {
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'UPDATE')")
     @Operation(summary = "Activate security policy", description = "Activates a security policy")
+    @Audit(menu = "SECURITY_POLICY", action = "ACTIVATE")
     public ResponseEntity<ApiResponse<Void>> activateSecurityPolicy(
             @Parameter(description = "Security policy ID") @PathVariable("id") SecurityPolicy policy) {
         
@@ -172,6 +182,7 @@ public class SecurityPolicyController {
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'UPDATE')")
     @Operation(summary = "Deactivate security policy", description = "Deactivates a security policy (cannot deactivate default policy)")
+    @Audit(menu = "SECURITY_POLICY", action = "DEACTIVATE")
     public ResponseEntity<ApiResponse<Void>> deactivateSecurityPolicy(
             @Parameter(description = "Security policy ID") @PathVariable("id") SecurityPolicy policy) {
         
@@ -185,6 +196,7 @@ public class SecurityPolicyController {
     @GetMapping("/check-name/{policyName}")
     @PreAuthorize("hasPermission('SECURITY_POLICY', 'VIEW')")
     @Operation(summary = "Check if policy name exists", description = "Checks if a security policy name already exists")
+    @Audit(menu = "SECURITY_POLICY", action = "READ")
     public ResponseEntity<ApiResponse<Boolean>> checkPolicyNameExists(
             @Parameter(description = "Security policy name to check") @PathVariable String policyName) {
         

@@ -9,6 +9,7 @@ import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import com.bmi.bot.gateway.rbac.service.RbacService;
+import com.bmi.common.audit.Audit;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -53,6 +54,7 @@ public class RoleController {
     @PostMapping
     @PreAuthorize("hasPermission('ROLE', 'CREATE')")
     @Operation(summary = "Create a new role", description = "Creates a new role with the specified settings")
+    @Audit(menu = "ROLE", action = "CREATE")
     public ResponseEntity<ApiResponse<RoleResponse>> createRole(
             @Valid @RequestBody RoleRequest request) {
         
@@ -151,6 +153,7 @@ public class RoleController {
     @PutMapping("/{id}")
     @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
     @Operation(summary = "Update role", description = "Updates an existing role")
+    @Audit(menu = "ROLE", action = "UPDATE")
     public ResponseEntity<ApiResponse<RoleResponse>> updateRole(
             @Parameter(description = "Role ID") @PathVariable("id") Role role,
             @Valid @RequestBody RoleRequest request) {
@@ -166,6 +169,7 @@ public class RoleController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasPermission('ROLE', 'DELETE')")
     @Operation(summary = "Delete role", description = "Deletes a role (cannot delete system roles)")
+    @Audit(menu = "ROLE", action = "DELETE")
     public ResponseEntity<ApiResponse<Void>> deleteRole(
             @Parameter(description = "Role ID") @PathVariable("id") Role role) {
         
@@ -179,6 +183,7 @@ public class RoleController {
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
     @Operation(summary = "Activate role", description = "Activates a role")
+    @Audit(menu = "ROLE", action = "ACTIVATE")
     public ResponseEntity<ApiResponse<Void>> activateRole(
             @Parameter(description = "Role ID") @PathVariable("id") Role role) {
         
@@ -192,6 +197,7 @@ public class RoleController {
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasPermission('ROLE', 'UPDATE')")
     @Operation(summary = "Deactivate role", description = "Deactivates a role (cannot deactivate system roles)")
+    @Audit(menu = "ROLE", action = "DEACTIVATE")
     public ResponseEntity<ApiResponse<Void>> deactivateRole(
             @Parameter(description = "Role ID") @PathVariable("id") Role role) {
         
@@ -218,6 +224,7 @@ public class RoleController {
     @PostMapping("/{id}/permissions")
     @PreAuthorize("hasPermission('PERMISSION', 'ASSIGN')")
     @Operation(summary = "Assign permissions to role", description = "Assigns permissions to a specific role")
+    @Audit(menu = "ROLE", action = "ASSIGN_PERMISSIONS")
     public ResponseEntity<ApiResponse<Void>> assignPermissions(
             @Parameter(description = "Role ID") @PathVariable("id") Role role,
             @RequestParam Set<String> permissionIds) {
@@ -232,6 +239,7 @@ public class RoleController {
     @DeleteMapping("/{id}/permissions")
     @PreAuthorize("hasPermission('PERMISSION', 'ASSIGN')")
     @Operation(summary = "Remove permissions from role", description = "Removes permissions from a specific role")
+    @Audit(menu = "ROLE", action = "REMOVE_PERMISSIONS")
     public ResponseEntity<ApiResponse<Void>> removePermissions(
             @Parameter(description = "Role ID") @PathVariable("id") Role role,
             @RequestParam Set<String> permissionIds) {
@@ -296,6 +304,7 @@ public class RoleController {
     @PostMapping("/users/{userId}/roles")
     @PreAuthorize("hasPermission('ROLE','UPDATE')")
     @Operation(summary = "Assign role to user")
+    @Audit(menu = "ROLE", action = "USER_ROLE_ASSIGN")
     public ResponseEntity<ApiResponse<Void>> assignRoleToUser(@PathVariable String userId, @Valid @RequestBody AssignRoleRequest request) {
         rbacService.assignRole(userId, request.getRoleId());
         return responseService.toResponse(responseService.success(null, "Role assigned"));
@@ -304,6 +313,7 @@ public class RoleController {
     @DeleteMapping("/users/{userId}/roles/{roleId}")
     @PreAuthorize("hasPermission('ROLE','UPDATE')")
     @Operation(summary = "Remove role from user")
+    @Audit(menu = "ROLE", action = "USER_ROLE_REMOVE")
     public ResponseEntity<ApiResponse<Void>> removeRoleFromUser(@PathVariable String userId, @PathVariable String roleId) {
         rbacService.removeRole(userId, roleId);
         return responseService.toResponse(responseService.success(null, "Role removed"));

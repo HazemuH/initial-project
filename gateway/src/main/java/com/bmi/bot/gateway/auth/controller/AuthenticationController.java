@@ -5,10 +5,14 @@ import com.bmi.bot.gateway.auth.dto.LoginRequest;
 import com.bmi.bot.gateway.auth.dto.PasswordChangeRequest;
 import com.bmi.bot.gateway.auth.dto.PasswordResetResult;
 import com.bmi.bot.gateway.auth.service.AuthenticationService;
-import com.bmi.common.web.wrapper.ApiResponse;
-import com.bmi.common.web.service.ResponseService;
-import com.bmi.bot.gateway.common.util.SecurityUtils;
+import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.bot.gateway.common.security.RateLimiterService;
+import com.bmi.bot.gateway.common.util.SecurityUtils;
+import com.bmi.common.audit.Audit;
+import com.bmi.common.web.service.ResponseService;
+import com.bmi.common.web.wrapper.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,9 +27,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
-import com.bmi.bot.gateway.common.exception.BusinessException;
+
 import java.time.Instant;
 import java.util.Map;
 
@@ -76,6 +78,7 @@ public class AuthenticationController {
 
     @PostMapping("/refresh")
     @PreAuthorize("permitAll()")
+    @Audit(menu = "AUTH", action = "TOKEN_REFRESH")
     public ResponseEntity<ApiResponse<AuthenticationResult>> refreshToken(@RequestBody Map<String, String> body) {
         String refreshToken = body != null ? body.get("refreshToken") : null;
         if (refreshToken == null || refreshToken.isBlank()) {
@@ -87,6 +90,7 @@ public class AuthenticationController {
 
     @PostMapping("/logout")
     @PreAuthorize("isAuthenticated()")
+    @Audit(menu = "AUTH", action = "LOGOUT")
     public ResponseEntity<ApiResponse<Void>> logout(@RequestHeader(name = "Authorization", required = false) String authorizationHeader) {
         String token = null;
         if (authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
@@ -99,6 +103,7 @@ public class AuthenticationController {
     // Superadmin management endpoints
     @PostMapping("/change-password")
     @PreAuthorize("hasRole('SUPERADMIN')")
+    @Audit(menu = "AUTH", action = "CHANGE_PASSWORD")
     public ResponseEntity<ApiResponse<Void>> changeSuperadminPassword(@Valid @RequestBody PasswordChangeRequest request, HttpServletRequest httpRequest) {
         final String requestedUsername = request.getUsername();
         final String currentPassword = request.getCurrentPassword();
@@ -114,6 +119,7 @@ public class AuthenticationController {
     // Admin endpoints
     @PostMapping("/users/{username}/reset-password")
     @PreAuthorize("hasRole('ADMIN') or hasRole('SUPERADMIN')")
+    @Audit(menu = "AUTH", action = "RESET_PASSWORD")
     public ResponseEntity<ApiResponse<PasswordResetResult>> resetUserPassword(@PathVariable String username) {
         final String requestedBy = SecurityUtils.getCurrentUsername();
         PasswordResetResult result = authenticationService.resetUserPassword(username, requestedBy);

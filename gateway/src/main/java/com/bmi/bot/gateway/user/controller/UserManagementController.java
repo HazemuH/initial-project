@@ -11,6 +11,7 @@ import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
 import com.bmi.bot.gateway.user.dto.UserDetailResponse;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.bot.gateway.user.service.UserManagementService;
+import com.bmi.common.audit.Audit;
 import com.bmi.common.specification.annotation.CriteriaParam;
 import com.bmi.common.specification.criteria.Criteria;
 import com.bmi.common.web.service.ResponseService;
@@ -57,6 +58,7 @@ public class UserManagementController {
     @PostMapping
     @PreAuthorize("hasPermission('USER', 'CREATE')")
     @Operation(summary = "Create new user")
+    @Audit(menu = "USER", action = "CREATE")
     public ResponseEntity<ApiResponse<User>> createUser(@Valid @RequestBody CreateUserRequest request) {
         log.info("Creating new user: {}", dataMaskingService.maskEmail(request.getEmail()));
         User createdUser = userManagementService.create(request);
@@ -84,6 +86,7 @@ public class UserManagementController {
     @PutMapping("/{id}")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Update existing user")
+    @Audit(menu = "USER", action = "UPDATE")
     public ResponseEntity<ApiResponse<User>> updateUser(@PathVariable("id") User user, @Valid @RequestBody UpdateUserRequest request) {
         log.info("Updating user: {}", user.getId());
         User updatedUser = userManagementService.update(user, request);
@@ -93,6 +96,7 @@ public class UserManagementController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasPermission('USER', 'DELETE')")
     @Operation(summary = "Delete user")
+    @Audit(menu = "USER", action = "DELETE")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable("id") User user) {
         log.info("Deleting user: {}", user.getId());
         userManagementService.delete(user);
@@ -102,25 +106,28 @@ public class UserManagementController {
     @PostMapping("/{id}/activate")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Activate user account")
-    public ResponseEntity<ApiResponse<Void>> activateUser(@PathVariable("id") User user) {
-        userManagementService.activate(user);
-        return responseService.toResponse(ApiResponse.success(null, "Activated"));
+    @Audit(menu = "USER", action = "ACTIVATE")
+    public ResponseEntity<ApiResponse<UserDetailResponse>> activateUser(@PathVariable("id") User user) {
+        UserDetailResponse updated = userManagementService.activate(user);
+        return responseService.toResponse(ApiResponse.success(updated, "Activated"));
     }
 
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Deactivate user account")
-    public ResponseEntity<ApiResponse<Void>> deactivateUser(@PathVariable("id") User user) {
-        userManagementService.deactivate(user);
-        return responseService.toResponse(ApiResponse.success(null, "Deactivated"));
+    @Audit(menu = "USER", action = "DEACTIVATE")
+    public ResponseEntity<ApiResponse<UserDetailResponse>> deactivateUser(@PathVariable("id") User user) {
+        UserDetailResponse updated = userManagementService.deactivate(user);
+        return responseService.toResponse(ApiResponse.success(updated, "Deactivated"));
     }
 
     @PostMapping("/{id}/unlock")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Unlock user account")
-    public ResponseEntity<ApiResponse<Void>> unlockUser(@PathVariable("id") User user) {
-        userManagementService.unlock(user);
-        return responseService.toResponse(ApiResponse.success(null, "Unlocked"));
+    @Audit(menu = "USER", action = "UNLOCK")
+    public ResponseEntity<ApiResponse<UserDetailResponse>> unlockUser(@PathVariable("id") User user) {
+        UserDetailResponse updated = userManagementService.unlock(user);
+        return responseService.toResponse(ApiResponse.success(updated, "Unlocked"));
     }
 
     @GetMapping("/{id}/sessions")
@@ -134,6 +141,7 @@ public class UserManagementController {
     @PostMapping("/{id}/sessions/{sessionId}/invalidate")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Invalidate specific user session")
+    @Audit(menu = "USER", action = "SESSION_INVALIDATE")
     public ResponseEntity<ApiResponse<Void>> invalidateUserSession(
             @PathVariable("id") User user,
             @PathVariable String sessionId) {
@@ -144,6 +152,7 @@ public class UserManagementController {
     @PostMapping("/{id}/sessions/invalidate-all")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Invalidate all user sessions")
+    @Audit(menu = "USER", action = "SESSION_INVALIDATE_ALL")
     public ResponseEntity<ApiResponse<Void>> invalidateAllUserSessions(@PathVariable("id") User user) {
         userManagementService.invalidateAllUserSessions(user);
         return responseService.toResponse(ApiResponse.success(null, "Invalidated all"));
@@ -152,6 +161,7 @@ public class UserManagementController {
     @PostMapping("/sessions/cleanup")
     @PreAuthorize("hasPermission('USER', 'UPDATE')")
     @Operation(summary = "Clean up expired sessions")
+    @Audit(menu = "USER", action = "SESSION_CLEANUP")
     public ResponseEntity<ApiResponse<Void>> cleanupExpiredSessions() {
         userManagementService.cleanupExpiredSessions();
         return responseService.toResponse(ApiResponse.success(null, "Cleanup done"));
