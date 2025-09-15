@@ -3,11 +3,12 @@ package com.bmi.bot.core.campaign.dto;
 import lombok.Data;
 
 import java.time.LocalDate;
+import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 
 @Data
 public class CampaignUrlResponse {
     private String id;
-    private String productCategoryId;
+    private ProductCategoryResponse productCategory;
     private String name;
     private String baseUrl;
     private String generatedUrl;

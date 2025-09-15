@@ -5,6 +5,7 @@ import com.bmi.bot.core.campaign.dto.CampaignUrlResponse;
 import com.bmi.bot.core.campaign.entity.CampaignUrl;
 import com.bmi.bot.core.campaign.repository.CampaignUrlRepository;
 import com.bmi.bot.core.campaign.service.CampaignUrlService;
+import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 import com.bmi.bot.core.product.entity.ProductCategory;
 import com.bmi.bot.core.product.repository.ProductCategoryRepository;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
@@ -110,7 +111,12 @@ public class CampaignUrlServiceImpl implements CampaignUrlService {
     private CampaignUrlResponse toResponse(CampaignUrl e) {
         CampaignUrlResponse r = new CampaignUrlResponse();
         r.setId(e.getId());
-        r.setProductCategoryId(e.getProductCategory().getId());
+        ProductCategoryResponse pc = new ProductCategoryResponse();
+        pc.setId(e.getProductCategory().getId());
+        pc.setCode(e.getProductCategory().getCode());
+        pc.setName(e.getProductCategory().getName());
+        pc.setIsActive(e.getProductCategory().getIsActive());
+        r.setProductCategory(pc);
         r.setName(e.getName());
         r.setBaseUrl(e.getBaseUrl());
         r.setGeneratedUrl(e.getGeneratedUrl());
