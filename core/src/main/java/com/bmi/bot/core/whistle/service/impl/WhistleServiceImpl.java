@@ -1,0 +1,101 @@
+package com.bmi.bot.core.whistle.service.impl;
+
+import com.bmi.bot.core.product.entity.ProductCategory;
+import com.bmi.bot.core.product.repository.ProductCategoryRepository;
+import com.bmi.bot.core.whistle.dto.WhistleReportPublicRequest;
+import com.bmi.bot.core.whistle.dto.WhistleReportResponse;
+import com.bmi.bot.core.whistle.entity.WhistleReport;
+import com.bmi.bot.core.whistle.repository.WhistleReportRepository;
+import com.bmi.bot.core.whistle.service.CaptchaService;
+import com.bmi.bot.core.whistle.service.WhistleService;
+import com.bmi.common.specification.builder.EntitySpecificationBuilder;
+import com.bmi.common.specification.criteria.Criteria;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+@Transactional(readOnly = true)
+public class WhistleServiceImpl implements WhistleService {
+
+    private final WhistleReportRepository repository;
+    private final ProductCategoryRepository productCategoryRepository;
+    private final EntitySpecificationBuilder<WhistleReport> specificationBuilder;
+    private final CaptchaService captchaService;
+
+    private static final String TICKET_ALPHANUM = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    @Override
+    @Transactional
+    public WhistleReportResponse submit(WhistleReportPublicRequest request, String remoteIp) {
+        if (!captchaService.validate(request.getCaptchaToken(), remoteIp)) {
+            throw new IllegalArgumentException("Invalid captcha");
+        }
+        WhistleReport e = new WhistleReport();
+        e.setTicketNo(generateTicket("WB"));
+        if (request.getProductCategoryCode() != null) {
+            ProductCategory pc = productCategoryRepository.findByCode(request.getProductCategoryCode()).orElse(null);
+            e.setProductCategory(pc);
+        }
+        e.setReporterName(request.getReporterName());
+        e.setReporterEmail(request.getReporterEmail());
+        e.setReporterPhone(request.getReporterPhone());
+        e.setSubject(request.getSubject());
+        e.setDescription(request.getDescription());
+        e.setAttachmentFileId(request.getAttachmentFileId());
+        e.setStatus("NEW");
+        return toResponse(repository.save(e));
+    }
+
+    @Override
+    public Page<WhistleReportResponse> list(Criteria criteria, Pageable pageable) {
+        Page<WhistleReport> page = repository.findAll(criteria.toSpecification(specificationBuilder), pageable);
+        return page.map(this::toResponse);
+    }
+
+    @Override
+    public WhistleReportResponse getById(String id) {
+        return repository.findById(id).map(this::toResponse).orElse(null);
+    }
+
+    @Override
+    @Transactional
+    public WhistleReportResponse updateStatus(String id, String status) {
+        WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
+        e.setStatus(status.toUpperCase(Locale.ROOT));
+        return toResponse(repository.save(e));
+    }
+
+    private String generateTicket(String prefix) {
+        SecureRandom rnd = new SecureRandom();
+        StringBuilder sb = new StringBuilder(prefix);
+        sb.append('-');
+        for (int i = 0; i < 8; i++) {
+            sb.append(TICKET_ALPHANUM.charAt(rnd.nextInt(TICKET_ALPHANUM.length())));
+        }
+        return sb.toString();
+    }
+
+    private WhistleReportResponse toResponse(WhistleReport e) {
+        WhistleReportResponse r = new WhistleReportResponse();
+        r.setId(e.getId());
+        r.setTicketNo(e.getTicketNo());
+        r.setProductCategoryId(e.getProductCategory() != null ? e.getProductCategory().getId() : null);
+        r.setSubject(e.getSubject());
+        r.setDescription(e.getDescription());
+        r.setStatus(e.getStatus());
+        r.setReporterName(e.getReporterName());
+        r.setReporterEmail(e.getReporterEmail());
+        r.setReporterPhone(e.getReporterPhone());
+        r.setAttachmentFileId(e.getAttachmentFileId());
+        return r;
+    }
+}
