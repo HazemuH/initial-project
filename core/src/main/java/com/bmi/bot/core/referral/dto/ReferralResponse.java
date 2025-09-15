@@ -1,11 +1,12 @@
 package com.bmi.bot.core.referral.dto;
 
 import lombok.Data;
+import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 
 @Data
 public class ReferralResponse {
     private String id;
-    private String productCategoryId;
+    private ProductCategoryResponse productCategory;
     private String referralName;
     private String referralCode;
     private String campaignPartner;
