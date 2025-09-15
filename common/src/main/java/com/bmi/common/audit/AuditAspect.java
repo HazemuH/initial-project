@@ -1,8 +1,10 @@
 package com.bmi.common.audit;
 
+import com.bmi.common.web.wrapper.ApiResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -11,6 +13,7 @@ import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
@@ -49,10 +52,13 @@ public class AuditAspect {
 		MethodSignature sig = (MethodSignature) pjp.getSignature();
 		Audit audit = sig.getMethod().getAnnotation(Audit.class);
 		String action = audit != null ? audit.action() : sig.getDeclaringType().getSimpleName() + "." + sig.getMethod().getName();
+		String menu = audit != null ? audit.menu() : resolveModule(path);
 		String beforeJson = serializeArgs(pjp.getArgs());
 
 		try {
 			Object result = pjp.proceed();
+			log.info("AUDIT_TRIGGER success menu={} action={} user={} method={} path={}", menu, action, username, method, path);
+			Object afterObject = extractAfterObject(result);
 			publish(AuditMessage.builder()
 				.id(UUID.randomUUID().toString())
 				.occurredAt(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
@@ -63,13 +69,19 @@ public class AuditAspect {
 				.httpMethod(method)
 				.path(path)
 				.clientIp(clientIp)
+				.device(request.getHeader("User-Agent"))
 				.beforeJson(beforeJson)
-				.afterJson(toJsonSafe(result))
+				.afterJson(toJsonSafe(afterObject))
+				.eventType(resolveEventType(method, false))
+				.role(resolveRole())
+				.module(menu)
+				.actionDetails(buildActionDetails(method, path))
 				.status("SUCCESS")
 				.durationMs(System.currentTimeMillis() - start)
 				.build());
 			return result;
 		} catch (Exception ex) {
+			log.info("AUDIT_TRIGGER error menu={} action={} user={} method={} path={} error={}", menu, action, username, method, path, ex.getClass().getSimpleName());
 			publish(AuditMessage.builder()
 				.id(UUID.randomUUID().toString())
 				.occurredAt(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
@@ -80,13 +92,83 @@ public class AuditAspect {
 				.httpMethod(method)
 				.path(path)
 				.clientIp(clientIp)
+				.device(request.getHeader("User-Agent"))
 				.beforeJson(beforeJson)
+				.eventType(resolveEventType(method, true))
+				.role(resolveRole())
+				.module(menu)
+				.actionDetails(buildActionDetails(method, path))
 				.status("ERROR")
 				.errorMessage(ex.getClass().getSimpleName() + ": " + ex.getMessage())
 				.durationMs(System.currentTimeMillis() - start)
 				.build());
 			throw ex;
 		}
+	}
+
+	/**
+	 * Extracts the meaningful payload from a controller method return value.
+	 * Unwraps ResponseEntity and ApiResponse to capture the actual data object
+	 * so audit "after" contains the mutated resource, not the HTTP envelope.
+	 */
+	private Object extractAfterObject(Object result) {
+		if (result == null) {
+			return null;
+		}
+		try {
+			// Unwrap ResponseEntity
+			if (result instanceof ResponseEntity<?> responseEntity) {
+				Object body = responseEntity.getBody();
+				return extractAfterObject(body);
+			}
+			// Unwrap ApiResponse
+			if (result instanceof ApiResponse<?> apiResponse) {
+				return apiResponse.getData();
+			}
+			// Otherwise return as-is
+			return result;
+		} catch (Throwable ignore) {
+			return result;
+		}
+	}
+
+	private String resolveEventType(String httpMethod, boolean isError) {
+		if (isError) {
+			return "SYSTEM";
+		}
+		if (httpMethod == null) {
+			return "USER_ACCESS";
+		}
+		return switch (httpMethod.toUpperCase()) {
+			case "GET" -> "USER_ACCESS";
+			case "POST", "PUT", "PATCH", "DELETE" -> "CHANGES";
+			default -> "USER_ACCESS";
+		};
+	}
+
+	private String resolveModule(String path) {
+		if (path == null) return null;
+		String[] parts = path.split("/");
+		if (parts.length >= 4) {
+			return parts[3];
+		}
+		return parts.length >= 3 ? parts[2] : path;
+	}
+
+	private String resolveRole() {
+		try {
+			var auth = SecurityContextHolder.getContext().getAuthentication();
+			if (auth == null || auth.getAuthorities() == null) return null;
+			boolean isSuperadmin = auth.getAuthorities().stream()
+				.anyMatch(a -> a.getAuthority() != null && a.getAuthority().equalsIgnoreCase("ROLE_SUPERADMIN"));
+			return isSuperadmin ? "SUPERADMIN" : "USER";
+		} catch (Exception e) {
+			return null;
+		}
+	}
+
+	private String buildActionDetails(String method, String path) {
+		return (method != null ? method : "") + " " + (path != null ? path : "");
 	}
 
 	private void publish(AuditMessage message) {
@@ -103,8 +185,8 @@ public class AuditAspect {
 		}
 		Object[] filtered = Arrays.stream(args)
 			.filter(arg -> arg != null)
-			.filter(arg -> !(arg instanceof jakarta.servlet.http.HttpServletRequest))
-			.filter(arg -> !(arg instanceof jakarta.servlet.http.HttpServletResponse))
+			.filter(arg -> !(arg instanceof HttpServletRequest))
+			.filter(arg -> !(arg instanceof HttpServletResponse))
 			.toArray();
 		if (filtered.length == 0) {
 			return null;
