@@ -2,6 +2,8 @@ package com.bmi.bot.utility.web;
 
 import com.bmi.bot.utility.audit.AuditLog;
 import com.bmi.bot.utility.audit.service.AuditLogService;
+import com.bmi.common.specification.annotation.CriteriaParam;
+import com.bmi.common.specification.criteria.Criteria;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,8 +30,8 @@ public class AuditLogController {
 	@GetMapping
 	@Operation(summary = "List audit logs")
 	@PreAuthorize("hasPermission('AUDIT','VIEW')")
-	public ResponseEntity<ApiResponse<Page<AuditLog>>> list(Pageable pageable) {
-		Page<AuditLog> page = auditLogService.list(pageable);
+	public ResponseEntity<ApiResponse<Page<AuditLog>>> list(@CriteriaParam Criteria criteria, Pageable pageable) {
+		Page<AuditLog> page = auditLogService.list(criteria, pageable);
 		return responseService.toResponse(responseService.success(page));
 	}
 

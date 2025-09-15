@@ -49,11 +49,26 @@ public class AuditLog {
 	@Column(name = "client_ip")
 	private String clientIp;
 
+	@Column(name = "device")
+	private String device;
+
 	@Column(name = "before_json", columnDefinition = "TEXT")
 	private String beforeJson;
 
 	@Column(name = "after_json", columnDefinition = "TEXT")
 	private String afterJson;
+
+	@Column(name = "event_type")
+	private String eventType; // CHANGES, USER_LOGIN, SYSTEM, USER_ACCESS
+
+	@Column(name = "role")
+	private String role;
+
+	@Column(name = "module")
+	private String module;
+
+	@Column(name = "action_details", columnDefinition = "TEXT")
+	private String actionDetails;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "status", nullable = false)
