@@ -220,6 +220,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/favicon.ico", "/robots.txt").permitAll()
+                .requestMatchers("/api/v1/auth/refresh").permitAll()
                 .anyRequest().hasAnyRole("SUPERADMIN", "USER"))
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt
