@@ -1,7 +1,7 @@
 package com.bmi.bot.gateway.auth.handler;
 
-import com.bmi.common.audit.Audit;
 import com.bmi.bot.gateway.common.config.SecurityConfigHelper;
+import com.bmi.common.audit.Audit;
 import com.bmi.common.exception.UserAccountException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +23,7 @@ import java.io.IOException;
 public class LoginFailureHandler implements AuthenticationFailureHandler {
 
 	@Override
-	@Audit(userType = "AUTH", action = "LOGIN_FAILURE")
+	@Audit(menu = "AUTH", action = "LOGIN_FAILURE")
 	public void onAuthenticationFailure(HttpServletRequest request,
 									 	HttpServletResponse response,
 									 	AuthenticationException exception) throws IOException, ServletException {

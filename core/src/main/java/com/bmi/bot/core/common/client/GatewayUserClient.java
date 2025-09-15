@@ -37,7 +37,9 @@ public class GatewayUserClient {
             }
             return Optional.empty();
         } catch (Exception ex) {
-            log.warn("Failed to fetch supervisor for user {}: {}", userId, ex.getMessage());
+            if (log.isWarnEnabled()) {
+                log.warn("Failed to fetch supervisor for user {}: {}", userId, ex.getMessage());
+            }
             return Optional.empty();
         }
     }

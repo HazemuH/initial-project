@@ -1,7 +1,11 @@
 package com.bmi.bot.gateway.auth.handler;
 
-import com.bmi.common.audit.Audit;
+import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
+import com.bmi.bot.gateway.auth.service.AuthenticationService;
 import com.bmi.bot.gateway.common.config.SecurityConfigHelper;
+import com.bmi.common.audit.Audit;
+import com.bmi.common.web.service.ResponseService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -13,11 +17,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 
-import com.bmi.bot.gateway.auth.service.AuthenticationService;
-import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
-import com.bmi.common.web.service.ResponseService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -28,7 +27,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 	private final ObjectMapper objectMapper;
 
 	@Override
-	@Audit(userType = "AUTH", action = "LOGIN_SUCCESS")
+	@Audit(menu = "AUTH", action = "LOGIN_SUCCESS")
 	public void onAuthenticationSuccess(HttpServletRequest request,
 									 	 HttpServletResponse response,
 									 	 Authentication authentication) throws IOException, ServletException {

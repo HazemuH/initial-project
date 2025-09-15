@@ -4,10 +4,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
@@ -34,15 +35,17 @@ public class UtilityEmailClient {
             body.put("template", template);
             body.put("data", data);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
+            headers.add("Content-Type", MediaType.APPLICATION_JSON_VALUE);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
             ResponseEntity<Void> resp = restTemplate.postForEntity(url, entity, Void.class);
-            if (!resp.getStatusCode().is2xxSuccessful()) {
+            if (!resp.getStatusCode().is2xxSuccessful() && log.isWarnEnabled()) {
                 log.warn("Utility email returned status: {}", resp.getStatusCode());
             }
         } catch (Exception ex) {
-            log.error("Failed to send email via Utility: {}", ex.getMessage());
+            if (log.isErrorEnabled()) {
+                log.error("Failed to send email via Utility: {}", ex.getMessage());
+            }
         }
     }
 }
