@@ -1,12 +1,13 @@
 package com.bmi.bot.core.whistle.dto;
 
 import lombok.Data;
+import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 
 @Data
 public class WhistleReportResponse {
     private String id;
     private String ticketNo;
-    private String productCategoryId;
+    private ProductCategoryResponse productCategory;
     private String subject;
     private String description;
     private String status;

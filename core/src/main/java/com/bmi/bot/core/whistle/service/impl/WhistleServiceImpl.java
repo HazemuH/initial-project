@@ -88,7 +88,14 @@ public class WhistleServiceImpl implements WhistleService {
         WhistleReportResponse r = new WhistleReportResponse();
         r.setId(e.getId());
         r.setTicketNo(e.getTicketNo());
-        r.setProductCategoryId(e.getProductCategory() != null ? e.getProductCategory().getId() : null);
+        if (e.getProductCategory() != null) {
+            com.bmi.bot.core.product.dto.ProductCategoryResponse pc = new com.bmi.bot.core.product.dto.ProductCategoryResponse();
+            pc.setId(e.getProductCategory().getId());
+            pc.setCode(e.getProductCategory().getCode());
+            pc.setName(e.getProductCategory().getName());
+            pc.setIsActive(e.getProductCategory().getIsActive());
+            r.setProductCategory(pc);
+        }
         r.setSubject(e.getSubject());
         r.setDescription(e.getDescription());
         r.setStatus(e.getStatus());
