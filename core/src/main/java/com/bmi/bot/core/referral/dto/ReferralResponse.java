@@ -1,7 +1,7 @@
 package com.bmi.bot.core.referral.dto;
 
-import lombok.Data;
 import com.bmi.bot.core.product.dto.ProductCategoryResponse;
+import lombok.Data;
 
 @Data
 public class ReferralResponse {

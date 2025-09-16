@@ -1,9 +1,9 @@
 package com.bmi.bot.core.campaign.dto;
 
+import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 import lombok.Data;
 
 import java.time.LocalDate;
-import com.bmi.bot.core.product.dto.ProductCategoryResponse;
 
 @Data
 public class CampaignUrlResponse {
