@@ -47,3 +47,7 @@ gateway:
   base-url: ${GATEWAY_BASE_URL:http://localhost:8080}
 utility:
   base-url: ${UTILITY_BASE_URL:http://localhost:8082}
+logging:
+  level:
+    com.bmi.bot.core: INFO
+    org.springframework.web: INFO
