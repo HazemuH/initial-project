@@ -16,7 +16,8 @@ import jakarta.persistence.criteria.Root;
 public interface ReferralSpecificationBuilder extends EntitySpecificationBuilder<Referral> {
 
     @QueryCriteria({
-        @QueryCriterion(key = "productCategory.id", operator = Operator.EQUAL),
+        @QueryCriterion(key = "productCategoryId", value = "productCategory.id", operator = Operator.EQUAL),
+        @QueryCriterion(key = "productCategoryCode", value = "productCategory.code", operator = Operator.EQUAL),
         @QueryCriterion(key = "referralName", operator = Operator.LIKE),
         @QueryCriterion(key = "referralCode", operator = Operator.LIKE),
         @QueryCriterion(key = "campaignPartner", operator = Operator.LIKE),

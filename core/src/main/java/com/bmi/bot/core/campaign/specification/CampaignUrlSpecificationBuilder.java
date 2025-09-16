@@ -16,7 +16,8 @@ import jakarta.persistence.criteria.Root;
 public interface CampaignUrlSpecificationBuilder extends EntitySpecificationBuilder<CampaignUrl> {
 
     @QueryCriteria({
-        @QueryCriterion(key = "productCategory.id", operator = Operator.EQUAL),
+        @QueryCriterion(key = "productCategoryId", value = "productCategory.id", operator = Operator.EQUAL),
+        @QueryCriterion(key = "productCategoryCode", value = "productCategory.code", operator = Operator.EQUAL),
         @QueryCriterion(key = "name", operator = Operator.LIKE),
         @QueryCriterion(key = "utmSource", operator = Operator.LIKE),
         @QueryCriterion(key = "utmMedium", operator = Operator.LIKE),
