@@ -139,11 +139,9 @@ public class WhistleServiceImpl implements WhistleService {
         r.setId(e.getId());
         r.setTicketNo(e.getTicketNo());
         if (e.getProductCategory() != null) {
+            // Avoid initializing lazy association (which can fail if FK is dangling)
             com.bmi.bot.core.product.dto.ProductCategoryResponse pc = new com.bmi.bot.core.product.dto.ProductCategoryResponse();
             pc.setId(e.getProductCategory().getId());
-            pc.setCode(e.getProductCategory().getCode());
-            pc.setName(e.getProductCategory().getName());
-            pc.setIsActive(e.getProductCategory().getIsActive());
             r.setProductCategory(pc);
         }
         r.setCategory(e.getCategory());
