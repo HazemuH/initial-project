@@ -9,8 +9,14 @@ import org.springframework.data.domain.Pageable;
 public interface WhistleService {
     // Public submit
     WhistleReportResponse submit(WhistleReportPublicRequest request, String remoteIp);
-    // Admin list/view/update status
+    // Admin list/view
     Page<WhistleReportResponse> list(Criteria criteria, Pageable pageable);
     WhistleReportResponse getById(String id);
-    WhistleReportResponse updateStatus(String id, String status);
+    // Admin actions
+    WhistleReportResponse start(String id, String note);
+    WhistleReportResponse retriage(String id, String note);
+    WhistleReportResponse solve(String id, String note);
+    WhistleReportResponse reject(String id, String reason);
+    WhistleReportResponse reopen(String id, String note);
+    WhistleReportResponse reconsider(String id, String note);
 }
