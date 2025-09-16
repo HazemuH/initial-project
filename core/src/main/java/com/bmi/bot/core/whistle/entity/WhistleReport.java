@@ -1,12 +1,8 @@
 package com.bmi.bot.core.whistle.entity;
 
-import com.bmi.bot.core.product.entity.ProductCategory;
 import com.bmi.common.base.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -22,9 +18,7 @@ public class WhistleReport extends BaseEntity {
     @Column(name = "ticket_no", nullable = false, length = 32)
     private String ticketNo;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_category_id")
-    private ProductCategory productCategory;
+    // product_category_id removed as per latest requirement
 
     @Column(name = "reporter_name", length = 128)
     private String reporterName;

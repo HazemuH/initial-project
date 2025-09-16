@@ -1,7 +1,5 @@
 package com.bmi.bot.core.whistle.service.impl;
 
-import com.bmi.bot.core.product.entity.ProductCategory;
-import com.bmi.bot.core.product.repository.ProductCategoryRepository;
 import com.bmi.bot.core.whistle.dto.WhistleReportPublicRequest;
 import com.bmi.bot.core.whistle.dto.WhistleReportResponse;
 import com.bmi.bot.core.whistle.entity.WhistleReport;
@@ -26,7 +24,6 @@ import java.security.SecureRandom;
 public class WhistleServiceImpl implements WhistleService {
 
     private final WhistleReportRepository repository;
-    private final ProductCategoryRepository productCategoryRepository;
     private final EntitySpecificationBuilder<WhistleReport> specificationBuilder;
     private final CaptchaService captchaService;
 
@@ -40,10 +37,7 @@ public class WhistleServiceImpl implements WhistleService {
         }
         WhistleReport e = new WhistleReport();
         e.setTicketNo(generateTicket("WB"));
-        if (request.getProductCategoryCode() != null) {
-            ProductCategory pc = productCategoryRepository.findByCode(request.getProductCategoryCode()).orElse(null);
-            e.setProductCategory(pc);
-        }
+        // product category no longer stored as FK
         e.setReporterName(request.getReporterName());
         e.setReporterEmail(request.getReporterEmail());
         e.setReporterPhone(request.getReporterPhone());
@@ -138,12 +132,7 @@ public class WhistleServiceImpl implements WhistleService {
         WhistleReportResponse r = new WhistleReportResponse();
         r.setId(e.getId());
         r.setTicketNo(e.getTicketNo());
-        if (e.getProductCategory() != null) {
-            // Avoid initializing lazy association (which can fail if FK is dangling)
-            com.bmi.bot.core.product.dto.ProductCategoryResponse pc = new com.bmi.bot.core.product.dto.ProductCategoryResponse();
-            pc.setId(e.getProductCategory().getId());
-            r.setProductCategory(pc);
-        }
+        // product category no longer returned
         r.setCategory(e.getCategory());
         r.setReportedPersonName(e.getReportedPersonName());
         r.setReportedPersonPosition(e.getReportedPersonPosition());
