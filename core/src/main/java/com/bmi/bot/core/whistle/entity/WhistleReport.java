@@ -52,5 +52,5 @@ public class WhistleReport extends BaseEntity {
     private String attachmentFileId;
 
     @Column(name = "status", nullable = false, length = 16)
-    private String status = "NEW";
+    private String status = "NEED_ACTION";
 }

@@ -53,14 +53,6 @@ public class WhistleAdminController {
         return responseService.toResponse(ApiResponse.success(service.start(id, note), "Updated"));
     }
 
-    @PutMapping("/{id}/retriage")
-    @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
-    @Operation(summary = "Move report to NEED_ACTION from IN_PROGRESS")
-    @Audit(menu = "WHISTLE", action = "RETRIAGE")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> retriage(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        return responseService.toResponse(ApiResponse.success(service.retriage(id, body != null ? body.getNote() : null), "Updated"));
-    }
-
     @PutMapping("/{id}/solve")
     @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
     @Operation(summary = "Resolve report from IN_PROGRESS")
@@ -75,21 +67,5 @@ public class WhistleAdminController {
     @Audit(menu = "WHISTLE", action = "REJECT")
     public ResponseEntity<ApiResponse<WhistleReportResponse>> reject(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
         return responseService.toResponse(ApiResponse.success(service.reject(id, body != null ? body.getNote() : null), "Updated"));
-    }
-
-    @PutMapping("/{id}/reopen")
-    @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
-    @Operation(summary = "Reopen report from SOLVED to IN_PROGRESS")
-    @Audit(menu = "WHISTLE", action = "REOPEN")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> reopen(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        return responseService.toResponse(ApiResponse.success(service.reopen(id, body != null ? body.getNote() : null), "Updated"));
-    }
-
-    @PutMapping("/{id}/reconsider")
-    @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
-    @Operation(summary = "Reconsider report from REJECTED to IN_PROGRESS")
-    @Audit(menu = "WHISTLE", action = "RECONSIDER")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> reconsider(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        return responseService.toResponse(ApiResponse.success(service.reconsider(id, body != null ? body.getNote() : null), "Updated"));
     }
 }

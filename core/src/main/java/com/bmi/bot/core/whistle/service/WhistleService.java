@@ -14,9 +14,6 @@ public interface WhistleService {
     WhistleReportResponse getById(String id);
     // Admin actions
     WhistleReportResponse start(String id, String note);
-    WhistleReportResponse retriage(String id, String note);
     WhistleReportResponse solve(String id, String note);
     WhistleReportResponse reject(String id, String reason);
-    WhistleReportResponse reopen(String id, String note);
-    WhistleReportResponse reconsider(String id, String note);
 }

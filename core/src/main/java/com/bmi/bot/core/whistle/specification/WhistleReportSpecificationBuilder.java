@@ -17,7 +17,6 @@ public interface WhistleReportSpecificationBuilder extends EntitySpecificationBu
 
     @QueryCriteria({
         @QueryCriterion(key = "ticketNo", operator = Operator.LIKE),
-        @QueryCriterion(key = "productCategory.id", operator = Operator.EQUAL),
         @QueryCriterion(key = "status", operator = Operator.EQUAL)
     })
     @Override

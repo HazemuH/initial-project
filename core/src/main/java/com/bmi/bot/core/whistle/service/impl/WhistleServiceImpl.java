@@ -48,7 +48,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setChronology(request.getChronology());
         e.setNominal(request.getNominal());
         e.setAttachmentFileId(request.getAttachmentFileId());
-        e.setStatus("NEW");
+        e.setStatus("NEED_ACTION");
         return toResponse(repository.save(e));
     }
 
@@ -74,15 +74,6 @@ public class WhistleServiceImpl implements WhistleService {
 
     @Override
     @Transactional
-    public WhistleReportResponse retriage(String id, String note) {
-        WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
-        if (!"IN_PROGRESS".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
-        e.setStatus("NEED_ACTION");
-        return toResponse(repository.save(e));
-    }
-
-    @Override
-    @Transactional
     public WhistleReportResponse solve(String id, String note) {
         WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
         if (!"IN_PROGRESS".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
@@ -96,24 +87,6 @@ public class WhistleServiceImpl implements WhistleService {
         WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
         if (!"IN_PROGRESS".equalsIgnoreCase(e.getStatus()) && !"NEED_ACTION".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
         e.setStatus("REJECTED");
-        return toResponse(repository.save(e));
-    }
-
-    @Override
-    @Transactional
-    public WhistleReportResponse reopen(String id, String note) {
-        WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
-        if (!"SOLVED".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
-        e.setStatus("IN_PROGRESS");
-        return toResponse(repository.save(e));
-    }
-
-    @Override
-    @Transactional
-    public WhistleReportResponse reconsider(String id, String note) {
-        WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
-        if (!"REJECTED".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
-        e.setStatus("IN_PROGRESS");
         return toResponse(repository.save(e));
     }
 
@@ -131,7 +104,6 @@ public class WhistleServiceImpl implements WhistleService {
         WhistleReportResponse r = new WhistleReportResponse();
         r.setId(e.getId());
         r.setTicketNo(e.getTicketNo());
-        // product category no longer returned
         r.setCategory(e.getCategory());
         r.setReportedPersonName(e.getReportedPersonName());
         r.setReportedPersonPosition(e.getReportedPersonPosition());
