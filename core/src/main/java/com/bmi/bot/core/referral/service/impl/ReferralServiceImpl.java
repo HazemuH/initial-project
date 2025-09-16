@@ -1,7 +1,7 @@
 package com.bmi.bot.core.referral.service.impl;
 
-import com.bmi.bot.core.product.entity.ProductCategory;
 import com.bmi.bot.core.product.dto.ProductCategoryResponse;
+import com.bmi.bot.core.product.entity.ProductCategory;
 import com.bmi.bot.core.product.repository.ProductCategoryRepository;
 import com.bmi.bot.core.referral.dto.ReferralRequest;
 import com.bmi.bot.core.referral.dto.ReferralResponse;
