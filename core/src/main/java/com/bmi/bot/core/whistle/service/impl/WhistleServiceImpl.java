@@ -37,7 +37,6 @@ public class WhistleServiceImpl implements WhistleService {
         }
         WhistleReport e = new WhistleReport();
         e.setTicketNo(generateTicket("WB"));
-        // product category no longer stored as FK
         e.setReporterName(request.getReporterName());
         e.setReporterEmail(request.getReporterEmail());
         e.setReporterPhone(request.getReporterPhone());

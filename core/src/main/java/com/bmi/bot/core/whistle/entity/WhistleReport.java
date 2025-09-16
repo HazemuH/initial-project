@@ -18,8 +18,6 @@ public class WhistleReport extends BaseEntity {
     @Column(name = "ticket_no", nullable = false, length = 32)
     private String ticketNo;
 
-    // product_category_id removed as per latest requirement
-
     @Column(name = "reporter_name", length = 128)
     private String reporterName;
 
