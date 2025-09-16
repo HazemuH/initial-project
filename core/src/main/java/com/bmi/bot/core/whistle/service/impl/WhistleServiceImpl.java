@@ -47,8 +47,13 @@ public class WhistleServiceImpl implements WhistleService {
         e.setReporterName(request.getReporterName());
         e.setReporterEmail(request.getReporterEmail());
         e.setReporterPhone(request.getReporterPhone());
-        e.setSubject(request.getSubject());
-        e.setDescription(request.getDescription());
+        e.setCategory(request.getCategory());
+        e.setReportedPersonName(request.getReportedPersonName());
+        e.setReportedPersonPosition(request.getReportedPersonPosition());
+        e.setTimeOfIncident(request.getTimeOfIncident());
+        e.setLocation(request.getLocation());
+        e.setChronology(request.getChronology());
+        e.setNominal(request.getNominal());
         e.setAttachmentFileId(request.getAttachmentFileId());
         e.setStatus("NEW");
         return toResponse(repository.save(e));
@@ -141,8 +146,13 @@ public class WhistleServiceImpl implements WhistleService {
             pc.setIsActive(e.getProductCategory().getIsActive());
             r.setProductCategory(pc);
         }
-        r.setSubject(e.getSubject());
-        r.setDescription(e.getDescription());
+        r.setCategory(e.getCategory());
+        r.setReportedPersonName(e.getReportedPersonName());
+        r.setReportedPersonPosition(e.getReportedPersonPosition());
+        r.setTimeOfIncident(e.getTimeOfIncident());
+        r.setLocation(e.getLocation());
+        r.setChronology(e.getChronology());
+        r.setNominal(e.getNominal());
         r.setStatus(e.getStatus());
         r.setReporterName(e.getReporterName());
         r.setReporterEmail(e.getReporterEmail());

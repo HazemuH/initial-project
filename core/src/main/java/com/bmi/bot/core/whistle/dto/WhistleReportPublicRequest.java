@@ -10,9 +10,16 @@ public class WhistleReportPublicRequest {
     private String reporterEmail; // optional
     private String reporterPhone; // optional
     @NotBlank
-    private String subject;
+    private String category; // Fraud | Pelanggaran Kode Etik | Benturan Kepentingan | Pelanggaran Hukum | Lainnya
+    private String reportedPersonName; // optional
+    private String reportedPersonPosition; // optional
     @NotBlank
-    private String description;
+    private String timeOfIncident; // free text period/date as per form
+    @NotBlank
+    private String location; // free text
+    @NotBlank
+    private String chronology; // Kronologis Kejadian
+    private String nominal; // optional, free text amount
     private String attachmentFileId;
     @NotBlank
     private String captchaToken;

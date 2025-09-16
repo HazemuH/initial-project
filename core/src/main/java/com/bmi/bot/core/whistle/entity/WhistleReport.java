@@ -35,11 +35,26 @@ public class WhistleReport extends BaseEntity {
     @Column(name = "reporter_phone", length = 32)
     private String reporterPhone;
 
-    @Column(name = "subject", nullable = false, length = 256)
-    private String subject;
+    @Column(name = "category", nullable = false, length = 64)
+    private String category;
 
-    @Column(name = "description", nullable = false)
-    private String description;
+    @Column(name = "reported_person_name", length = 128)
+    private String reportedPersonName;
+
+    @Column(name = "reported_person_position", length = 128)
+    private String reportedPersonPosition;
+
+    @Column(name = "time_of_incident", length = 128)
+    private String timeOfIncident;
+
+    @Column(name = "location", length = 256)
+    private String location;
+
+    @Column(name = "chronology", nullable = false)
+    private String chronology;
+
+    @Column(name = "nominal", length = 64)
+    private String nominal;
 
     @Column(name = "attachment_file_id", length = 128)
     private String attachmentFileId;
