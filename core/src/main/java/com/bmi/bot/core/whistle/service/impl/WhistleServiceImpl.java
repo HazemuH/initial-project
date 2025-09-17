@@ -157,6 +157,10 @@ public class WhistleServiceImpl implements WhistleService {
         r.setReporterEmail(e.getReporterEmail());
         r.setReporterPhone(e.getReporterPhone());
         r.setAttachmentFileId(e.getAttachmentFileId());
+        r.setCreatedAt(e.getCreatedAt());
+        r.setCreatedBy(e.getCreatedBy());
+        r.setUpdatedAt(e.getUpdatedAt());
+        r.setUpdatedBy(e.getUpdatedBy());
         return r;
     }
 }

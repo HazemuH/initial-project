@@ -2,6 +2,8 @@ package com.bmi.bot.core.whistle.dto;
 
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 @Data
 public class WhistleReportResponse {
     private String id;
@@ -19,4 +21,8 @@ public class WhistleReportResponse {
     private String reporterEmail;
     private String reporterPhone;
     private String attachmentFileId;
+    private LocalDateTime createdAt;
+    private String createdBy;
+    private LocalDateTime updatedAt;
+    private String updatedBy;
 }
