@@ -5,6 +5,7 @@ import com.bmi.common.web.wrapper.ApiError;
 import com.bmi.common.web.wrapper.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @ControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
 	private final ResponseService responseService = new ResponseService();
@@ -27,7 +29,7 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MethodArgumentNotValidException.class)
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	@ResponseBody
-	public ApiResponse<Object> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ApiResponse<Object> handleValidationExceptions(MethodArgumentNotValidException ex) {
 		Map<String, String> errors = ex.getBindingResult().getFieldErrors().stream()
 			.collect(Collectors.toMap(
 				fe -> fe.getField(),
@@ -35,18 +37,20 @@ public class GlobalExceptionHandler {
 				(first, second) -> first,
 				HashMap::new
 			));
-		return responseService.error("Validation failed", ex.getBindingResult());
+        log.warn("Validation failed: {}", errors);
+        return responseService.error("Validation failed", ex.getBindingResult());
 	}
 
 	@ExceptionHandler(ConstraintViolationException.class)
 	@ResponseStatus(HttpStatus.BAD_REQUEST)
 	@ResponseBody
-	public ApiResponse<Object> handleConstraintViolationException(ConstraintViolationException ex) {
-		return responseService.error("Constraint violation");
+    public ApiResponse<Object> handleConstraintViolationException(ConstraintViolationException ex) {
+        log.warn("Constraint violation: {}", ex.getMessage());
+        return responseService.error("Constraint violation");
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)
-	public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException ex, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException ex, HttpServletRequest request) {
 		String root = ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
 		ApiError error;
 		if (root != null && root.contains("uq_referral_code")) {
@@ -54,6 +58,7 @@ public class GlobalExceptionHandler {
 		} else {
 			error = ApiError.error("DATA_INTEGRITY_VIOLATION", "Data integrity violation");
 		}
+        log.warn("Data integrity violation at {}: {}", request.getRequestURI(), root);
 		ApiResponse<Void> body = new ApiResponse<>();
 		body.setSuccess(false);
 		body.setMessage(error.getMessage());
@@ -64,15 +69,17 @@ public class GlobalExceptionHandler {
 	}
 
 	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-	public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        log.warn("Method not supported: {} {}", request.getMethod(), request.getRequestURI());
 		ApiResponse<Object> resp = responseService.error("Method not supported")
 			.withPath(request.getRequestURI());
 		return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(resp);
 	}
 
 	@ExceptionHandler(Exception.class)
-	public ResponseEntity<ApiResponse<Object>> handleGlobalException(Exception ex, HttpServletRequest request) {
-		ApiResponse<Object> resp = responseService.error("Internal Server Error")
+    public ResponseEntity<ApiResponse<Object>> handleGlobalException(Exception ex, HttpServletRequest request) {
+        log.error("Unhandled error at {}", request.getRequestURI(), ex);
+        ApiResponse<Object> resp = responseService.error("Internal Server Error")
 			.withPath(request.getRequestURI());
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
 	}
