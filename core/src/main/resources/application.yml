@@ -54,11 +54,23 @@ logging:
   level:
     root: INFO
     com.bmi.bot.core: INFO
+    # HTTP framework (inbound/outbound)
+    org.springframework.web: DEBUG
+    org.springframework.web.servlet.DispatcherServlet: DEBUG
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: TRACE
     org.springframework.web.client: DEBUG
     reactor.netty.http.client: DEBUG
+    org.springframework.http: DEBUG
     org.springframework.http.client: DEBUG
-    org.springframework.security: WARN
-    org.springframework.web: INFO
+    # Spring Security
+    org.springframework.security: DEBUG
+    org.springframework.security.web.FilterChainProxy: DEBUG
+    # JPA/SQL and JDBC
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.jdbc.core: DEBUG
+    com.zaxxer.hikari: DEBUG
+    # Other
     org.flywaydb: ERROR
     org.springframework.boot.autoconfigure.flyway: ERROR
   pattern:
