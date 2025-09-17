@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,7 +55,9 @@ public class WhistleServiceImpl implements WhistleService {
         e.setNominal(request.getNominal());
         e.setAttachmentFileId(request.getAttachmentFileId());
         e.setStatus("NEED_ACTION");
-        return toResponse(repository.save(e));
+        WhistleReport saved = repository.save(e);
+        log.info("Whistle submitted: ticket={} status={} byPublicIp={} ", saved.getTicketNo(), saved.getStatus(), remoteIp);
+        return toResponse(saved);
     }
 
     @Override
@@ -77,6 +81,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(note);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), note);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), note);
         return toResponse(saved);
     }
 
@@ -90,6 +95,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(note);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), note);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), note);
         return toResponse(saved);
     }
 
@@ -103,12 +109,14 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(reason);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), reason);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), reason);
         return toResponse(saved);
     }
 
     @Override
-    public java.util.List<WhistleStatusHistoryResponse> listHistory(String id) {
-        return historyRepository.findByReportIdOrderByCreatedAtAsc(id).stream().map(h -> {
+    public org.springframework.data.domain.Page<WhistleStatusHistoryResponse> listHistory(String id, Pageable pageable) {
+        Page<WhistleReportStatusHistory> page = historyRepository.findByReportId(id, pageable);
+        return page.map(h -> {
             WhistleStatusHistoryResponse r = new WhistleStatusHistoryResponse();
             r.setId(h.getId());
             r.setReportId(h.getReportId());
@@ -118,7 +126,7 @@ public class WhistleServiceImpl implements WhistleService {
             r.setCreatedBy(h.getCreatedBy());
             r.setCreatedAt(h.getCreatedAt());
             return r;
-        }).toList();
+        });
     }
 
     private void persistHistory(String reportId, String from, String to, String note) {
@@ -157,6 +165,15 @@ public class WhistleServiceImpl implements WhistleService {
         r.setReporterEmail(e.getReporterEmail());
         r.setReporterPhone(e.getReporterPhone());
         r.setAttachmentFileId(e.getAttachmentFileId());
+        r.setCreatedAt(e.getCreatedAt());
+        r.setCreatedBy(e.getCreatedBy());
+        r.setUpdatedAt(e.getUpdatedAt());
+        r.setUpdatedBy(e.getUpdatedBy());
         return r;
+    }
+
+    private String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null ? auth.getName() : "system";
     }
 }

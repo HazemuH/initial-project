@@ -10,6 +10,7 @@ import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -48,32 +49,31 @@ public class WhistleAdminController {
     @GetMapping("/{id}/history")
     @PreAuthorize("hasPermission('WHISTLE','READ')")
     @Operation(summary = "Get status history by report id")
-    public ResponseEntity<ApiResponse<java.util.List<WhistleStatusHistoryResponse>>> history(@PathVariable String id) {
-        return responseService.toResponse(responseService.success(service.listHistory(id), "OK"));
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<WhistleStatusHistoryResponse>>> history(@PathVariable String id, Pageable pageable) {
+        return responseService.toResponse(responseService.success(service.listHistory(id, pageable), "OK"));
     }
 
     @PutMapping("/{id}/start")
     @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
     @Operation(summary = "Move report to IN_PROGRESS from NEED_ACTION")
     @Audit(menu = "WHISTLE", action = "START")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> start(@PathVariable String id, @RequestBody(required = false) com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        String note = body != null ? body.getNote() : null;
-        return responseService.toResponse(ApiResponse.success(service.start(id, note), "Updated"));
+    public ResponseEntity<ApiResponse<WhistleReportResponse>> start(@PathVariable String id, @RequestBody @Valid com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
+        return responseService.toResponse(ApiResponse.success(service.start(id, body.getNote()), "Updated"));
     }
 
     @PutMapping("/{id}/solve")
     @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
     @Operation(summary = "Resolve report from IN_PROGRESS")
     @Audit(menu = "WHISTLE", action = "SOLVE")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> solve(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        return responseService.toResponse(ApiResponse.success(service.solve(id, body != null ? body.getNote() : null), "Updated"));
+    public ResponseEntity<ApiResponse<WhistleReportResponse>> solve(@PathVariable String id, @RequestBody @Valid com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
+        return responseService.toResponse(ApiResponse.success(service.solve(id, body.getNote()), "Updated"));
     }
 
     @PutMapping("/{id}/reject")
     @PreAuthorize("hasPermission('WHISTLE','UPDATE')")
     @Operation(summary = "Reject report from NEED_ACTION or IN_PROGRESS")
     @Audit(menu = "WHISTLE", action = "REJECT")
-    public ResponseEntity<ApiResponse<WhistleReportResponse>> reject(@PathVariable String id, @RequestBody com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
-        return responseService.toResponse(ApiResponse.success(service.reject(id, body != null ? body.getNote() : null), "Updated"));
+    public ResponseEntity<ApiResponse<WhistleReportResponse>> reject(@PathVariable String id, @RequestBody @Valid com.bmi.bot.core.whistle.dto.ActionNoteRequest body) {
+        return responseService.toResponse(ApiResponse.success(service.reject(id, body.getNote()), "Updated"));
     }
 }
