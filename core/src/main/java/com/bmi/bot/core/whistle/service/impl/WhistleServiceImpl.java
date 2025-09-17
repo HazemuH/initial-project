@@ -17,6 +17,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.security.SecureRandom;
 
@@ -53,7 +55,9 @@ public class WhistleServiceImpl implements WhistleService {
         e.setNominal(request.getNominal());
         e.setAttachmentFileId(request.getAttachmentFileId());
         e.setStatus("NEED_ACTION");
-        return toResponse(repository.save(e));
+        WhistleReport saved = repository.save(e);
+        log.info("Whistle submitted: ticket={} status={} byPublicIp={} ", saved.getTicketNo(), saved.getStatus(), remoteIp);
+        return toResponse(saved);
     }
 
     @Override
@@ -77,6 +81,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(note);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), note);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), note);
         return toResponse(saved);
     }
 
@@ -90,6 +95,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(note);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), note);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), note);
         return toResponse(saved);
     }
 
@@ -103,6 +109,7 @@ public class WhistleServiceImpl implements WhistleService {
         e.setAdminNote(reason);
         WhistleReport saved = repository.save(e);
         persistHistory(saved.getId(), from, saved.getStatus(), reason);
+        log.info("Whistle transition: id={} ticket={} {} -> {} by={} note={}", saved.getId(), saved.getTicketNo(), from, saved.getStatus(), currentUsername(), reason);
         return toResponse(saved);
     }
 
@@ -162,5 +169,10 @@ public class WhistleServiceImpl implements WhistleService {
         r.setUpdatedAt(e.getUpdatedAt());
         r.setUpdatedBy(e.getUpdatedBy());
         return r;
+    }
+
+    private String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null ? auth.getName() : "system";
     }
 }
