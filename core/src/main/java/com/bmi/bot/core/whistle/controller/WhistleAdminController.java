@@ -1,6 +1,7 @@
 package com.bmi.bot.core.whistle.controller;
 
 import com.bmi.bot.core.whistle.dto.WhistleReportResponse;
+import com.bmi.bot.core.whistle.dto.WhistleStatusHistoryResponse;
 import com.bmi.bot.core.whistle.service.WhistleService;
 import com.bmi.common.audit.Audit;
 import com.bmi.common.specification.annotation.CriteriaParam;
@@ -42,6 +43,13 @@ public class WhistleAdminController {
     @Operation(summary = "Get report by id")
     public ResponseEntity<ApiResponse<WhistleReportResponse>> getById(@PathVariable String id) {
         return responseService.toResponse(responseService.success(service.getById(id), "OK"));
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasPermission('WHISTLE','READ')")
+    @Operation(summary = "Get status history by report id")
+    public ResponseEntity<ApiResponse<java.util.List<WhistleStatusHistoryResponse>>> history(@PathVariable String id) {
+        return responseService.toResponse(responseService.success(service.listHistory(id), "OK"));
     }
 
     @PutMapping("/{id}/start")

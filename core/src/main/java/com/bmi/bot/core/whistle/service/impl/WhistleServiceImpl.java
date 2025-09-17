@@ -2,8 +2,11 @@ package com.bmi.bot.core.whistle.service.impl;
 
 import com.bmi.bot.core.whistle.dto.WhistleReportPublicRequest;
 import com.bmi.bot.core.whistle.dto.WhistleReportResponse;
+import com.bmi.bot.core.whistle.dto.WhistleStatusHistoryResponse;
 import com.bmi.bot.core.whistle.entity.WhistleReport;
+import com.bmi.bot.core.whistle.entity.WhistleReportStatusHistory;
 import com.bmi.bot.core.whistle.repository.WhistleReportRepository;
+import com.bmi.bot.core.whistle.repository.WhistleReportStatusHistoryRepository;
 import com.bmi.bot.core.whistle.service.CaptchaService;
 import com.bmi.bot.core.whistle.service.WhistleService;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
@@ -26,6 +29,7 @@ public class WhistleServiceImpl implements WhistleService {
     private final WhistleReportRepository repository;
     private final EntitySpecificationBuilder<WhistleReport> specificationBuilder;
     private final CaptchaService captchaService;
+    private final WhistleReportStatusHistoryRepository historyRepository;
 
     private static final String TICKET_ALPHANUM = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -68,8 +72,12 @@ public class WhistleServiceImpl implements WhistleService {
     public WhistleReportResponse start(String id, String note) {
         WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
         if (!"NEED_ACTION".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
+        String from = e.getStatus();
         e.setStatus("IN_PROGRESS");
-        return toResponse(repository.save(e));
+        e.setAdminNote(note);
+        WhistleReport saved = repository.save(e);
+        persistHistory(saved.getId(), from, saved.getStatus(), note);
+        return toResponse(saved);
     }
 
     @Override
@@ -77,8 +85,12 @@ public class WhistleServiceImpl implements WhistleService {
     public WhistleReportResponse solve(String id, String note) {
         WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
         if (!"IN_PROGRESS".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
+        String from = e.getStatus();
         e.setStatus("SOLVED");
-        return toResponse(repository.save(e));
+        e.setAdminNote(note);
+        WhistleReport saved = repository.save(e);
+        persistHistory(saved.getId(), from, saved.getStatus(), note);
+        return toResponse(saved);
     }
 
     @Override
@@ -86,8 +98,36 @@ public class WhistleServiceImpl implements WhistleService {
     public WhistleReportResponse reject(String id, String reason) {
         WhistleReport e = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("Report not found: " + id));
         if (!"IN_PROGRESS".equalsIgnoreCase(e.getStatus()) && !"NEED_ACTION".equalsIgnoreCase(e.getStatus())) throw new IllegalArgumentException("Invalid transition");
+        String from = e.getStatus();
         e.setStatus("REJECTED");
-        return toResponse(repository.save(e));
+        e.setAdminNote(reason);
+        WhistleReport saved = repository.save(e);
+        persistHistory(saved.getId(), from, saved.getStatus(), reason);
+        return toResponse(saved);
+    }
+
+    @Override
+    public java.util.List<WhistleStatusHistoryResponse> listHistory(String id) {
+        return historyRepository.findByReportIdOrderByCreatedAtAsc(id).stream().map(h -> {
+            WhistleStatusHistoryResponse r = new WhistleStatusHistoryResponse();
+            r.setId(h.getId());
+            r.setReportId(h.getReportId());
+            r.setFromStatus(h.getFromStatus());
+            r.setToStatus(h.getToStatus());
+            r.setNote(h.getNote());
+            r.setCreatedBy(h.getCreatedBy());
+            r.setCreatedAt(h.getCreatedAt());
+            return r;
+        }).toList();
+    }
+
+    private void persistHistory(String reportId, String from, String to, String note) {
+        WhistleReportStatusHistory h = new WhistleReportStatusHistory();
+        h.setReportId(reportId);
+        h.setFromStatus(from);
+        h.setToStatus(to);
+        h.setNote(note);
+        historyRepository.save(h);
     }
 
     private String generateTicket(String prefix) {
@@ -112,6 +152,7 @@ public class WhistleServiceImpl implements WhistleService {
         r.setChronology(e.getChronology());
         r.setNominal(e.getNominal());
         r.setStatus(e.getStatus());
+        r.setAdminNote(e.getAdminNote());
         r.setReporterName(e.getReporterName());
         r.setReporterEmail(e.getReporterEmail());
         r.setReporterPhone(e.getReporterPhone());

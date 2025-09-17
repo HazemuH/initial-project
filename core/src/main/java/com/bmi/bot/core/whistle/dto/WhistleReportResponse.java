@@ -14,6 +14,7 @@ public class WhistleReportResponse {
     private String chronology;
     private String nominal;
     private String status;
+    private String adminNote;
     private String reporterName;
     private String reporterEmail;
     private String reporterPhone;
