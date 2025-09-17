@@ -15,10 +15,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 
@@ -114,8 +114,9 @@ public class WhistleServiceImpl implements WhistleService {
     }
 
     @Override
-    public java.util.List<WhistleStatusHistoryResponse> listHistory(String id) {
-        return historyRepository.findByReportIdOrderByCreatedAtAsc(id).stream().map(h -> {
+    public org.springframework.data.domain.Page<WhistleStatusHistoryResponse> listHistory(String id, Pageable pageable) {
+        Page<WhistleReportStatusHistory> page = historyRepository.findByReportId(id, pageable);
+        return page.map(h -> {
             WhistleStatusHistoryResponse r = new WhistleStatusHistoryResponse();
             r.setId(h.getId());
             r.setReportId(h.getReportId());
@@ -125,7 +126,7 @@ public class WhistleServiceImpl implements WhistleService {
             r.setCreatedBy(h.getCreatedBy());
             r.setCreatedAt(h.getCreatedAt());
             return r;
-        }).toList();
+        });
     }
 
     private void persistHistory(String reportId, String from, String to, String note) {

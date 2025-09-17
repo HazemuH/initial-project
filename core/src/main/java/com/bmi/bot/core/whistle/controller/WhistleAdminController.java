@@ -49,8 +49,8 @@ public class WhistleAdminController {
     @GetMapping("/{id}/history")
     @PreAuthorize("hasPermission('WHISTLE','READ')")
     @Operation(summary = "Get status history by report id")
-    public ResponseEntity<ApiResponse<java.util.List<WhistleStatusHistoryResponse>>> history(@PathVariable String id) {
-        return responseService.toResponse(responseService.success(service.listHistory(id), "OK"));
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<WhistleStatusHistoryResponse>>> history(@PathVariable String id, Pageable pageable) {
+        return responseService.toResponse(responseService.success(service.listHistory(id, pageable), "OK"));
     }
 
     @PutMapping("/{id}/start")
