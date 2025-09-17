@@ -1,0 +1,37 @@
+plugins {
+	id 'java-library'
+}
+
+ext {
+	versions = [
+		commonsIo: '2.16.1',
+		commonsCsv: '1.11.0',
+		openhtmltopdf: '1.0.10',
+		jasperreports: '6.21.3',
+		tika: '2.9.2',
+		ahc: '2.12.3',
+		commonsLang: '2.6',
+		poi: '5.2.5',
+		guava: '33.3.1-jre'
+	]
+}
+
+dependencies {
+	implementation platform("org.springframework.boot:spring-boot-dependencies:${rootProject.ext.springBootVersion}")
+	implementation platform("org.springframework.cloud:spring-cloud-dependencies:${rootProject.ext.springCloudVersion}")
+
+	api 'org.springframework.boot:spring-boot-starter-validation'
+	api 'org.springframework:spring-context'
+	api 'org.springframework:spring-web'
+	api 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-aop'
+	implementation 'org.springframework.boot:spring-boot-starter-amqp'
+
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+	implementation 'com.fasterxml.jackson.datatype:jackson-datatype-hibernate5-jakarta'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	// Lombok for code generation
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+} 

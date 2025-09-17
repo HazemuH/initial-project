@@ -1,0 +1,6 @@
+package com.bmi.common.enums;
+
+public enum Action {
+    ADDED, EDITED, DELETED, APPROVED, REJECTED, ACTIVATED, DEACTIVATED, EXPORTED, IMPORTED, UNDID,
+    CANCELED, PROCESSED
+}

@@ -1,0 +1,171 @@
+services:
+  db:
+    image: postgres:16.2-alpine
+    environment:
+      - POSTGRES_USER=bot
+      - POSTGRES_PASSWORD=bot
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./db/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bot_gateway"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --requirepass bot
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      
+  adminer:
+    image: adminer:4.8.1
+    environment:
+      - ADMINER_DEFAULT_SERVER=db
+    ports:
+      - "8089:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
+      - LDAP_URL=ldap://host.docker.internal:389
+      - LDAP_BASE=dc=onlinemayapada,dc=local
+      - LDAP_MANAGER_DN=cn=admin,dc=onlinemayapada,dc=local
+      - LDAP_MANAGER_PASSWORD=admin
+      - LDAP_USER_SEARCH_BASE=ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
+      - LDAP_USER_SEARCH_FILTER=(cn={0})
+      - LDAP_GROUP_SEARCH_BASE=ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
+      - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
+      - LDAP_GROUP_ROLE_ATTRIBUTE=cn
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_gateway
+      - SPRING_DATASOURCE_USERNAME=bot
+      - SPRING_DATASOURCE_PASSWORD=bot
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=bot
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+      - AUDIT_EXCHANGE=bot.audit.exchange
+      - AUDIT_QUEUE=bot.audit.queue
+      - AUDIT_ROUTING_KEY=bot.audit.key
+      - JWT_SECRET=your-256-bit-secret-key-here-change-in-production
+      - MAX_FAILED_ATTEMPTS=5
+      - MIN_IDLE_TIME=15m
+      - ACCOUNT_LOCKOUT_DURATION=30m
+      - RATE_LIMIT_LOGIN=5
+      - RATE_LIMIT_PER_MINUTE=100
+      - SUPERADMIN_ID=superadmin-001
+      - SUPERADMIN_USERNAME=superadmin
+      - SUPERADMIN_EMAIL=superadmin@mayapada.co.id
+      - SUPERADMIN_FULL_NAME=System Super Administrator
+      - SUPERADMIN_PASSWORD_HASH=$$2a$$12$$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq
+      - CORE_SERVICE_URL=http://core:8081
+      - UTILITY_SERVICE_URL=http://utility:8082
+    ports:
+      - "8080:8080"
+    depends_on:
+      core:
+        condition: service_started
+      utility:
+        condition: service_started
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      
+  core:
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_core
+      - SPRING_DATASOURCE_USERNAME=bot
+      - SPRING_DATASOURCE_PASSWORD=bot
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      
+  utility:
+    build:
+      context: .
+      dockerfile: utility/Dockerfile
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_utility
+      - SPRING_DATASOURCE_USERNAME=bot
+      - SPRING_DATASOURCE_PASSWORD=bot
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+      - AUDIT_EXCHANGE=bot.audit.exchange
+      - AUDIT_QUEUE=bot.audit.queue
+      - AUDIT_ROUTING_KEY=bot.audit.key
+    ports:
+      - "8082:8082"
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  db_data:
+  redis_data: 

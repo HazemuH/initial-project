@@ -1,0 +1,91 @@
+plugins {
+	id 'io.spring.dependency-management' version '1.1.5'
+	id 'com.github.spotbugs' version '6.0.22' apply false
+}
+
+ext {
+	springBootVersion = '3.4.3'
+	springCloudVersion = '2024.0.2'
+	javaVersion = 21
+	flywayVersion = '10.15.0'
+}
+
+allprojects {
+	apply plugin: 'io.spring.dependency-management'
+	dependencyManagement {
+		imports {
+			mavenBom "org.springframework.boot:spring-boot-dependencies:${springBootVersion}"
+			mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+		}
+		dependencies {
+			dependency "org.flywaydb:flyway-core:${flywayVersion}"
+			dependency "org.flywaydb:flyway-database-postgresql:${flywayVersion}"
+		}
+	}
+}
+
+subprojects {
+	apply plugin: 'java'
+	apply plugin: 'checkstyle'
+	apply plugin: 'pmd'
+	apply plugin: 'com.github.spotbugs'
+
+	java {
+		toolchain {
+			languageVersion = JavaLanguageVersion.of(javaVersion)
+		}
+	}
+
+	compileJava {
+		options.encoding = 'UTF-8'
+		options.compilerArgs << '-parameters'
+	}
+
+	checkstyle {
+		toolVersion = '10.12.5'
+		config = resources.text.fromFile(rootProject.file('gradle/sca/checkstyle/checkstyle.xml'))
+		maxWarnings = 0
+	}
+
+	pmd {
+		toolVersion = '7.3.0'
+		rulesMinimumPriority = 5
+		ruleSets = ["category/java/errorprone.xml", "category/java/bestpractices.xml"]
+		ruleSetFiles = files("${rootProject.projectDir}/gradle/sca/pmd/ruleset.xml")
+		consoleOutput = true
+	}
+
+	spotbugs {
+		toolVersion = '4.8.6'
+		ignoreFailures = true
+		excludeFilter = file("${rootProject.projectDir}/gradle/sca/spotbugs/exclude.xml")
+	}
+
+	tasks.withType(com.github.spotbugs.snom.SpotBugsTask) {
+		reports {
+			xml.required = false
+			html.required = true
+		}
+		effort = com.github.spotbugs.snom.Effort.valueOf('MAX')
+		reportLevel = com.github.spotbugs.snom.Confidence.valueOf('MEDIUM')
+	}
+
+	tasks.withType(Test) {
+		useJUnitPlatform()
+	}
+
+	dependencies {
+		implementation 'org.springframework.boot:spring-boot-starter-web'
+		implementation 'org.springframework.boot:spring-boot-starter-validation'
+		compileOnly 'org.projectlombok:lombok'
+		annotationProcessor 'org.projectlombok:lombok'
+		testImplementation 'org.springframework.boot:spring-boot-starter-test'
+		testImplementation 'org.springframework.security:spring-security-test'
+		testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+		compileOnly 'com.github.spotbugs:spotbugs-annotations'
+	}
+}
+
+wrapper {
+	gradleVersion = '8.8'
+} 

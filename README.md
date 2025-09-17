@@ -1,93 +1,395 @@
-# bot-api
+# Bank Mayapada BOT API
 
+Enterprise-grade Banking Operations Technology API built with Spring Boot 3.3.2, providing secure authentication, authorization, and user management services.
 
+## Architecture Overview
 
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
-
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        WEB[Web Application]
+        MOB[Mobile App]
+        API[API Clients]
+    end
+    
+    subgraph "API Gateway"
+        GW[Spring Cloud Gateway]
+        RL[Rate Limiter]
+        AUTH[Auth Filter]
+    end
+    
+    subgraph "Core Services"
+        AS[Auth Service]
+        US[User Service]
+        RS[RBAC Service]
+        PS[Policy Service]
+    end
+    
+    subgraph "Infrastructure"
+        DB[(PostgreSQL)]
+        REDIS[(Redis)]
+        LDAP[(LDAP Server)]
+        MQ[RabbitMQ]
+    end
+    
+    WEB --> GW
+    MOB --> GW
+    API --> GW
+    
+    GW --> AS
+    GW --> US
+    
+    AS --> RS
+    AS --> PS
+    AS --> LDAP
+    
+    AS --> DB
+    AS --> REDIS
+    AS --> MQ
+    US --> DB
+    RS --> DB
+    PS --> DB
 ```
-cd existing_repo
-git remote add origin https://gitlab.sobatbisnis.com/sbg/client-delivery/bmi/webform/backend/bot-api.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+## Features
 
-- [ ] [Set up project integrations](https://gitlab.sobatbisnis.com/sbg/client-delivery/bmi/webform/backend/bot-api/-/settings/integrations)
+### Security
+- **Dual Authentication Systems**
+  - Form-based login for UI (separate flows for superadmin/regular users)
+  - JWT-based authentication for APIs
+- **Enterprise RBAC** - Dynamic role-based access control down to menu level
+- **LDAP Integration** - Seamless integration with corporate directory services
+- **Enhanced Security**
+  - CSRF protection with configurable token strength
+  - Comprehensive security headers (HSTS, CSP, X-Frame-Options)
+  - Session management with Redis
+  - Rate limiting per user type
+  - Domain validation for sessions
 
-## Collaborate with your team
+### User Management
+- **Superadmin Users** - Self-managed, no LDAP, deletion-protected
+- **Regular Users** - LDAP-authenticated, admin-managed
+- **Session Management** - Concurrent session control, session invalidation
+- **Audit Trails** - Comprehensive logging with RabbitMQ integration
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### Technical Features
+- **Clean Architecture** - Domain-driven design with clear separation of concerns
+- **High Performance** - Redis caching, connection pooling, optimized queries
+- **Monitoring** - Health checks, metrics, distributed tracing ready
+- **API Standards** - RESTful design, standardized responses, OpenAPI documentation
 
-## Test and Deploy
+## Prerequisites
 
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+- Java 21 (OpenJDK or Eclipse OpenJ9)
+- PostgreSQL 16+
+- Redis 7+
+- RabbitMQ 3.12+
+- LDAP Server (optional for development)
+- Gradle 8.8+
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### 1. Clone the Repository
+```bash
+git clone https://github.com/bankmayapada/bot-api.git
+cd bot-api
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+### 2. Configure Environment
+Create `application-local.yml` in `gateway/src/main/resources/`:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bot_db
+    username: bot_user
+    password: ${DB_PASSWORD}
+  
+  redis:
+    host: localhost
+    port: 6379
+    password: ${REDIS_PASSWORD}
+  
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+ldap:
+  url: ldap://localhost:389
+  base: dc=bankmayapada,dc=co,dc=id
+  username: cn=admin,dc=bankmayapada,dc=co,dc=id
+  password: ${LDAP_PASSWORD}
+
+jwt:
+  secret: ${JWT_SECRET}
+  issuer: bot-api
+  access-token-validity: 900 # 15 minutes
+  refresh-token-validity: 86400 # 24 hours
+```
+
+### 3. Set Environment Variables
+```bash
+export DB_PASSWORD=your_db_password
+export REDIS_PASSWORD=your_redis_password
+export LDAP_PASSWORD=your_ldap_password
+export JWT_SECRET=your_jwt_secret_min_32_chars
+```
+
+### 4. Initialize Database
+```bash
+# Create database
+createdb -U postgres bot_db
+
+# Run migrations
+./gradlew :gateway:flywayMigrate
+```
+
+### 5. Build and Run
+```bash
+# Build all modules
+./gradlew clean build
+
+# Run with Docker Compose (recommended)
+docker-compose up -d
+
+# Or run individually
+./gradlew :gateway:bootRun
+./gradlew :core:bootRun
+./gradlew :utility:bootRun
+```
+
+## Project Structure
+
+```
+bot-api/
+├── common/              # Shared libraries and utilities
+│   ├── base/           # Base entities and interfaces
+│   ├── exception/      # Custom exceptions
+│   ├── specification/  # JPA specifications
+│   └── web/            # Web utilities and wrappers
+├── gateway/            # API Gateway and main application
+│   ├── auth/          # Authentication & authorization
+│   ├── user/          # User management
+│   ├── rbac/          # Role-based access control
+│   └── security/      # Security configurations
+├── core/              # Core business services
+├── utility/           # Utility services
+└── db/               # Database scripts and migrations
+```
+
+## Authentication Flows
+
+### 1. Superadmin Login (Form-based)
+```http
+POST /auth/superadmin/login
+Content-Type: application/x-www-form-urlencoded
+
+username=superadmin&password=password
+```
+
+### 2. Regular User Login (Form-based)
+```http
+POST /auth/user/login
+Content-Type: application/x-www-form-urlencoded
+
+username=john.doe&password=password
+```
+
+### 3. API Authentication (JWT)
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "api_user",
+  "password": "password"
+}
+```
+
+Response:
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "eyJhbGciOiJSUzI1NiIs...",
+    "refreshToken": "eyJhbGciOiJSUzI1NiIs...",
+    "tokenType": "Bearer",
+    "expiresIn": 900
+  }
+}
+```
+
+### 4. Using JWT Token
+```http
+GET /api/v1/users/profile
+Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
+```
+
+## Postman Collection
+
+- Location: `docs/postman/BOT_API_POSTMAN_COLLECTION.json`
+- Import into Postman and set variables:
+  - `base_url`: e.g., http://localhost:8080
+  - `access_token`, `refresh_token`: will be auto-populated after Login
+- Collection-level auth uses Bearer with `{{access_token}}`
+
+## API Endpoints
+
+### Authentication
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/auth/login` | JWT login |
+| POST | `/api/v1/auth/refresh` | Refresh JWT token |
+| POST | `/api/v1/auth/logout` | Logout |
+| GET | `/api/v1/auth/verify` | Verify token |
+
+### User Management
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/users` | List users |
+| POST | `/api/v1/users` | Create user |
+| GET | `/api/v1/users/{id}` | Get user details |
+| PUT | `/api/v1/users/{id}` | Update user |
+| DELETE | `/api/v1/users/{id}` | Delete user |
+| POST | `/api/v1/users/{id}/reset-password` | Reset password |
+| GET | `/api/v1/users/{id}/sessions` | Get user sessions |
+
+### Role & Permission Management
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/roles` | List roles |
+| POST | `/api/v1/roles` | Create role |
+| PUT | `/api/v1/roles/{id}` | Update role |
+| DELETE | `/api/v1/roles/{id}` | Delete role |
+| GET | `/api/v1/permissions` | List permissions |
+| POST | `/api/v1/roles/{id}/permissions` | Assign permissions |
+
+### Security Policy
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/security-policy` | Get current policy |
+| PUT | `/api/v1/security-policy` | Update policy |
+
+## Testing
+
+### Run All Tests
+```bash
+./gradlew test integrationTest performanceTest
+```
+
+### Code Quality Checks
+```bash
+# Run all quality checks
+./gradlew check
+
+# Individual checks
+./gradlew checkstyleMain
+./gradlew pmdMain
+./gradlew spotbugsMain
+```
+
+### Test Coverage
+```bash
+./gradlew jacocoTestReport
+# Report available at: build/reports/jacoco/test/html/index.html
+```
+
+## Monitoring
+
+### Health Check
+```http
+GET /actuator/health
+```
+
+### Metrics
+```http
+GET /actuator/metrics
+GET /actuator/metrics/http.server.requests
+```
+
+### Custom Metrics
+- Authentication success/failure rates
+- Session creation/invalidation counts
+- RBAC cache hit rates
+- LDAP connection pool stats
+
+## Security Considerations
+
+1. **Environment Variables** - Never commit sensitive data
+2. **HTTPS Only** - All production traffic must use TLS
+3. **Rate Limiting** - Configured per user type
+4. **Session Security** - Redis-backed with domain validation
+5. **CSRF Protection** - Different token strengths for different user types
+6. **Security Headers** - Comprehensive headers for XSS, clickjacking protection
+
+## Configuration
+
+### Key Configuration Files
+- `application.yml` - Base configuration
+- `application-dev.yml` - Development overrides
+- `application-prod.yml` - Production settings
+- `logback-spring.xml` - Logging configuration
+
+### Important Properties
+```yaml
+# Session Configuration
+server:
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        name: BMISESSIONID
+        http-only: true
+        secure: true
+        same-site: strict
+
+# Security Policy Defaults
+security:
+  policy:
+    password-min-length: 8
+    max-failed-attempts: 5
+    lockout-duration: 30m
+    session-timeout: 30m
+    password-expiry-days: 90
+```
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit changes (`git commit -m 'Add AmazingFeature'`)
+4. Push to branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Code Standards
+- Follow the established architecture patterns
+- Maintain test coverage above 80%
+- Ensure all quality checks pass
+- Update documentation for API changes
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is proprietary software owned by Bank Mayapada. All rights reserved.
+
+## Support
+
+For support and questions:
+- Email: tech-support@bankmayapada.co.id
+- Internal Wiki: https://wiki.bankmayapada.co.id/bot-api
+- Slack: #bot-api-support
+
+## Acknowledgments
+
+Built with enterprise-grade technologies:
+- Spring Boot & Spring Security
+- PostgreSQL & Redis
+- RabbitMQ
+- Docker & Kubernetes ready
+
+---
+
+**Version**: 1.0.0  
+**Last Updated**: August 2025  
+**Maintained By**: Bank Mayapada Technology Team 

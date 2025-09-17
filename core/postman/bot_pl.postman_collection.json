@@ -1,0 +1,450 @@
+{
+  "info": {
+    "_postman_id": "bot-pl-api-collection",
+    "name": "BOT - Personal Loan (PL) Flows",
+    "description": "Bank Mayapada BOT API - Personal Loan flows for Customer Web and Admin Back Office.\n\nIncludes:\n- Public Web (Customer) PL submission\n- Public Web status check\n- Admin Back Office review and field-level actions\n- Master Data lookups\n\nVariables:\n- base_url: Core service base URL\n- product_code: Product code (default: PL)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const tok = pm.environment.get('access_token') || pm.collectionVariables.get('access_token');",
+          "if (tok) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + tok }); }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "01 - Public Web (Customer) - PL Submission",
+      "item": [
+        {
+          "name": "01 - Get Form ({{product_code}})",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/{{product_code}}/form",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "{{product_code}}", "form" ]
+            },
+            "description": "Load PL form configuration grouped by steps and sections"
+          }
+        },
+        {
+          "name": "02 - Request Presigned URLs ({{product_code}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"files\": [\n    { \"name\": \"id_image.jpg\", \"contentType\": \"image/jpeg\", \"size\": 1500000 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/{{product_code}}/presign",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "{{product_code}}", "presign" ]
+            },
+            "description": "Request presigned URLs for uploads (returns list of items)"
+          }
+        },
+        {
+          "name": "03 - Apply (Create + Submit) ({{product_code}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicantId\": \"{{applicant_id}}\",\n  \"fields\": {\n    \"11112222-3333-4444-5555-666677778801\": \"12345\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334401\": \"John Doe\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334402\": \"3175091501900001\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334403\": \"john@example.com\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334404\": \"081234567890\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334405\": \"1990-05-15\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334406\": \"EMPLOYEE\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334407\": \"ACME Corp\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334408\": \"10000000\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-001122334409\": \"50000000\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-00112233440a\": \"EDUCATION\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-00112233440b\": 12,\n    \"0a1b2c3d-4e5f-6a7b-8c9d-00112233440e\": \"MAYAPADA\",\n    \"0a1b2c3d-4e5f-6a7b-8c9d-00112233440f\": \"1234567890\",\n    \"aaaa0000-bbbb-1111-2222-3333ccccd005\": \"YES\",\n    \"aaaa0000-bbbb-1111-2222-3333ccccd006\": \"YES\"\n  },\n  \"attachments\": [\n    { \"key\": \"ktp_photo.jpg\", \"name\": \"ktp_photo.jpg\", \"type\": \"KTP_PHOTO\", \"size\": 1500000 },\n    { \"key\": \"selfie_id.jpg\", \"name\": \"selfie_id.jpg\", \"type\": \"SELFIE_WITH_ID\", \"size\": 1500000 },\n    { \"key\": \"bank_front.pdf\", \"name\": \"bank_front.pdf\", \"type\": \"BANK_STATEMENT_FRONT\", \"size\": 700000 }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/{{product_code}}/applications/apply",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "{{product_code}}", "applications", "apply" ]
+            },
+            "description": "Single-shot create + submit application (include all mandatory fields by ID)"
+          }
+        },
+        {
+          "name": "04 - Check Status ({{product_code}})",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicationNumber\": \"PL-12345678\",\n  \"dateOfBirth\": \"1990-05-15\",\n  \"phoneLast4\": \"6789\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/{{product_code}}/status",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "{{product_code}}", "status" ]
+            },
+            "description": "Check application status"
+          }
+        },
+        {
+          "name": "05 - Submit Revision Fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"{{field_id}}\": \"Corrected Value\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/applications/{{application_id}}/revision/submit",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "applications", "{{application_id}}", "revision", "submit" ]
+            },
+            "description": "Submit correction fields after admin return"
+          }
+        }
+      ],
+      "description": "Public customer flow for PL"
+    },
+    {
+      "name": "02 - Admin Back Office - PL Review",
+      "item": [
+        {
+          "name": "01 - List Applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications" ]
+            },
+            "description": "Get applications with pagination and filtering (use query params as needed)"
+          }
+        },
+        {
+          "name": "05a - Get Revision Fields",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/web/applications/{{application_id}}/revision/fields",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "web", "applications", "{{application_id}}", "revision", "fields" ]
+            },
+            "description": "List fields requiring revision with notes/reasons"
+          }
+        },
+        {
+          "name": "02 - Review Queue (role=ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/review/queue?role=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "review", "queue" ],
+              "query": [ { "key": "role", "value": "ADMIN" } ]
+            },
+            "description": "Get applications pending for the given reviewer role"
+          }
+        },
+        {
+          "name": "03 - Get Application Review",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/review",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "review" ]
+            },
+            "description": "Load application review data with field-level statuses"
+          }
+        },
+        {
+          "name": "09 - Approve Application (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "Approved by admin" },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/approve?reviewerId={{reviewer_id}}&reviewerRole=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "approve" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "reviewerRole", "value": "ADMIN" }
+              ]
+            },
+            "description": "Approve application (ADMIN). System may route to SUPERVISOR based on workflow."
+          }
+        },
+        {
+          "name": "10 - Reject Application (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "Insufficient documents" },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/reject?reviewerId={{reviewer_id}}&reviewerRole=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "reject" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "reviewerRole", "value": "ADMIN" }
+              ]
+            },
+            "description": "Reject application (ADMIN) with reason in body"
+          }
+        },
+        {
+          "name": "08 - Return for Revision (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "Please provide clearer salary slip (3 months)" },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/return-for-revision?reviewerId={{reviewer_id}}&reviewerRole=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "return-for-revision" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "reviewerRole", "value": "ADMIN" }
+              ]
+            },
+            "description": "Return application to customer for revision with instructions in body"
+          }
+        },
+        {
+          "name": "04 - Get Field Data",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/fields",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "fields" ]
+            },
+            "description": "Get all field data for the application"
+          }
+        },
+        {
+          "name": "05 - Approve Field (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/fields/{{field_id}}/approve?reviewerId={{reviewer_id}}&reviewerRole=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "fields", "{{field_id}}", "approve" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "reviewerRole", "value": "ADMIN" }
+              ]
+            },
+            "description": "Approve a specific field"
+          }
+        },
+        {
+          "name": "06 - Reject Field (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "Field value inconsistent" },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/fields/{{field_id}}/reject?reviewerId={{reviewer_id}}&reviewerRole=ADMIN",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "fields", "{{field_id}}", "reject" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "reviewerRole", "value": "ADMIN" }
+              ]
+            },
+            "description": "Reject a specific field with reason in body"
+          }
+        },
+        {
+          "name": "07 - Revise Field (ADMIN Edit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "Admin correction per policy" },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/fields/{{field_id}}/revise?reviewerId={{reviewer_id}}&newValue=Corrected",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "fields", "{{field_id}}", "revise" ],
+              "query": [
+                { "key": "reviewerId", "value": "{{reviewer_id}}" },
+                { "key": "newValue", "value": "Corrected" }
+              ]
+            },
+            "description": "Admin revises a field value (policy controlled) with reason in body"
+          }
+        },
+        {
+          "name": "11 - Save Field Data (ADMIN Path)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fieldMasterId\": \"{{field_master_id}}\",\n  \"fieldValue\": \"Some Value\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/fields",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "fields" ]
+            },
+            "description": "Admin save field data (enforces admin revision policies)"
+          }
+        },
+        {
+          "name": "12 - Get Application Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/{{application_id}}/details",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "{{application_id}}", "details" ]
+            },
+            "description": "Load application + all field details"
+          }
+        },
+        {
+          "name": "13 - Get Application by Number",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications/number/{{application_number}}",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "applications", "number", "{{application_number}}" ]
+            },
+            "description": "Find application by application number"
+          }
+        }
+      ],
+      "description": "Admin back office endpoints for PL review workflow"
+    },
+    {
+      "name": "03 - Master Data",
+      "item": [
+        {
+          "name": "Loan Purposes (productType=PL)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/master-data/loan-purposes?productType=PL",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "master-data", "loan-purposes" ],
+              "query": [ { "key": "productType", "value": "PL" } ]
+            }
+          }
+        },
+        {
+          "name": "Employment Types",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/master-data/employment-types",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "master-data", "employment-types" ]
+            }
+          }
+        },
+        {
+          "name": "Banks (type=SAVINGS)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/master-data/banks?type=SAVINGS",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "master-data", "banks" ],
+              "query": [ { "key": "type", "value": "SAVINGS" } ]
+            }
+          }
+        },
+        {
+          "name": "Provinces",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/master-data/provinces",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "master-data", "provinces" ]
+            }
+          }
+        },
+        {
+          "name": "Cities (provinceCode=11)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/master-data/cities?provinceCode=11",
+              "host": [ "{{base_url}}" ],
+              "path": [ "api", "v1", "master-data", "cities" ],
+              "query": [ { "key": "provinceCode", "value": "11" } ]
+            }
+          }
+        }
+      ],
+      "description": "Master data APIs for dropdowns and options"
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "{{core_base}}", "type": "string" },
+    { "key": "product_code", "value": "PL", "type": "string" },
+    { "key": "application_id", "value": "app-uuid", "type": "string" },
+    { "key": "application_number", "value": "PL-12345678", "type": "string" },
+    { "key": "applicant_id", "value": "customer-001", "type": "string" },
+    { "key": "field_id", "value": "field-uuid", "type": "string" },
+    { "key": "field_master_id", "value": "field-master-uuid", "type": "string" },
+    { "key": "reviewer_id", "value": "admin-001", "type": "string" }
+  ]
+}
+
+

@@ -1,0 +1,39 @@
+{
+  "info": {
+    "name": "bot_utility",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "bot-utility-collection"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {"name":"Utility Health","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/utility/health","host":["{{gateway_base}}"],"path":["api","v1","utility","health"]}}}
+      ]
+    },
+    {
+      "name": "Notification",
+      "item": [
+        {"name":"Send Email","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"to\": \"user@example.com\",\n  \"subject\": \"Test Email\",\n  \"template\": \"welcome\",\n  \"data\": { \n    \"name\": \"John\",\n    \"link\": \"https://example.com\"\n  }\n}"},"url":{"raw":"{{gateway_base}}/api/v1/utility/notify/email","host":["{{gateway_base}}"],"path":["api","v1","utility","notify","email"]}}},
+        {"name":"Send SMS","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"to\": \"+628123456789\",\n  \"message\": \"Your OTP is 123456\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/utility/notify/sms","host":["{{gateway_base}}"],"path":["api","v1","utility","notify","sms"]}}}
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const tok = pm.environment.get('access_token') || pm.collectionVariables.get('access_token');",
+          "if (tok) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + tok }); }"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {"key":"gateway_base","value":"http://localhost:8080"},
+    {"key":"access_token","value":""}
+  ]
+}
+

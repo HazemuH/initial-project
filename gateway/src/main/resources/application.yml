@@ -1,0 +1,562 @@
+spring:
+  application:
+    name: bot-api-gateway
+  
+  # Database Configuration
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bot_gateway}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:bot}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:bot}}
+    driver-class-name: org.postgresql.Driver
+    # PostgreSQL 16 compatibility properties
+    properties:
+      serverTimezone: UTC
+      useLegacyDatetimeCode: false
+      useSSL: false
+      allowPublicKeyRetrieval: true
+      # Additional PostgreSQL 16 compatibility
+      ApplicationName: BOT-API-Gateway
+      # Connection validation
+      testOnBorrow: true
+      validationQuery: SELECT 1
+      validationInterval: 30000
+    
+    # Connection Pool Configuration (HikariCP)
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+      connection-init-sql: SET timezone = 'UTC'
+      auto-commit: false
+      data-source-properties:
+        ssl: ${DB_SSL:false}
+        sslmode: ${DB_SSLMODE:disable}
+  
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        # PostgreSQL 16 specific settings
+        connection:
+          characterEncoding: UTF-8
+          useUnicode: true
+          provider_disables_autocommit: false
+        # Additional compatibility
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+          fetch_size: 100
+        format_sql: false
+        show_sql: false
+        use_sql_comments: false
+        order_inserts: true
+        order_updates: true
+        batch_versioned_data: true
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+          region:
+            factory_class: org.hibernate.cache.internal.NoCachingRegionFactory
+        jaxb:
+          hibernate:
+            collection:
+              role:
+                ignore: true
+    open-in-view: false
+  
+  # Redis Configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:bot}
+      database: ${REDIS_DATABASE:0}
+      timeout: 5000ms
+      lettuce:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+          max-wait: 30000ms
+          time-between-eviction-runs: 60000ms
+          min-evictable-idle-time: 300000ms
+          test-on-borrow: true
+          test-on-return: false
+          test-while-idle: true
+      ssl:
+        enabled: ${REDIS_SSL:false}
+  
+  # Encryption Configuration
+  encryption:
+    master:
+      key: ${ENCRYPTION_MASTER_KEY:changeThisInProduction32Chars!}
+      salt: ${ENCRYPTION_MASTER_SALT:changeThisSalt16}
+  
+  # Security Configuration
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:https://auth.mayapada.co.id}
+          jwk-set-uri: ${JWT_JWK_SET_URI:https://auth.mayapada.co.id/.well-known/jwks.json}
+  
+  # Flyway Migration Configuration
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    out-of-order: false
+    locations: classpath:db/migration/DDL,classpath:db/migration/DML,classpath:db/migration/Repeatable
+    table: flyway_schema_history
+    baseline-version: 0
+    baseline-description: Initial baseline
+    clean-disabled: true
+    clean-on-validation-error: false
+    # PostgreSQL 16 compatibility
+    database: postgresql
+    sql-migration-prefix: V
+    sql-migration-separator: __
+    sql-migration-suffixes: .sql
+    # Force database type detection
+    detect-encoding: true
+    encoding: UTF-8
+    # Additional compatibility settings
+    mixed: false
+    group: false
+    placeholders:
+      superadmin.id: ${SUPERADMIN_ID:superadmin-001}
+      superadmin.username: ${SUPERADMIN_USERNAME:superadmin}
+      superadmin.email: ${SUPERADMIN_EMAIL:superadmin@mayapada.co.id}
+      superadmin.full_name: ${SUPERADMIN_FULL_NAME:System Super Administrator}
+      superadmin.password_hash: ${SUPERADMIN_PASSWORD_HASH:$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq}
+  
+  # Cache Configuration
+  cache:
+    type: redis
+    redis:
+      time-to-live: 1800000 # 30 minutes
+      cache-null-values: false
+      use-key-prefix: true
+      key-prefix: "BOT_API:"
+  
+  # Session Configuration
+  session:
+    store-type: redis
+    redis:
+      namespace: "BOT_API:SESSION:"
+      flush-mode: on-save
+    timeout: 15m
+    create: if_required
+  
+  # Jackson Configuration
+  jackson:
+    default-property-inclusion: non-null
+    serialization:
+      write-dates-as-timestamps: false
+      write-durations-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+      fail-on-null-for-primitives: false
+    mapper:
+      default-view-inclusion: false
+    time-zone: UTC
+    date-format: yyyy-MM-dd HH:mm:ss
+
+  # LDAP Configuration (Spring LDAP official)
+  ldap:
+    urls: ${LDAP_URL:ldap://host.docker.internal:389}
+    base: ${LDAP_BASE:dc=onlinemayapada,dc=local}
+    username: ${LDAP_MANAGER_DN:cn=admin,dc=onlinemayapada,dc=local}
+    password: ${LDAP_MANAGER_PASSWORD:admin}
+    base-environment:
+      com.sun.jndi.ldap.connect.timeout: "${LDAP_CONNECT_TIMEOUT:5000}"
+      com.sun.jndi.ldap.read.timeout: "${LDAP_READ_TIMEOUT:5000}"
+    # LDAP connection pool (consumed by LdapConfig via @Value("${ldap.pool.*}"))
+    pool:
+      max-active: ${LDAP_POOL_MAX_ACTIVE:10}
+      max-idle: ${LDAP_POOL_MAX_IDLE:5}
+      min-idle: ${LDAP_POOL_MIN_IDLE:2}
+      max-wait: ${LDAP_POOL_MAX_WAIT:30000}
+      time-between-eviction-runs: ${LDAP_POOL_TIME_BETWEEN_EVICTION_RUNS:60000}
+      min-evictable-idle-time: ${LDAP_POOL_MIN_EVICTABLE_IDLE_TIME:300000}
+      test-on-borrow: ${LDAP_POOL_TEST_ON_BORROW:true}
+      test-on-return: ${LDAP_POOL_TEST_ON_RETURN:false}
+      test-while-idle: ${LDAP_POOL_TEST_WHILE_IDLE:true}
+
+# LDAP Search Configuration (custom namespace)
+app:
+  ldap:
+    user-search-base: ${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+    user-search-filter: ${LDAP_USER_SEARCH_FILTER:(cn={0})}
+    group-search-base: ${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+    group-search-filter: ${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}
+    group-role-attribute: ${LDAP_GROUP_ROLE_ATTRIBUTE:cn}
+
+# Server Configuration
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 25MB
+    session:
+      timeout: 15m
+      cookie:
+        http-only: true
+        secure: true
+        same-site: strict
+        max-age: 900s
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 1024
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    key-store: ${SSL_KEY_STORE:classpath:keystore.p12}
+    key-store-password: ${SSL_KEY_STORE_PASSWORD:}
+    key-store-type: PKCS12
+    key-alias: ${SSL_KEY_ALIAS:bot-api-gateway}
+    enabled-protocols:
+      - TLSv1.3
+      - TLSv1.2
+    ciphers: TLS_AES_256_GCM_SHA384,TLS_CHACHA20_POLY1305_SHA256,TLS_AES_128_GCM_SHA256
+
+# Management Configuration (Actuator)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,env,configprops,beans,mappings
+      base-path: /actuator
+      path-mapping:
+        health: health
+        info: info
+        metrics: metrics
+        prometheus: prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: always
+      validate-group-membership: false
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include:
+            - db
+            - redis
+            - ldap
+            - ping
+        liveness:
+          include:
+            - ping
+    info:
+      enabled: true
+    metrics:
+      enabled: true
+    prometheus:
+      enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+        descriptions: true
+        step: 60s
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+  health:
+    redis:
+      enabled: true
+    ldap:
+      enabled: true
+    db:
+      enabled: true
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+    git:
+      mode: full
+    build:
+      enabled: true
+
+# Logging Configuration
+logging:
+  level:
+    root: WARN
+    com.bmi.bot.gateway: WARN
+    org.springframework.security: WARN
+    org.flywaydb: ERROR
+    org.springframework.boot.autoconfigure.flyway: ERROR
+    org.flywaydb.core.internal.database: ERROR
+    org.flywaydb.core.internal.jdbc: ERROR
+    org.springframework.context.support.PostProcessorRegistrationDelegate$BeanPostProcessorChecker: ERROR
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/bot-api-gateway.log
+    max-size: 100MB
+    max-history: 30
+  logback:
+    rollingpolicy:
+      max-file-size: 100MB
+      max-history: 30
+      total-size-cap: 3GB
+
+# JWT Configuration (defaults moved to profile-specific blocks)
+
+# Security Policy Configuration
+security:
+  policy:
+    max-failed-attempts: 5
+    min-idle-time-minutes: 15
+    account-lockout-duration-minutes: 30
+    password-expiry-days: 90
+    session-timeout-minutes: 15
+    refresh-token-validity-days: 14
+    password:
+      min-length: 8
+      max-length: 128
+      pattern: "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[@#$%^&+=!])(?=\\S+$).{8,}$"
+  
+  # Rate Limiting Configuration
+  rate-limit:
+    requests-per-minute: 60
+    burst-size: 10
+    auth:
+      attempts-per-minute: 5
+      attempts-per-hour: 10
+      attempts-per-day: 20
+    admin:
+      requests-per-minute: 30
+      requests-per-hour: 100
+    user:
+      requests-per-minute: 60
+      requests-per-hour: 200
+      
+  # IP Whitelisting
+  ip:
+    whitelist:
+      enabled: ${IP_WHITELIST_ENABLED:false}
+      ips: ${IP_WHITELIST_IPS:}  # Comma-separated list of IPs
+      ranges: ${IP_WHITELIST_RANGES:}  # Comma-separated CIDR ranges
+      exclude:
+        paths: /actuator/health,/api/v1/public,/api/v1/auth/health
+  
+  # Threat Detection
+  threat:
+    detection:
+      enabled: ${THREAT_DETECTION_ENABLED:false}
+    max:
+      failures:
+        per:
+          ip: ${MAX_FAILURES_PER_IP:10}
+          user: ${MAX_FAILURES_PER_USER:5}
+    block:
+      duration:
+        minutes: ${BLOCK_DURATION_MINUTES:30}
+  
+  # TLS Configuration
+  tls:
+    protocols: TLSv1.2,TLSv1.3
+    ciphers: 
+    verify-hostname: ${TLS_VERIFY_HOSTNAME:true}
+    certificate-pinning:
+      enabled: ${CERT_PINNING_ENABLED:false}
+      pins: ${CERT_PINS:}
+
+# Monitoring Configuration
+monitoring:
+  enabled: true
+  metrics:
+    enabled: true
+    export:
+      prometheus:
+        enabled: true
+  tracing:
+    enabled: true
+    sampling:
+      probability: 0.1
+  alerting:
+    enabled: true
+    thresholds:
+      cpu-usage: 80
+      memory-usage: 85
+      disk-usage: 90
+      response-time: 2000
+
+# Performance Configuration
+performance:
+  async:
+    core-pool-size: 10
+    max-pool-size: 50
+    queue-capacity: 100
+    keep-alive-seconds: 60
+  cache:
+    ttl:
+      default: 1800 # 30 minutes
+      users: 3600 # 1 hour
+      security-policies: 7200 # 2 hours
+      sessions: 900 # 15 minutes
+      rate-limits: 60 # 1 minute
+      audit-logs: 600 # 10 minutes
+
+# Environment-specific overrides
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 10
+          max-idle: 5
+          min-idle: 2
+logging:
+  level:
+    com.bmi.bot.gateway: INFO
+    org.springframework.security: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: staging
+  datasource:
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 15
+          max-idle: 8
+          min-idle: 3
+logging:
+  level:
+    com.bmi.bot.gateway: INFO
+    org.springframework.security: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+  data:
+    redis:
+      lettuce:
+        pool:
+          max-active: 30
+          max-idle: 15
+          min-idle: 10
+logging:
+  level:
+    com.bmi.bot.gateway: WARN
+    org.springframework.security: WARN
+
+ssl:
+  enabled: true
+  key-store: ${SSL_KEY_STORE:classpath:keystore.p12}
+  key-store-password: ${SSL_KEY_STORE_PASSWORD:}
+  key-store-type: PKCS12
+  key-alias: ${SSL_KEY_ALIAS:bot-api-gateway} 
+
+# Monitoring Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+    prometheus:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      environment: ${app.environment:production}
+
+# OpenAPI/Swagger Configuration
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    try-it-out-enabled: false
+    operations-sorter: method
+    tags-sorter: alpha
+  show-actuator: false
+
+# Gateway Routes
+---
+spring:
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: core-service
+            uri: ${CORE_SERVICE_URL:http://localhost:8081}
+            predicates:
+              - Path=/api/v1/core/**
+            filters:
+              - RewritePath=/api/v1/core/(?<remaining>.*), /api/v1/${remaining}
+          - id: utility-service
+            uri: ${UTILITY_SERVICE_URL:http://localhost:8082}
+            predicates:
+              - Path=/api/v1/utility/**
+            filters:
+              - RewritePath=/api/v1/utility/(?<remaining>.*), /api/v1/${remaining}
+
+# Application Configuration
+app:
+  version: 1.0.0
+  environment: ${APP_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:production}}
+  debug: ${APP_DEBUG:false}
+
+# Production defaults
+jwt:
+  secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
+  expiration: 900000
+  refresh-expiration: 1209600000
+  issuer: BOT-API
+  audience: BOT-API-Users
+  subject-prefix: BOT_USER_

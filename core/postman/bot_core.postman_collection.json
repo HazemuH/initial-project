@@ -1,0 +1,131 @@
+{
+	"info": {
+		"_postman_id": "bot-core-api-collection",
+		"name": "bot_core",
+		"description": "BOT Core API Collection - Public Customer Flow (PL/CC)\n\nRun sequentially using the numbered items.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"const tok = pm.environment.get('access_token') || pm.collectionVariables.get('access_token');",
+					"if (tok) { pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + tok }); }"
+				]
+			}
+		}
+	],
+			"item": [
+				{
+			"name": "01 - Public Web (Customer)",
+			"item": [
+				{
+					"name": "01 - Get Form ({{product_code}})",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/{{product_code}}/form",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "{{product_code}}", "form" ]
+						},
+						"description": "Load PL/CC form configuration grouped by steps and sections"
+					}
+				},
+				{
+					"name": "02 - Request Presigned URLs ({{product_code}})",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"files\": [\n    { \"name\": \"id_image.jpg\", \"contentType\": \"image/jpeg\", \"size\": 1500000 }\n  ]\n}" },
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/{{product_code}}/presign",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "{{product_code}}", "presign" ]
+						},
+						"description": "Request presigned URLs for uploads (returns list of items)"
+					}
+				},
+				{
+					"name": "03 - Apply (Create + Submit) ({{product_code}})",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"applicantId\": \"{{applicant_id}}\",\n  \"fields\": { \"{{field_id}}\": \"Sample Value\" },\n  \"attachments\": [\n    { \"key\": \"id_image.jpg\", \"name\": \"id_image.jpg\", \"type\": \"ID_IMAGE\", \"size\": 1500000 }\n  ]\n}" },
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/{{product_code}}/applications/apply",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "{{product_code}}", "applications", "apply" ]
+						},
+						"description": "Single-shot create + submit application"
+					}
+				},
+				{
+					"name": "04 - Check Status ({{product_code}})",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"applicationNumber\": \"PL-12345678\",\n  \"dateOfBirth\": \"1990-05-15\",\n  \"phoneLast4\": \"6789\"\n}" },
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/{{product_code}}/status",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "{{product_code}}", "status" ]
+						},
+						"description": "Check application status"
+					}
+				},
+				{
+					"name": "05 - Submit Revision Fields",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": { "mode": "raw", "raw": "{\n  \"{{field_id}}\": \"Corrected Value\"\n}" },
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/applications/{{application_id}}/revision/submit",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "applications", "{{application_id}}", "revision", "submit" ]
+						},
+						"description": "Submit correction fields after admin return"
+					}
+				},
+				{
+					"name": "05a - Get Revision Fields",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/web/applications/{{application_id}}/revision/fields",
+							"host": [ "{{base_url}}" ],
+							"path": [ "api", "v1", "web", "applications", "{{application_id}}", "revision", "fields" ]
+						},
+						"description": "List fields requiring revision with notes/reasons"
+					}
+				},
+
+			],
+			"description": "Public customer flow for PL/CC"
+		}
+	],
+	"variable": [
+		{ "key": "base_url", "value": "{{core_base}}", "type": "string" },
+		{ "key": "product_code", "value": "PL", "type": "string" },
+		{ "key": "field_id", "value": "field-uuid", "type": "string" },
+		{ "key": "application_id", "value": "app-uuid", "type": "string" },
+		{ "key": "applicant_id", "value": "customer-001", "type": "string" }
+	]
+}
+
