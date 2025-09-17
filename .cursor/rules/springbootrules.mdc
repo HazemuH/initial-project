@@ -1,0 +1,595 @@
+---
+description: |
+  # Bot API Gateway - Cursor Rules
+
+  ## Code Standards & Architecture
+
+  ### 🏗️ Clean Architecture Principles
+  - **Domain Layer**: Pure business logic, no external dependencies
+  - **Application Layer**: Use cases, orchestration, transaction boundaries
+  - **Infrastructure Layer**: External concerns (DB, LDAP, Redis, etc.)
+  - **Interface Layer**: Controllers, DTOs, API contracts
+
+  ### 🔒 Security & Performance
+  - **Security First**: All inputs validated, no SQL injection, XSS protection
+  - **Performance**: Connection pooling, caching, async operations where appropriate
+  - **Scalability**: Stateless design, horizontal scaling ready
+  - **Monitoring**: Comprehensive logging, metrics, health checks
+
+  ### 🧹 Clean Code Principles
+  - **DRY (Don't Repeat Yourself)**: No duplicate code, use common utilities
+  - **Single Responsibility**: Each class has one reason to change
+  - **Dependency Injection**: Use constructor injection, avoid @Autowired on fields
+  - **Interface Segregation**: Small, focused interfaces
+
+  ### 📝 Code Style & Standards
+
+  #### Import Statements
+  - **MUST** import specific classes, NEVER use wildcard imports (.*)
+  - **MUST** organize imports in two groups ONLY:
+    1) All non-`java.*` imports (alphabetical)
+    2) All `java.*` imports (alphabetical)
+  - **MUST** remove unused imports
+  - **MUST NOT** use fully-qualified types in code; always add explicit imports
+  - **MUST** simplify code paths; avoid redundant qualifiers and nested calls
+
+  #### Flyway Migration Rules (STRICT)
+  - **NEVER edit existing migration files** once merged; always create a new versioned migration.
+  - **Naming pattern (ALL migrations)**: `VX_Y__Z.sql`
+    - `X` = major sequence for DDL scope; increments by 1 on each new DDL batch across the service.
+    - `Y` = minor sequence; starts at `0` for the first file within a given `X` and increments for additional files under the same `X`.
+    - `Z` = concise, kebab/underscore-cased description of the scope (e.g., `create_product_configuration_tables`, `seed_product_configs_pl_cc`).
+  - **DDL files** (in `.../DDL/`):
+    - Choose a new `X` (increment from latest DDL X in repo), set `Y=0`.
+    - Additional related DDL in the same batch: same `X`, increment `Y` (e.g., `V6_1__add_indexes.sql`).
+  - **DML files** (in `.../DML/`):
+    - Use the latest DDL `X` (do not create a new `X`), and increment `Y` for each new DML under that `X` (e.g., if latest DDL is `X=6`, DML names: `V6_1__seed_...`, `V6_2__update_seed_...`).
+  - **DDL changes**: create a new file under `core/src/main/resources/db/migration/DDL/` named `V{major_minor}__{action}.sql`.
+  - **DML/seed changes**: create under `.../DML/` with `V{major_minor}__{seed}.sql`.
+  - **Repeatable objects** (functions/views): place under `Repeatable/`.
+  - **Idempotent**: use `IF NOT EXISTS` / `IF EXISTS` to support re-runs.
+  - **UTC**: `SET timezone = 'UTC';` at top of each script.
+  - **Audit**: set `created_by` to `'flyway'` where applicable.
+  - **Destructive changes** (DROP COLUMN/TABLE) require a deprecation migration first; drop in a later version with safeguards.
+  - **No renumbering/reordering** of versions; append only.
+  - **One concern per migration**; avoid mixing unrelated DDL/DML.
+  - **Document** rationale in comments at top of file.
+
+  #### Service Layer Structure
+  - **MUST** create service interfaces in `domain/service/` package
+  - **MUST** create service implementations in `domain/service/impl/` package
+  - **MUST** use `@Service` annotation on implementation classes
+  - **MUST** implement interfaces in implementation classes
+  - **MUST** use constructor injection with `@RequiredArgsConstructor`
+  - **MUST** follow naming convention: `ServiceName` interface, `ServiceNameImpl` implementation
+
+  #### Entity Classes
+  - **MUST** extend `BaseEntity` from common module
+  - **MUST** use Lombok `@Getter` and `@Setter` annotations
+  - **MUST** implement proper validation with `@Valid` annotations
+  - **MUST** use `@EntityListeners(AuditingEntityListener.class)` for audit fields
+  - **MUST** have audit fields: `id`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`
+
+  #### DTOs & Responses
+  - **MUST** use common response wrappers from `com.bmi.common.web.wrapper`
+  - **MUST** follow standard response format
+  - **MUST** use `@JsonInclude(JsonInclude.Include.NON_NULL)` where appropriate
+  - **MUST** use proper JSON property naming with `@JsonProperty`
+  - **MUST** place DTOs in dedicated files, NOT inside controllers
+  - **MUST** organize DTOs by domain in `domain/dto/` package
+
+  #### Services
+  - **MUST** use constructor injection
+  - **MUST** implement proper exception handling
+  - **MUST** use `@Transactional` where appropriate
+  - **MUST** follow repository pattern with proper interfaces
+
+  #### Controllers
+  - **MUST** use common error handling from `BaseErrorHandler`
+  - **MUST** return standardized responses
+  - **MUST** implement proper validation
+  - **MUST** use OpenAPI annotations for documentation
+  - **MUST** NOT contain DTOs - use dedicated DTO files
+
+  #### Repositories
+  - **MUST** extend `JpaRepository` or use custom repository interfaces
+  - **MUST** use `@Repository` annotation
+  - **MUST** implement proper query methods
+  - **MUST** use `@Query` annotations for complex queries
+  - **MUST** use Specification pattern for dynamic queries
+
+  ### 🚫 Anti-Patterns to Avoid
+  - **NO** hardcoded values - use constants or configuration
+  - **NO** manual getter/setter definitions - use Lombok
+  - **NO** duplicate code - extract to common utilities
+  - **NO** direct field access - use proper encapsulation
+  - **NO** circular dependencies
+  - **NO** tight coupling between layers
+  - **NO** wildcard imports (.*) - import specific classes only
+  - **NO** service classes without interfaces - always create interfaces first
+  - **NO** DTOs inside controllers - use dedicated DTO files
+  - **NO** mixed domain logic in controllers - keep controllers thin
+
+  ### 🔧 Technical Requirements
+
+  #### Database
+  - **MUST** use Flyway for migrations
+  - **MUST** implement proper indexing
+  - **MUST** use connection pooling
+  - **MUST** implement audit logging
+  - **MUST** store all timestamps in UTC+0 timezone
+  - **MUST** use `TIMESTAMPTZ` for timezone-aware timestamps
+
+  #### Migration Structure
+  - **MUST** organize migrations by type: `DDL/`, `DML/`, `Repeatable/`
+  - **MUST** separate table creation (DDL) from data insertion (DML)
+  - **MUST** place functions and triggers in Repeatable folder
+  - **MUST** use proper versioning: `V1__`, `V2__`, etc.
+  - **MUST** include README.md documenting migration structure
+
+  #### Authentication
+  - **MUST** use `formLogin()` for login endpoints
+  - **MUST** validate username existence in LDAP before creating local user
+  - **MUST** implement proper LDAP validation flow
+  - **MUST** follow two-step authentication: login (tokens only) + /me (profile)
+  - **MUST** return only JWT tokens on successful login
+  - **MUST** require valid token for /me endpoint access
+
+  #### Caching
+  - **MUST** use Redis for distributed caching
+  - **MUST** implement proper cache invalidation
+  - **MUST** use cache annotations where appropriate
+
+  #### Security
+  - **MUST** validate all inputs
+  - **MUST** implement proper authentication
+  - **MUST** use JWT tokens with proper expiration
+  - **MUST** implement rate limiting
+  - **MUST** log security events
+
+  #### Testing
+  - **MUST** include unit tests for all services
+  - **MUST** include integration tests for critical flows
+  - **MUST** use proper test data and mocking
+  - **MUST** achieve minimum 80% code coverage
+
+  ### 📚 Common Module Usage
+  - **MUST** use `BaseEntity` for all entities
+  - **MUST** use common response wrappers
+  - **MUST** use common error handling
+  - **MUST** use common utilities and helpers
+  - **MUST** leverage existing common services
+
+  #### Shared Library & Reuse Rules (DRY, SOLID)
+  - **Extract reusable code into libraries** (prefer `api/bot-api/common` or dedicated shared modules) instead of duplicating across Gateway/Core/Utility.
+  - **Library-first design** for cross-service concerns: specifications, response wrappers, security utilities, DTO annotations, async helpers, MDC filters, audit aspect contracts.
+  - **Interface-driven APIs** in libraries; clients depend on abstractions, not concrete implementations (DIP).
+  - **Version and document** libraries; maintain backward-compatible changes; add unit tests in the library.
+  - **No copy-paste** between services; new reusables must be moved/refactored into the library before usage.
+  - **One-way dependency**: services depend on libraries; libraries must not depend on service modules (no circular deps).
+
+  ### 🚀 Performance & Scalability
+  - **MUST** implement proper connection pooling
+  - **MUST** use async operations where appropriate
+  - **MUST** implement circuit breakers for external calls
+  - **MUST** use proper caching strategies
+  - **MUST** implement health checks and monitoring
+   - **MUST** keep methods concise and readable; prefer early returns
+   - **MUST** avoid unnecessary try/catch in controllers; centralize via handler
+   - **MUST** use projections and streaming APIs judiciously to reduce memory
+
+  ### 🔒 Security Standards (NIST Guidelines)
+
+  #### Authentication & Authorization
+  - **MUST** implement multi-factor authentication (MFA) ready
+  - **MUST** use strong password policies (min 12 chars, complexity)
+  - **MUST** implement account lockout after failed attempts
+  - **MUST** use secure session management with JWT
+  - **MUST** implement proper RBAC (Role-Based Access Control)
+
+  #### Data Protection
+  - **MUST** encrypt sensitive data at rest and in transit
+  - **MUST** implement proper audit logging for all security events
+  - **MUST** use HTTPS/TLS for all communications
+  - **MUST** implement proper input validation and sanitization
+
+  #### Monitoring & Compliance
+  - **MUST** implement comprehensive security monitoring
+  - **MUST** log all authentication attempts (success/failure)
+  - **MUST** implement real-time threat detection
+  - **MUST** maintain audit trails for compliance (SOX, PCI-DSS, etc.)
+
+  ### 🏦 Bank-Level Compliance Features
+
+  #### Audit & Compliance
+  - **MUST** log all user actions with correlation IDs
+  - **MUST** implement immutable audit logs
+  - **MUST** provide compliance reporting capabilities
+  - **MUST** maintain data retention policies
+  - **MUST** implement data classification and handling
+
+  #### Risk Management
+  - **MUST** implement fraud detection mechanisms
+  - **MUST** provide risk scoring for transactions
+  - **MUST** implement suspicious activity monitoring
+  - **MUST** maintain incident response procedures
+
+  ### 📊 Production Monitoring & Health Checks
+
+  #### Health Monitoring
+  - **MUST** implement comprehensive health checks for all services
+  - **MUST** provide detailed service status endpoints
+  - **MUST** implement circuit breaker patterns
+  - **MUST** monitor resource usage (CPU, memory, disk, network)
+
+  #### Metrics & Observability
+  - **MUST** implement application metrics (Prometheus format)
+  - **MUST** provide distributed tracing capabilities
+  - **MUST** implement structured logging with correlation IDs
+  - **MUST** monitor business metrics (login success rates, response times)
+
+  ### 🔐 LDAP Integration Guidelines
+
+  #### LDAP Usage Scope
+  - **ONLY** use LDAP for authentication during login
+  - **MUST NOT** use LDAP for user management or RBAC
+  - **MUST** store minimal required user data locally after LDAP authentication
+  - **MUST** implement local user management system for BOT operations
+  - **MUST** validate username existence in LDAP before creating local user
+
+  #### User Data Management
+  - **MUST** store only essential user attributes locally (username, email, full_name, department)
+  - **MUST** implement local user CRUD operations for BOT management
+  - **MUST** implement local RBAC system independent of LDAP
+  - **MUST** provide user management endpoints for BOT administrators
+
+  #### Authentication Flow
+  1. User submits credentials to BOT API
+  2. BOT API authenticates against LDAP
+  3. If successful, validate username exists in LDAP
+  4. Create/update local user record
+  5. Generate JWT tokens for BOT session
+  6. Return tokens only (NO user profile)
+  7. Client calls /me endpoint with valid token to get user profile
+  8. All subsequent operations use local user data and RBAC
+
+  ### 🏗️ SOLID Principles Implementation
+
+  #### Single Responsibility Principle (SRP)
+  - **MUST** ensure each class has only one reason to change
+  - **MUST** separate concerns: controllers handle HTTP, services handle business logic
+  - **MUST** keep methods focused on single functionality
+
+  #### Open/Closed Principle (OCP)
+  - **MUST** design classes to be open for extension, closed for modification
+  - **MUST** use interfaces and abstract classes for extensibility
+  - **MUST** implement strategy pattern where appropriate
+
+  #### Liskov Substitution Principle (LSP)
+  - **MUST** ensure derived classes can substitute base classes
+  - **MUST** maintain contract consistency in inheritance hierarchies
+  - **MUST** use proper abstraction levels
+
+  #### Interface Segregation Principle (ISP)
+  - **MUST** create focused, specific interfaces
+  - **MUST** avoid fat interfaces with many methods
+  - **MUST** split large interfaces into smaller, focused ones
+
+  #### Dependency Inversion Principle (DIP)
+  - **MUST** depend on abstractions, not concrete implementations
+  - **MUST** use dependency injection for loose coupling
+  - **MUST** program to interfaces, not implementations
+
+  ### 📁 Package Structure Guidelines
+
+  #### Domain-Based Organization
+  - **MUST** organize packages by domain, not by technical layer
+  - **MUST** follow structure: `com.bmi.bot.gateway.{domain}.{layer}`
+  - **MUST** group related functionality together
+  - **MUST** avoid deep package nesting
+
+  #### Domain-Scoped Folder Structure (All Services)
+  - **MUST** place code under a domain root with per-layer subfolders.
+  - Java package path pattern:
+    - Gateway: `com.bmi.bot.gateway.{domain}.{layer}`
+    - Core: `com.bmi.bot.core.{domain}.{layer}`
+    - Utility: `com.bmi.bot.utility.{domain}.{layer}`
+  - Filesystem pattern (example for Core `product` scope):
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/controller/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/service/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/service/impl/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/repository/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/entity/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/dto/*`
+    - `api/bot-api/core/src/main/java/com/bmi/bot/core/product/specification/*`
+    - `api/bot-api/core/src/test/java/com/bmi/bot/core/product/*`
+  - **MUST NOT** use generic folders like `application/` for domain code; use the domain name (e.g., `product/`, `rbac/`, `auth/`).
+  - **MUST** keep controller thin; business logic in `service`; persistence in `repository`.
+
+  #### Recommended Structure
+  ```
+  com.bmi.bot.gateway
+  ├── auth/                    # Authentication domain
+  │   ├── controller/
+  │   ├── service/
+  │   ├── dto/
+  │   └── entity/
+  ├── user/                    # User management domain
+  │   ├── controller/
+  │   ├── service/
+  │   ├── dto/
+  │   └── entity/
+  ├── security/                # Security domain
+  │   ├── service/
+  │   ├── dto/
+  │   └── entity/
+  └── common/                  # Shared components
+      ├── config/
+      ├── exception/
+      └── util/
+  ```
+
+  ### 🔍 Code Review Checklist
+  - [ ] Follows Clean Architecture principles
+  - [ ] Uses common module utilities
+  - [ ] Implements proper error handling
+  - [ ] Includes comprehensive tests
+  - [ ] Follows security best practices
+  - [ ] Implements proper logging
+  - [ ] Uses Lombok annotations correctly
+  - [ ] No hardcoded values
+  - [ ] No duplicate code
+  - [ ] Proper exception handling
+  - [ ] Comprehensive documentation
+  - [ ] Performance considerations
+  - [ ] Security validation
+  - [ ] No wildcard imports (.*)
+  - [ ] LDAP used only for authentication
+  - [ ] Local user management implemented
+  - [ ] Local RBAC system implemented
+  - [ ] Service interfaces created
+  - [ ] Service implementations in impl/ folder
+  - [ ] Proper service layer structure
+  - [ ] DTOs in dedicated files, not in controllers
+  - [ ] UTC+0 timezone for all timestamps
+  - [ ] Uses formLogin() for authentication
+  - [ ] LDAP validation before user creation
+  - [ ] Specification pattern for dynamic queries
+  - [ ] Domain-based package structure
+  - [ ] SOLID principles implemented
+  - [ ] No mixed domain logic in controllers
+  - [ ] Migration structure organized by type (DDL/DML/Repeatable)
+  - [ ] Two-step authentication flow implemented (login + /me)
+  - [ ] Login returns tokens only, no user profile
+  - [ ] /me endpoint requires valid authentication
+  - [ ] Migration README documentation included 
+
+  ### 🧠 Enterprise Addendum — Bank-Grade Standards
+
+  #### Security Architecture (Unified Endpoints, Role-Aware Policies)
+  - Single endpoint surface under `/api/**` for both superadmin and regular users (no legacy endpoints).
+  - One consolidated security chain with role-aware policy modules:
+    - AuthenticationManager routes to appropriate provider (superadmin store vs LDAP) behind the same `/api/auth/login` endpoint.
+    - Post-auth filters enforce role-based policies: CSRF entropy, session constraints, rate limits.
+  - Distinct authentication providers/handlers per user type, but hidden behind the same endpoints.
+  - JWT access/refresh with rotation, Redis blacklist; short-lived access tokens.
+  - Enforce session domain allowlist from configuration.
+
+  #### Mandatory Security Headers
+  - HSTS, CSP (nonce-based; no `unsafe-inline`/`unsafe-eval`), X-Frame-Options=DENY,
+    X-Content-Type-Options=nosniff, Referrer-Policy, Permissions-Policy. HTTPS-only.
+
+  #### Authorization & RBAC
+  - Dynamic RBAC to menu level with path + method granularity.
+  - Use `@PreAuthorize("hasPermission(#resource, #action)")` on sensitive endpoints.
+  - Cache permissions in Redis with TTL; invalidate on change.
+
+  #### CSRF & Cookies
+  - CSRF token sizes configurable per user type (admin 256-bit, user 128-bit).
+  - Cookies: `__Host-` prefix, Secure, HttpOnly, SameSite=Strict.
+
+  #### Rate Limiting
+  - Per user type, using Redis token bucket; consider IP + user + client fingerprint.
+  - Limits and windows are configuration-driven; no hardcoded values.
+
+  #### Standard API Contract
+  - All controllers return `ApiResponse<T>` via `ResponseService`.
+  - Include `timestampUtc`, `correlationId`, `status`, `code`, `message`, `data`, `errors`.
+  - HTTP codes: 200/201 success; 400 validation; 401 auth; 403 RBAC; 404 not found; 409 conflict; 422 business rule; 429 rate limit; 5xx server/dependency.
+
+  #### Data & Persistence
+  - UTC+0 everywhere; timezone-aware columns.
+  - Spring Data JPA + `JpaSpecificationExecutor`; avoid native queries when possible.
+  - Flyway with `DDL/`, `DML/`, `Repeatable/` and documented versioning.
+
+  #### Caching & State
+  - Redis for sessions, rate limit, token blacklist, permission caches.
+  - Spring Cache with explicit TTLs; evict on updates.
+
+  #### Observability & Audit
+  - Correlation IDs per request; structured JSON logs without PII; include client IP/domain.
+  - Metrics (Micrometer/Prometheus): auth success/failure, RBAC denials, latency p95/p99, rate-limit hits.
+  - Distributed tracing for external calls.
+  - Separate audit trails for superadmin vs regular users; immutable storage.
+
+  #### Code Quality & Complexity Budgets
+  - Files ≤ 300 LOC; methods ≤ 200 LOC; cyclomatic complexity target ≤ 10.
+  - No duplication; extract to common utilities; no wildcard imports; no hardcoded values.
+  - Constructor injection; service interfaces under `service/`, impl under `service/impl/`.
+
+  #### Build, Testing, Compliance
+  - Unit tests for services/utilities; integration tests for auth/RBAC/persistence.
+  - ≥ 80% coverage; security paths covered.
+  - Static analysis: Checkstyle, SpotBugs, OWASP Dependency-Check, secret scanning.
+  - Performance tests for hot endpoints; document load profiles and SLOs.
+
+  #### Configuration Keys (examples; never hardcode)
+  - `security.superadmin.csrf.token-size-bits`
+  - `security.user.csrf.token-size-bits`
+  - `security.session.cookie-name.admin`, `security.session.cookie-name.user`
+  - `security.allowed-domains`
+  - `security.jwt.access-ttl`, `security.jwt.refresh-ttl`, `security.jwt.issuer`
+  - `ratelimit.admin.*`, `ratelimit.user.*`
+  - `cache.permissions.ttl`, `cache.sessions.ttl`
+
+  ### ✅ PR Checklist — Enterprise
+  - [ ] Unified endpoints with role-aware security policies validated
+  - [ ] No hardcoded secrets/values; configs externalized and documented
+  - [ ] Controllers use `ApiResponse` via `ResponseService` with correct HTTP codes
+  - [ ] `@PreAuthorize("hasPermission(...)")` on sensitive operations
+  - [ ] CSRF strength and session cookies configured per user type
+  - [ ] Security headers enabled (HSTS, CSP, XFO, XCTO, Referrer, Permissions)
+  - [ ] Redis-backed rate limiting and JWT blacklist active
+  - [ ] UTC+0 timestamps; Flyway migrations organized (DDL/DML/Repeatable)
+  - [ ] Repositories use JPA/Specifications; avoid unnecessary native queries
+  - [ ] Structured logs with correlation IDs; metrics and tracing exported
+  - [ ] Tests meet coverage and include security/RBAC scenarios
+  - [ ] Static analysis and dependency checks pass
+
+  ## Feature Standards (Controllers, Services, Repositories) — Apply to All Menus
+
+  The following standards are universal across all feature domains (RBAC, User Management, Security Policies, Authentication flows, etc.). RBAC serves as the reference implementation; replicate the patterns for other menus.
+
+  ### Controllers
+  - Endpoints under `/api/v1/{feature}/**`.
+  - Use request DTOs with `@Valid` (e.g., create/update/assign requests).
+  - Thin controllers: delegate to service; no repository access.
+  - Return responses exclusively via `ResponseService` (`ApiResponse<T>`). Create returns 201; delete returns 204.
+  - Method security with `@PreAuthorize("hasPermission('RESOURCE','ACTION')")`.
+  - Filtering: single `GET` list endpoint accepts `@CriteriaParam Criteria` + `Pageable`, builds `Specification` via the `{Feature}SpecificationBuilder`. No `/search` endpoints.
+  - No ternary or try/catch for business branching; throw `BusinessException` with `HttpStatus` + error code.
+
+  ### Services
+  - Interface in `{feature}/service`, implementation in `{feature}/service/impl` with constructor injection.
+  - Methods return typed DTOs; throw `BusinessException` for errors.
+  - Transactions at service layer only (`@Transactional` per method; readOnly for queries).
+  - Idempotent semantics where applicable (e.g., assignments/links).
+  - Use `{Feature}ErrorCode` enums; no scattered string literals.
+
+  ### Repositories
+  - Use Spring Data JPA with `JpaSpecificationExecutor` for dynamic filtering.
+  - Prefer JPQL constructor expressions and typed projections over `Object[]`.
+  - Provide pageable projection queries with `countQuery`.
+  - Batch aggregate counts via typed projection (e.g., `IdCountProjection { String getId(); long getCount(); }`).
+  - No native queries unless strictly necessary.
+
+  ### DTOs & Projections
+  - `RoleDto`, `PermissionSummaryDto`, `UserRoleSummaryDto` are used end-to-end.
+  - Repository queries project directly into DTOs or typed projections; no manual tuple casting.
+  - Request DTOs live under `rbac/dto/`; no DTOs inside controllers.
+
+  ### Specifications & Filtering
+  - Define `RoleSpecificationBuilder`, `PermissionSpecificationBuilder` using the shared Specification framework.
+  - Convert `Criteria` → `Specification` in controller; always pass `Specification` to service.
+  - Service maps `Page<Entity>` → `Page<DTO>`; aggregate counts via batch queries.
+
+  ### Errors & HTTP Codes
+  - Use `BusinessException(message, RbacErrorCode, HttpStatus)`.
+  - 201 on create, 204 on delete, 404 on missing, 409 on conflicts, 403 on forbidden.
+
+  ### Import Ordering (RBAC)
+  - Two groups only: non-`java.*` imports first (alphabetical), then `java.*` imports (alphabetical). No fully-qualified class usage in code.
+
+  ### Forbidden (RBAC)
+  - No wildcard imports.
+  - No fully-qualified types in code (always import).
+  - No `Object[]` tuple handling in services/controllers.
+  - No repository calls in controllers.
+  - No ternary logic for success/error paths in controllers.
+
+  ### Checklist (RBAC PRs)
+  - [ ] Controller uses request DTOs + `@Valid`; returns `ApiResponse` via `ResponseService`.
+  - [ ] Endpoints secured with `@PreAuthorize("hasPermission('RESOURCE','ACTION')")`.
+  - [ ] GET list endpoints accept `@CriteriaParam Criteria` + `Pageable` and pass `Specification` downstream.
+  - [ ] Service interface + impl; transactions applied; exceptions via `BusinessException` with `RbacErrorCode`.
+  - [ ] Idempotent `assignRole`; `removeRole` deactivates mapping.
+  - [ ] Repositories expose projection queries and typed count projections; no `Object[]` in services.
+  - [ ] Import order = non-java, then java; no FQNs, no wildcard imports.
+
+  ## Knowledge Base — PL & CC Webform Flows (Requirements)
+
+  - **Source scope**: Derived solely from `req/Customer/*.pdf`, `web/prd/*.txt`, and `api/doc/FSD_API_CONTRACT.md` (not code). Customer microsite requires no login and does not use drafts/auto-save/start; submission is single-shot; public endpoints are rate-limited (and may enforce CAPTCHA per feature).
+
+  ### Customer — Personal Loan (PL)
+  - **Eligibility & Entry**: Domicile postal code validation gates the flow.
+    - If not covered → show “Out of Coverage Area” and stop; if postal not found → error, cannot proceed.
+    - Entry is mobile-first; desktop entry should route via QR to mobile per landing behavior.
+  - **Instructions**: Display requirements; user acknowledges to proceed.
+  - **Upload Documents**:
+    - **Required**: ID (KTP/KITAS/Passport), Selfie with ID, Signature, Bank statement front page.
+    - **Optional**: NPWP, Salary slip.
+    - **Validation**: File type/size limits; basic clarity checks; re-upload on failure; preview on success.
+  - **Personal Information**:
+    - **Fields**: full name (or first/middle/last), email, mobile, DOB, birth place, gender, religion, citizenship/nationality, mother’s maiden name, marital status (spouse if married), number of dependents, address blocks (KTP and domicile with RT/RW/ZIP, toggle “same as ID”).
+    - **Validation**: email format (+ optional OTP gate), phone pattern, age range, postal pattern; conditional visibility per dependencies.
+  - **Employment & Income**: job/occupation, employment status, position rank, company details/address, company phone (+ext), industry, length of employment, monthly income, previous company (if short tenure).
+  - **Loan Configuration**: loan amount (min/max), purpose, term/tenor; numeric bounds and required selections.
+  - **Disbursement (Bank Info)**: bank name (from master), account number, account owner; required and formatted.
+  - **Consent & Declarations**: autodebit option (conditional account fields), referral code, promotion consent, Terms & Conditions.
+  - **Review & Submission**: show summary; user confirms; on success show application number and send email confirmation.
+  - **Status Check**: via application number (and DOB/phone last-4 if required) to retrieve status and last update.
+  - **Constraints**: No login; no start/draft/auto-save; validations happen in-flow; submit once at end.
+
+  ### Customer — Credit Card (CC)
+  - **Device & Entry**:
+    - Desktop: show QR and force continue on mobile; mobile direct entry goes to form; opening mobile URL on desktop shows error and redirects to homepage.
+  - **Step 1: Domicile Verification**: postal code coverage check; block on not covered/invalid.
+  - **Step 2: Requirements & Instructions**: checklist; acknowledge to proceed.
+  - **Step 3: Comparison & Selection**: browse card catalog (e.g., myGold/myPlatinum/mySignature), compare benefits/fees/cashback, select card and credit limit band.
+  - **Step 4: Document Upload**: ID (area detection + blur), NPWP (conditional by limit), Selfie (blur), Payslip, Signature; immediate validation + preview.
+  - **Step 5: Personal Information**:
+    - Names (first/middle/last + preferred emboss), mobile (+ 6-digit OTP enabled after email), DOB (yyyymmdd), gender, religion, identity number/type (OCR-assisted), NPWP (conditional), customer category, related-with-bank flag, citizenship/nationality.
+    - Addresses: residence vs correspondence with structured lines and geo lookups; house status; length of stay; landline.
+  - **Step 6: Employment & Financial**: job, employment status (coded), employer, job title (coded), company address/phones, industry, length of work (YYMM), gross monthly income, previous company if tenure < 1 year.
+  - **Step 7: Emergency Contact**: full name, relationship (coded), mobile (prefix normalization), structured address and ZIP.
+  - **Step 8: Additional Card (optional)**: toggle; if yes → additional cardholder identity, relationship, phone, DOB, ID details; cap limit option, amount, effective/expiry dates.
+  - **Step 9: Auto-Payment (optional)**: choose None/Minimum/Full; if selected → Mayapada account number and owner; referral code; insurance consent details as specified.
+  - **Step 10: Declaration & Agreement**: billing/delivery address option; Terms consent captured.
+  - **Final Review & Submission**: summary; submit; success with application number + email confirmation.
+  - **Status Check**: view status by application number (and PII if required).
+  - **Constraints**: No login; no start/draft/auto-save; all validations in-flow; submit at end.
+
+  ### Back Office — PL
+  - **Intake & Queue**: filter/list applications; role-based review queues (Officer/Supervisor/Manager).
+  - **Completeness & Policy**: review field-level statuses, documents, customer info; mark incomplete fields; adjust non-sensitive fields per policy; sensitive fields require customer revision.
+  - **Revision Flow (Customer)**:
+    - Send revision instructions; SLA in calendar days (e.g., 7), parameterized per product.
+    - Automated reminders (e.g., Day 3 and pre-expiry); track responses; accept corrections; re-check.
+    - On SLA expiry without response → auto-reject; email reason; user may re-apply immediately.
+  - **Decision**: approve (with possible supervisor escalation per policy) or reject (with reason); audit and timestamps recorded; reporting/export available.
+
+  ### Back Office — CC
+  - **Intake & Queue**: same patterns as PL; include card selection and limit context.
+  - **Completeness & Policy**: validate OCR-aligned identity data, email OTP match, employment coding, address structuring, card selection and credit limit logic; master lists maintained in Admin.
+  - **Revision & SLA**: same SLA/reminder automation as PL; resend link; handle re-submission and re-check.
+  - **Finalization**: approve for downstream processing (issuer/batch handoff) or reject with reason; notify; audit and export.
+
+  ### System & Automation (Both)
+  - **Public Microsite**: unauthenticated (rate-limited/CAPTCHA as applicable) to: fetch form configuration, presign uploads, submit single-shot applications, and check status.
+  - **Validation & Orchestration**: real-time client-side validations; image clarity/area checks; email OTP gating (CC); back-office validations (CIF/Dukcapil/AML/BI) orchestrated and tracked per FSD.
+  - **Revision SLA Engine**: parameterized SLA per product; reminders; auto-rejection on expiry; immediate re-apply allowed.
+  - **Master Data**: dropdowns (jobs, industries, purposes, banks, geo) managed by Admin for use in microsite.
+  - **Audit, Security, Compliance**: immutable audit trail; PII handling; document encryption/retention; malware checks; env-gated health/metrics.
+  - **Batch/Integration (CC)**: file-based bulk protocol and staging to issuer/Cardworks; status callbacks to BOT; schedulable windows per TSD.
+
+  ### Edge Cases & Handling
+  - **Domicile invalid/not covered**: block with clear guidance.
+  - **Upload invalid**: type/size/blur/area → error and re-upload.
+  - **Missing required fields**: block step with field-level errors; conditional requirements enforced.
+  - **Email OTP (CC)**: OTP required and validated; resend allowed; OTP enabled only after email is filled.
+  - **Optional toggles**: additional card and auto-debit enforce dependent fields when enabled.
+  - **SLA expiry**: auto-reject with notification; allow immediate re-apply.
+  - **Submission success**: confirmation page + application number; email sent.
+
+  ### Non-Functional & Constraints (from PRD/FSD)
+  - **Mobile-first flow**; desktop shows QR to continue on mobile.
+  - **No session persistence**; user may lose progress if tab/browser closed (explicitly accepted constraint).
+  - **Card comparison** and selection UX required (CC).
+  - **File risk checks** (AV/malware) and livenesscam planned; can be client-side or via AV API as available.
+  - **Funnel metrics** instrumented (steps and drop-offs), daily reporting and SLA dashboards for Ops.
+  - **Compliance**: data privacy protocols (document encryption, retention), PCI-DSS/PII handling reviewed; whistle and rewards journeys separate.
+
+globs:
+  - "**/*"
+alwaysApply: true
+---
