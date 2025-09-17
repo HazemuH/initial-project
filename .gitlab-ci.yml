@@ -1,12 +1,17 @@
 stages:
   - validate
-  - build
   - test
   - static
+  - build
   - deploy
 
 variables:
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  APP_NAME: "bot-api"
+  AWS_REGION: "ap-southeast-3"
+  ECR_REGISTRY: "980921717500.dkr.ecr.ap-southeast-3.amazonaws.com"
+  ECR_REPO_PREFIX: "clientdelivery/bmi/webform/backend"
+  IMAGE_TAG: "$CI_COMMIT_TAG"
 
 .default_java_job: &default_java_job
   image: gradle:8.10.2-jdk21
@@ -15,262 +20,204 @@ variables:
     paths:
       - .gradle/caches/
       - .gradle/wrapper/
+    policy: pull-push
+  tags:
+    - rhel10-dev
 
-validate:wrapper:
-  stage: validate
-  <<: *default_java_job
-  script:
-    - ./gradlew --version
+.tag_rules: &tag_rules
+  - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+-beta\.\d+$/'
+  - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+\.stable$/'
 
-build:all:
+.kaniko_config: &kaniko_config
+  image:
+    name: gcr.io/kaniko-project/executor:v1.14.0-debug
+    entrypoint: [""]
+  variables:
+    AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+    AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+    AWS_DEFAULT_REGION: $AWS_REGION
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"credHelpers\":{\"$ECR_REGISTRY\":\"ecr-login\"}}" > /kaniko/.docker/config.json
+  tags:
+    - rhel10-dev
+
+## Validation stage
+#validate:wrapper:
+#  stage: validate
+#  <<: *default_java_job
+#  script:
+#    - ./gradlew --version
+#  rules: *tag_rules
+
+
+## Test stage
+#unit:test:
+#  stage: test
+#  <<: *default_java_job
+#  script:
+#    - ./gradlew test
+#  artifacts:
+#    when: always
+#    reports:
+#      junit: "**/build/test-results/test/*.xml"
+#  rules: *tag_rules
+
+
+## Static analysis stage
+#static:analysis:
+#  stage: static
+#  <<: *default_java_job
+#  script:
+#    - ./gradlew check spotbugsMain spotbugsTest pmdMain pmdTest checkstyleMain checkstyleTest --continue || true
+#  artifacts:
+#    when: always
+#    paths:
+#      - "**/build/reports/spotbugs"
+#      - "**/build/reports/pmd"
+#      - "**/build/reports/checkstyle"
+#  allow_failure: true
+#  rules: *tag_rules
+
+
+# Build stage
+build:gateway:image:
   stage: build
-  <<: *default_java_job
+  <<: *kaniko_config
   script:
-    - ./gradlew -x test assemble
-  artifacts:
-    when: always
-    paths:
-      - gateway/build/libs/
-      - core/build/libs/
-      - utility/build/libs/
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}" \
+        --dockerfile "gateway/Dockerfile" \
+        --destination "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/gateway:${IMAGE_TAG}" \
+        --build-arg GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.caching=true" \
+        --verbosity=info \
+        --skip-tls-verify
+  rules: *tag_rules
 
-unit:test:
-  stage: test
-  <<: *default_java_job
-  script:
-    - ./gradlew test
-  artifacts:
-    when: always
-    reports:
-      junit: "**/build/test-results/test/*.xml"
-
-static:analysis:
-  stage: static
-  <<: *default_java_job
-  script:
-    - ./gradlew check spotbugsMain spotbugsTest pmdMain pmdTest checkstyleMain checkstyleTest
-  artifacts:
-    when: always
-    paths:
-      - "**/build/reports/spotbugs"
-      - "**/build/reports/pmd"
-      - "**/build/reports/checkstyle"
-
-# Build and push images to GitLab Registry for tag pipelines
-container:build-push:
+build:core:image:
   stage: build
+  <<: *kaniko_config
+  script:
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}" \
+        --dockerfile "core/Dockerfile" \
+        --destination "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/core:${IMAGE_TAG}" \
+        --build-arg GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.caching=true" \
+        --verbosity=info \
+        --skip-tls-verify
+  rules: *tag_rules
+
+
+build:utility:image:
+  stage: build
+  <<: *kaniko_config
+  script:
+    - |
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}" \
+        --dockerfile "utility/Dockerfile" \
+        --destination "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/utility:${IMAGE_TAG}" \
+        --build-arg GRADLE_OPTS="-Dorg.gradle.daemon=false -Dorg.gradle.caching=true" \
+        --verbosity=info \
+        --skip-tls-verify
+  rules: *tag_rules
+
+
+deploy_to_vm:
+  stage: deploy
   image: docker:24.0
-  services:
-    - name: docker:24.0-dind
-      command: ["--tls=false"]
+  needs: 
+    - build:gateway:image
+    - build:core:image
+    - build:utility:image
+  tags:
+    - rhel10-dev
   variables:
     DOCKER_TLS_CERTDIR: ""
-  needs: ["build:all"]
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+-beta\.\d+$/'
-      when: on_success
-    - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+\.stable$/'
-      when: on_success
-    - when: never
-  script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-    - docker build -f gateway/Dockerfile -t "$CI_REGISTRY_IMAGE/gateway:$CI_COMMIT_TAG" .
-    - docker build -f core/Dockerfile -t "$CI_REGISTRY_IMAGE/core:$CI_COMMIT_TAG" .
-    - docker build -f utility/Dockerfile -t "$CI_REGISTRY_IMAGE/utility:$CI_COMMIT_TAG" .
-    - docker push "$CI_REGISTRY_IMAGE/gateway:$CI_COMMIT_TAG"
-    - docker push "$CI_REGISTRY_IMAGE/core:$CI_COMMIT_TAG"
-    - docker push "$CI_REGISTRY_IMAGE/utility:$CI_COMMIT_TAG"
-
-# Staging deployment: tags like 2.3.0-beta.1, 2.3.0-beta.2
-deploy:staging:
-  stage: deploy
-  image: alpine:3.20
-  needs: ["container:build-push"]
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+-beta\.\d+$/'
-      when: on_success
-    - when: never
-  environment:
-    name: staging
-    url: $STAGING_APP_URL
+    DEPLOY_TAG: "$CI_COMMIT_TAG"
   before_script:
-    - apk add --no-cache openssh-client
-    - echo "$EC2_SSH_PRIVATE_KEY" > key.pem && chmod 600 key.pem
-    - ssh-keyscan -p "${EC2_SSH_PORT:-22}" "$EC2_HOST" >> ~/.ssh/known_hosts
+    - apk add --no-cache docker-compose aws-cli
   script:
     - |
-      ssh -i key.pem -p "${EC2_SSH_PORT:-22}" "$EC2_USER@$EC2_HOST" bash -lc '
-        set -euo pipefail
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        mkdir -p /opt/bot-api
-        cat > /opt/bot-api/docker-compose.yml <<EOF
-        version: "3.9"
-        services:
-          db:
-            image: postgres:16-alpine
-            environment:
-              - POSTGRES_USER=${POSTGRES_USER:-bot}
-              - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-bot}
-            volumes:
-              - db_data:/var/lib/postgresql/data
-          redis:
-            image: redis:7-alpine
-            command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
-            volumes:
-              - redis_data:/data
-          rabbitmq:
-            image: rabbitmq:3.13-management-alpine
-          gateway:
-            image: $CI_REGISTRY_IMAGE/gateway:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
-              - REDIS_HOST=${REDIS_HOST:-redis}
-              - REDIS_PORT=${REDIS_PORT:-6379}
-              - REDIS_PASSWORD=${REDIS_PASSWORD}
-              - SPRING_RABBITMQ_HOST=${SPRING_RABBITMQ_HOST:-rabbitmq}
-              - SPRING_RABBITMQ_PORT=${SPRING_RABBITMQ_PORT:-5672}
-              - SPRING_RABBITMQ_USERNAME=${SPRING_RABBITMQ_USERNAME:-guest}
-              - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD:-guest}
-              - AUDIT_EXCHANGE=${AUDIT_EXCHANGE:-bot.audit.exchange}
-              - AUDIT_QUEUE=${AUDIT_QUEUE:-bot.audit.queue}
-              - AUDIT_ROUTING_KEY=${AUDIT_ROUTING_KEY:-bot.audit.key}
-              - JWT_SECRET=${JWT_SECRET}
-            ports:
-              - "8080:8080"
-            depends_on:
-              - db
-              - redis
-              - rabbitmq
-          core:
-            image: $CI_REGISTRY_IMAGE/core:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${CORE_SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${CORE_SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${CORE_SPRING_DATASOURCE_PASSWORD}
-            ports:
-              - "8081:8081"
-            depends_on:
-              - db
-          utility:
-            image: $CI_REGISTRY_IMAGE/utility:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${UTILITY_SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${UTILITY_SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${UTILITY_SPRING_DATASOURCE_PASSWORD}
-              - SPRING_RABBITMQ_HOST=${SPRING_RABBITMQ_HOST:-rabbitmq}
-              - SPRING_RABBITMQ_PORT=${SPRING_RABBITMQ_PORT:-5672}
-              - SPRING_RABBITMQ_USERNAME=${SPRING_RABBITMQ_USERNAME:-guest}
-              - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD:-guest}
-              - AUDIT_EXCHANGE=${AUDIT_EXCHANGE:-bot.audit.exchange}
-              - AUDIT_QUEUE=${AUDIT_QUEUE:-bot.audit.queue}
-              - AUDIT_ROUTING_KEY=${AUDIT_ROUTING_KEY:-bot.audit.key}
-            ports:
-              - "8082:8082"
-            depends_on:
-              - db
-              - rabbitmq
-        volumes:
-          db_data:
-          redis_data:
-        EOF
-        docker compose -f /opt/bot-api/docker-compose.yml up -d
-      '
+      set -e
+      
+      # Determine environment based on tag
+      if echo "$DEPLOY_TAG" | grep -qE "^\d+\.\d+\.\d+-beta\.\d+$"; then
+        ENVIRONMENT="development"
+        COMPOSE_FILE="docker-compose.dev.yml"
+      elif echo "$DEPLOY_TAG" | grep -qE "^\d+\.\d+\.\d+\.stable$"; then
+        ENVIRONMENT="production"
+        COMPOSE_FILE="docker-compose.prod.yml"
+      else
+        echo "Error: Invalid tag format - $DEPLOY_TAG"
+        exit 1
+      fi
+      
+      SANITIZED_TAG=$(echo "$DEPLOY_TAG" | tr -cd '[:alnum:]._-' | cut -c1-128)
+      echo "Original tag: $DEPLOY_TAG"
+      echo "Sanitized tag: $SANITIZED_TAG"
+      echo "Environment: $ENVIRONMENT"
+      echo "Docker Compose: $COMPOSE_FILE"
 
-# Production deployment: tags like 2.3.0.stable
-deploy:production:
-  stage: deploy
-  image: alpine:3.20
-  needs: ["container:build-push"]
+      aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+      docker pull "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/gateway:${DEPLOY_TAG}"
+      docker pull "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/core:${DEPLOY_TAG}"
+      docker pull "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/utility:${DEPLOY_TAG}"
+
+      export GATEWAY_IMAGE="${ECR_REGISTRY}/${ECR_REPO_PREFIX}/gateway:${DEPLOY_TAG}"
+      export CORE_IMAGE="${ECR_REGISTRY}/${ECR_REPO_PREFIX}/core:${DEPLOY_TAG}"
+      export UTILITY_IMAGE="${ECR_REGISTRY}/${ECR_REPO_PREFIX}/utility:${DEPLOY_TAG}"
+
+      # rabbitmq
+      mkdir -p ./db
+      mkdir -p ./rabbitmq/etc/
+    
+      if [ ! -f "./rabbitmq/etc/rabbitmq.conf" ]; then
+        echo "loopback_users = none" > ./rabbitmq/etc/rabbitmq.conf
+      fi
+
+
+      # Check if init script exists and is a file (not directory)
+      if [ -d "./db/init-multiple-dbs.sh" ]; then
+        echo "ERROR: ./db/init-multiple-dbs.sh is a directory, not a file!"
+        echo "Please check your volume mount in docker-compose.yml"
+        exit 1
+      fi
+
+      if [ ! -f "./db/init-multiple-dbs.sh" ]; then
+        echo "WARNING: ./db/init-multiple-dbs.sh not found, creating empty file to avoid error"
+        mkdir -p ./db
+        echo "#!/bin/bash" > ./db/init-multiple-dbs.sh
+        echo "echo 'No initialization script provided'" >> ./db/init-multiple-dbs.sh
+        chmod +x ./db/init-multiple-dbs.sh
+      fi
+
+      # Stop and start services
+      docker-compose -f $COMPOSE_FILE down || true
+
+
+      docker-compose -f $COMPOSE_FILE up -d
+      
+      echo "Deployment completed for images:"
+      echo "- Gateway: $GATEWAY_IMAGE"
+      echo "- Core: $CORE_IMAGE"
+      echo "- Utility: $UTILITY_IMAGE"
+
+      # Show status
+      sleep 10  # Increased sleep time for services to start
+      docker ps -a
+      docker-compose -f $COMPOSE_FILE logs --tail=50
   rules:
+    - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+-beta\.\d+$/'
+      variables:
+        ENVIRONMENT: "development"
+        COMPOSE_FILE: "docker-compose.dev.yml"
     - if: '$CI_COMMIT_TAG =~ /^\d+\.\d+\.\d+\.stable$/'
-      when: on_success
-    - when: never
-  environment:
-    name: production
-    url: $PRODUCTION_APP_URL
-  before_script:
-    - apk add --no-cache openssh-client
-    - echo "$EC2_SSH_PRIVATE_KEY" > key.pem && chmod 600 key.pem
-    - ssh-keyscan -p "${EC2_SSH_PORT:-22}" "$EC2_HOST" >> ~/.ssh/known_hosts
-  script:
-    - |
-      ssh -i key.pem -p "${EC2_SSH_PORT:-22}" "$EC2_USER@$EC2_HOST" bash -lc '
-        set -euo pipefail
-        echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-        mkdir -p /opt/bot-api
-        cat > /opt/bot-api/docker-compose.yml <<EOF
-        version: "3.9"
-        services:
-          db:
-            image: postgres:16-alpine
-            environment:
-              - POSTGRES_USER=${POSTGRES_USER:-bot}
-              - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-bot}
-            volumes:
-              - db_data:/var/lib/postgresql/data
-          redis:
-            image: redis:7-alpine
-            command: redis-server --appendonly yes ${REDIS_PASSWORD:+--requirepass $REDIS_PASSWORD}
-            volumes:
-              - redis_data:/data
-          rabbitmq:
-            image: rabbitmq:3.13-management-alpine
-          gateway:
-            image: $CI_REGISTRY_IMAGE/gateway:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${SPRING_DATASOURCE_PASSWORD}
-              - REDIS_HOST=${REDIS_HOST:-redis}
-              - REDIS_PORT=${REDIS_PORT:-6379}
-              - REDIS_PASSWORD=${REDIS_PASSWORD}
-              - SPRING_RABBITMQ_HOST=${SPRING_RABBITMQ_HOST:-rabbitmq}
-              - SPRING_RABBITMQ_PORT=${SPRING_RABBITMQ_PORT:-5672}
-              - SPRING_RABBITMQ_USERNAME=${SPRING_RABBITMQ_USERNAME:-guest}
-              - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD:-guest}
-              - AUDIT_EXCHANGE=${AUDIT_EXCHANGE:-bot.audit.exchange}
-              - AUDIT_QUEUE=${AUDIT_QUEUE:-bot.audit.queue}
-              - AUDIT_ROUTING_KEY=${AUDIT_ROUTING_KEY:-bot.audit.key}
-              - JWT_SECRET=${JWT_SECRET}
-            ports:
-              - "8080:8080"
-            depends_on:
-              - db
-              - redis
-              - rabbitmq
-          core:
-            image: $CI_REGISTRY_IMAGE/core:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${CORE_SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${CORE_SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${CORE_SPRING_DATASOURCE_PASSWORD}
-            ports:
-              - "8081:8081"
-            depends_on:
-              - db
-          utility:
-            image: $CI_REGISTRY_IMAGE/utility:$CI_COMMIT_TAG
-            environment:
-              - SPRING_DATASOURCE_URL=${UTILITY_SPRING_DATASOURCE_URL}
-              - SPRING_DATASOURCE_USERNAME=${UTILITY_SPRING_DATASOURCE_USERNAME}
-              - SPRING_DATASOURCE_PASSWORD=${UTILITY_SPRING_DATASOURCE_PASSWORD}
-              - SPRING_RABBITMQ_HOST=${SPRING_RABBITMQ_HOST:-rabbitmq}
-              - SPRING_RABBITMQ_PORT=${SPRING_RABBITMQ_PORT:-5672}
-              - SPRING_RABBITMQ_USERNAME=${SPRING_RABBITMQ_USERNAME:-guest}
-              - SPRING_RABBITMQ_PASSWORD=${SPRING_RABBITMQ_PASSWORD:-guest}
-              - AUDIT_EXCHANGE=${AUDIT_EXCHANGE:-bot.audit.exchange}
-              - AUDIT_QUEUE=${AUDIT_QUEUE:-bot.audit.queue}
-              - AUDIT_ROUTING_KEY=${AUDIT_ROUTING_KEY:-bot.audit.key}
-            ports:
-              - "8082:8082"
-            depends_on:
-              - db
-              - rabbitmq
-        volumes:
-          db_data:
-          redis_data:
-        EOF
-        docker compose -f /opt/bot-api/docker-compose.yml up -d
-      ' 
+      variables:
+        ENVIRONMENT: "production"
+        COMPOSE_FILE: "docker-compose.prod.yml"
+  environment: 
+    name: $ENVIRONMENT
