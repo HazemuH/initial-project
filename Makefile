@@ -84,13 +84,13 @@ bootrun-%:
 # Docker image build helpers
 
 images-build-gateway:
-	$(DOCKER) build -t $(GATEWAY_IMAGE) gateway
+	$(DOCKER) build -f gateway/Dockerfile -t $(GATEWAY_IMAGE) .
 
 images-build-core:
-	$(DOCKER) build -t $(CORE_IMAGE) core
+	$(DOCKER) build -f core/Dockerfile -t $(CORE_IMAGE) .
 
 images-build-utility:
-	$(DOCKER) build -t $(UTILITY_IMAGE) utility
+	$(DOCKER) build -f utility/Dockerfile -t $(UTILITY_IMAGE) .
 
 images-build-all: images-build-gateway images-build-core images-build-utility
 
