@@ -11,6 +11,18 @@ COMPOSE := docker compose -f $(COMPOSE_FILE)
 SERVICE ?= gateway
 MODULES ?= gateway core utility
 GRADLEW ?= ./gradlew
+DOCKER ?= docker
+
+# Image tags and names (defaults). Compose file expects these env vars.
+ifeq ($(ENV),prod)
+IMAGE_TAG ?= prod
+else
+IMAGE_TAG ?= dev
+endif
+GATEWAY_IMAGE ?= gateway:$(IMAGE_TAG)
+CORE_IMAGE ?= core:$(IMAGE_TAG)
+UTILITY_IMAGE ?= utility:$(IMAGE_TAG)
+COMPOSE_ENV := GATEWAY_IMAGE=$(GATEWAY_IMAGE) CORE_IMAGE=$(CORE_IMAGE) UTILITY_IMAGE=$(UTILITY_IMAGE)
 
 help:
 	@echo "Available targets:"
@@ -69,18 +81,36 @@ build-%:
 bootrun-%:
 	$(GRADLEW) :$*:bootRun --no-daemon
 
+# Docker image build helpers
+
+images-build-gateway:
+	$(DOCKER) build -t $(GATEWAY_IMAGE) gateway
+
+images-build-core:
+	$(DOCKER) build -t $(CORE_IMAGE) core
+
+images-build-utility:
+	$(DOCKER) build -t $(UTILITY_IMAGE) utility
+
+images-build-all: images-build-gateway images-build-core images-build-utility
+
 # Docker Compose lifecycle (single service)
 
 docker-build:
-	$(COMPOSE) build --no-cache $(SERVICE)
+	@case "$(SERVICE)" in \
+		gateway) $(MAKE) images-build-gateway ENV=$(ENV) ;; \
+		core) $(MAKE) images-build-core ENV=$(ENV) ;; \
+		utility) $(MAKE) images-build-utility ENV=$(ENV) ;; \
+		*) echo "Unknown SERVICE=$(SERVICE). Use gateway|core|utility"; exit 1 ;; \
+	esac
 
 # Force rebuild (no cache, pull) and force recreate container(s)
 docker-force:
-	$(COMPOSE) build --no-cache --pull $(SERVICE)
-	$(COMPOSE) up -d --force-recreate --remove-orphans $(SERVICE)
+	$(MAKE) docker-build ENV=$(ENV) SERVICE=$(SERVICE)
+	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(SERVICE)
 
 docker-up:
-	$(COMPOSE) up -d $(SERVICE)
+	$(COMPOSE_ENV) $(COMPOSE) up -d $(SERVICE)
 
 # ENV-aware helpers
 docker-up-dev:
@@ -90,15 +120,15 @@ docker-up-prod:
 	$(MAKE) docker-up ENV=prod SERVICE=$(SERVICE)
 
 docker-down:
-	$(COMPOSE) down
+	$(COMPOSE_ENV) $(COMPOSE) down
 
 docker-logs:
-	$(COMPOSE) logs -f $(SERVICE)
+	$(COMPOSE_ENV) $(COMPOSE) logs -f $(SERVICE)
 
 # Docker Compose lifecycle (per-service pattern)
 
 docker-build-%:
-	$(COMPOSE) build --no-cache $*
+	$(MAKE) docker-build ENV=$(ENV) SERVICE=$*
 
 # ENV-aware per-service helpers (must be before generic docker-up-% for pattern matching)
 docker-up-dev-%:
@@ -109,12 +139,12 @@ docker-up-prod-%:
 
 # Generic per-service up (kept after profile-specific rules)
 docker-up-%:
-	$(COMPOSE) up -d $*
+	$(COMPOSE_ENV) $(COMPOSE) up -d $*
 
 # Force rebuild and recreate for a single service
 docker-force-%:
-	$(COMPOSE) build --no-cache --pull $*
-	$(COMPOSE) up -d --force-recreate --remove-orphans $*
+	$(MAKE) docker-build ENV=$(ENV) SERVICE=$*
+	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $*
 
 # All services shortcuts
 
@@ -122,7 +152,7 @@ build-all:
 	$(GRADLEW) clean build --no-daemon
 
 docker-build-all:
-	$(COMPOSE) build $(MODULES)
+	$(MAKE) images-build-all ENV=$(ENV)
 
 docker-build-dev-all:
 	$(MAKE) docker-build-all ENV=dev
@@ -132,8 +162,8 @@ docker-build-prod-all:
 
 # Force rebuild and recreate for all services
 docker-force-all:
-	$(COMPOSE) build --no-cache --pull $(MODULES)
-	$(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+	$(MAKE) images-build-all ENV=$(ENV)
+	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
 
 docker-dev-force-all:
 	$(MAKE) docker-force-all ENV=dev
@@ -141,12 +171,10 @@ docker-dev-force-all:
 docker-prod-force-all:
 	$(MAKE) docker-force-all ENV=prod
 
-docker-force-all:
-	$(COMPOSE) build --no-cache --pull $(MODULES)
-	$(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+# (removed duplicate docker-force-all definition)
 
 docker-up-all:
-	$(COMPOSE) up -d $(MODULES)
+	$(COMPOSE_ENV) $(COMPOSE) up -d $(MODULES)
 
 # ENV-aware all-services helpers
 docker-dev-up-all:
@@ -156,17 +184,17 @@ docker-prod-up-all:
 	$(MAKE) docker-up-all ENV=prod
 
 docker-logs-all:
-	$(COMPOSE) logs -f $(MODULES)
+	$(COMPOSE_ENV) $(COMPOSE) logs -f $(MODULES)
 
 # Shell helpers
 
 gateway-shell:
-	@cid=$$($(COMPOSE) ps -q gateway); \
+	@cid=$$($(COMPOSE_ENV) $(COMPOSE) ps -q gateway); \
 	if [ -z "$$cid" ]; then echo "gateway is not running"; exit 1; fi; \
 	docker exec -it $$cid sh
 
 shell-%:
-	@cid=$$($(COMPOSE) ps -q $*); \
+	@cid=$$($(COMPOSE_ENV) $(COMPOSE) ps -q $*); \
 	if [ -z "$$cid" ]; then echo "$* is not running"; exit 1; fi; \
 	docker exec -it $$cid sh
 
