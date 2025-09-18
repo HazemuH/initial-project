@@ -12,6 +12,7 @@ SERVICE ?= gateway
 MODULES ?= gateway core utility
 GRADLEW ?= ./gradlew
 DOCKER ?= docker
+NETWORK_NAME ?= shared-network
 
 # Image tags and names (defaults). Compose file expects these env vars.
 ifeq ($(ENV),prod)
@@ -39,6 +40,7 @@ help:
 	@echo "  security              Run OWASP Dependency Check for $(SERVICE)"
 	@echo "  format                Apply code formatting if configured"
 	@echo "  docker-force          Force rebuild (no cache, pull) and force-recreate $(SERVICE) (ENV={dev|prod})"
+	@echo "  docker-network        Ensure external compose network ($(NETWORK_NAME)) exists"
 	@echo "  docker-dev-up-all     Start all services with docker-compose.dev.yml"
 	@echo "  docker-prod-up-all    Start all services with docker-compose.prod.yml"
 	@echo "  docker-dev-force-all  Force rebuild & recreate all (dev compose)"
@@ -94,6 +96,13 @@ images-build-utility:
 
 images-build-all: images-build-gateway images-build-core images-build-utility
 
+# Docker network ensure
+docker-network docker-network-ensure:
+	@$(DOCKER) network inspect $(NETWORK_NAME) >/dev/null 2>&1 || { \
+		echo "Creating network $(NETWORK_NAME)..."; \
+		$(DOCKER) network create $(NETWORK_NAME); \
+	}
+
 # Docker Compose lifecycle (single service)
 
 docker-build:
@@ -106,10 +115,12 @@ docker-build:
 
 # Force rebuild (no cache, pull) and force recreate container(s)
 docker-force:
+	$(MAKE) docker-network-ensure
 	$(MAKE) docker-build ENV=$(ENV) SERVICE=$(SERVICE)
 	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(SERVICE)
 
 docker-up:
+	$(MAKE) docker-network-ensure
 	$(COMPOSE_ENV) $(COMPOSE) up -d $(SERVICE)
 
 # ENV-aware helpers
@@ -139,10 +150,12 @@ docker-up-prod-%:
 
 # Generic per-service up (kept after profile-specific rules)
 docker-up-%:
+	$(MAKE) docker-network-ensure
 	$(COMPOSE_ENV) $(COMPOSE) up -d $*
 
 # Force rebuild and recreate for a single service
 docker-force-%:
+	$(MAKE) docker-network-ensure
 	$(MAKE) docker-build ENV=$(ENV) SERVICE=$*
 	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $*
 
@@ -162,6 +175,7 @@ docker-build-prod-all:
 
 # Force rebuild and recreate for all services
 docker-force-all:
+	$(MAKE) docker-network-ensure
 	$(MAKE) images-build-all ENV=$(ENV)
 	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
 
@@ -174,6 +188,7 @@ docker-prod-force-all:
 # (removed duplicate docker-force-all definition)
 
 docker-up-all:
+	$(MAKE) docker-network-ensure
 	$(COMPOSE_ENV) $(COMPOSE) up -d $(MODULES)
 
 # ENV-aware all-services helpers
