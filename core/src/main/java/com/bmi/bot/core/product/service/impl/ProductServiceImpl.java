@@ -9,6 +9,7 @@ import com.bmi.bot.core.product.entity.ProductEligibilityConfig;
 import com.bmi.bot.core.product.entity.ProductEligibilityStep;
 import com.bmi.bot.core.product.repository.ProductCategoryRepository;
 import com.bmi.bot.core.product.repository.ProductEligibilityConfigRepository;
+import com.bmi.bot.core.product.repository.ProductEligibilityStepRepository;
 import com.bmi.bot.core.product.service.ProductService;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
 import com.bmi.common.specification.criteria.Criteria;
@@ -30,7 +31,8 @@ import java.util.List;
 public class ProductServiceImpl implements ProductService {
 
 	private final ProductCategoryRepository productCategoryRepository;
-	private final ProductEligibilityConfigRepository configRepository;
+    private final ProductEligibilityConfigRepository configRepository;
+    private final ProductEligibilityStepRepository stepRepository;
 	private final EntitySpecificationBuilder<ProductCategory> productCategorySpecificationBuilder;
 
 	@Override
@@ -66,15 +68,19 @@ public class ProductServiceImpl implements ProductService {
 		if (request.getProductCategoryName() != null && !request.getProductCategoryName().isBlank()) {
 			category.setName(request.getProductCategoryName().trim());
 		}
-		ProductEligibilityConfig config = configRepository.findByProductCategory_Id(productCategoryId)
-			.orElseGet(ProductEligibilityConfig::new);
+        ProductEligibilityConfig config = configRepository.findByProductCategory_Id(productCategoryId)
+            .orElseGet(ProductEligibilityConfig::new);
 		config.setProductCategory(category);
 		config.setStatus(Boolean.TRUE.equals(request.getActive()) ? "ACTIVE" : "INACTIVE");
 		config.setTermsAndConditions(request.getTermsAndConditions());
 		config.setInfoBoxEnabled(Boolean.TRUE.equals(request.getInfoBoxEnabled()));
 		config.setInfoBoxDescription(request.getInfoBoxDescription());
 
-		config.getSteps().clear();
+        // Replace all steps atomically: delete existing rows, then insert from request
+        if (config.getId() != null) {
+            stepRepository.deleteByConfigId(config.getId());
+            config.getSteps().clear();
+        }
 		List<ProductEligibilityStep> steps = new ArrayList<>();
 		for (ProductStepDto dto : request.getSteps()) {
 			ProductEligibilityStep step = new ProductEligibilityStep();
@@ -88,7 +94,7 @@ public class ProductServiceImpl implements ProductService {
 		}
 		config.getSteps().addAll(steps);
 
-		ProductEligibilityConfig saved = configRepository.save(config);
+        ProductEligibilityConfig saved = configRepository.save(config);
 		return toConfigResponse(saved);
 	}
 
