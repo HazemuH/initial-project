@@ -117,7 +117,7 @@ services:
       - CORE_SERVICE_URL=http://core:8081
       - UTILITY_SERVICE_URL=http://utility:8082
     volumes:
-      - /opt/sharing:/opt/sharing:rw 
+      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
     ports:
       - "8080:8080"
     depends_on:
@@ -153,7 +153,7 @@ services:
     ports:
       - "8081:8081"
     volumes:
-      - /opt/sharing:/opt/sharing:rw 
+      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
     depends_on:
       db:
         condition: service_healthy
@@ -180,7 +180,7 @@ services:
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
     volumes:
-      - /opt/sharing:/opt/sharing:rw 
+      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
     ports:
       - "8082:8082"
     depends_on:

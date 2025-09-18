@@ -13,6 +13,7 @@ MODULES ?= gateway core utility
 GRADLEW ?= ./gradlew
 DOCKER ?= docker
 NETWORK_NAME ?= shared-network
+SHARE_DIR ?= ./sharing
 
 # Image tags and names (defaults). Compose file expects these env vars.
 ifeq ($(ENV),prod)
@@ -41,6 +42,7 @@ help:
 	@echo "  format                Apply code formatting if configured"
 	@echo "  docker-force          Force rebuild (no cache, pull) and force-recreate $(SERVICE) (ENV={dev|prod})"
 	@echo "  docker-network        Ensure external compose network ($(NETWORK_NAME)) exists"
+	@echo "  docker-share          Ensure host shared dir exists ($(SHARE_DIR))"
 	@echo "  docker-dev-up-all     Start all services with docker-compose.dev.yml"
 	@echo "  docker-prod-up-all    Start all services with docker-compose.prod.yml"
 	@echo "  docker-dev-force-all  Force rebuild & recreate all (dev compose)"
@@ -103,6 +105,9 @@ docker-network docker-network-ensure:
 		$(DOCKER) network create $(NETWORK_NAME); \
 	}
 
+docker-share docker-share-ensure:
+	@mkdir -p $(SHARE_DIR)
+
 # Docker Compose lifecycle (single service)
 
 docker-build:
@@ -115,13 +120,13 @@ docker-build:
 
 # Force rebuild (no cache, pull) and force recreate container(s)
 docker-force:
-	$(MAKE) docker-network-ensure
+	$(MAKE) docker-network-ensure docker-share-ensure
 	$(MAKE) docker-build ENV=$(ENV) SERVICE=$(SERVICE)
-	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(SERVICE)
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(SERVICE)
 
 docker-up:
-	$(MAKE) docker-network-ensure
-	$(COMPOSE_ENV) $(COMPOSE) up -d $(SERVICE)
+	$(MAKE) docker-network-ensure docker-share-ensure
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d $(SERVICE)
 
 # ENV-aware helpers
 docker-up-dev:
@@ -150,14 +155,14 @@ docker-up-prod-%:
 
 # Generic per-service up (kept after profile-specific rules)
 docker-up-%:
-	$(MAKE) docker-network-ensure
-	$(COMPOSE_ENV) $(COMPOSE) up -d $*
+	$(MAKE) docker-network-ensure docker-share-ensure
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d $*
 
 # Force rebuild and recreate for a single service
 docker-force-%:
-	$(MAKE) docker-network-ensure
+	$(MAKE) docker-network-ensure docker-share-ensure
 	$(MAKE) docker-build ENV=$(ENV) SERVICE=$*
-	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $*
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $*
 
 # All services shortcuts
 
@@ -175,9 +180,9 @@ docker-build-prod-all:
 
 # Force rebuild and recreate for all services
 docker-force-all:
-	$(MAKE) docker-network-ensure
+	$(MAKE) docker-network-ensure docker-share-ensure
 	$(MAKE) images-build-all ENV=$(ENV)
-	$(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
 
 docker-dev-force-all:
 	$(MAKE) docker-force-all ENV=dev
@@ -188,8 +193,8 @@ docker-prod-force-all:
 # (removed duplicate docker-force-all definition)
 
 docker-up-all:
-	$(MAKE) docker-network-ensure
-	$(COMPOSE_ENV) $(COMPOSE) up -d $(MODULES)
+	$(MAKE) docker-network-ensure docker-share-ensure
+	SHARE_DIR=$(SHARE_DIR) $(COMPOSE_ENV) $(COMPOSE) up -d $(MODULES)
 
 # ENV-aware all-services helpers
 docker-dev-up-all:
