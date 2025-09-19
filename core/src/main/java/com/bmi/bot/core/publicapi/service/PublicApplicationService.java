@@ -1,6 +1,12 @@
 package com.bmi.bot.core.publicapi.service;
 
-import com.bmi.bot.core.publicapi.dto.*;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationStatusResponse;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitRequest;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitResponse;
+import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
+import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
+import com.bmi.bot.core.publicapi.dto.PublicMastersResponse;
+import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
 
 public interface PublicApplicationService {
     PublicBootstrapResponse bootstrap(String categoryCode, String variantCode);

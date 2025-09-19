@@ -1,6 +1,12 @@
 package com.bmi.bot.core.publicapi.service.impl;
 
-import com.bmi.bot.core.publicapi.dto.*;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationStatusResponse;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitRequest;
+import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitResponse;
+import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
+import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
+import com.bmi.bot.core.publicapi.dto.PublicMastersResponse;
+import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
 import com.bmi.bot.core.publicapi.entity.FormField;
 import com.bmi.bot.core.publicapi.entity.FormSchema;
 import com.bmi.bot.core.publicapi.entity.FormStep;
@@ -25,6 +31,10 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
     private final FormSchemaRepository formSchemaRepository;
     private final FormStepRepository formStepRepository;
     private final FormFieldRepository formFieldRepository;
+    private final com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository customerApplicationRepository;
+    private final com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository applicationTimelineRepository;
+    private final com.bmi.bot.core.publicapi.repository.RevisionRequestRepository revisionRequestRepository;
+    private final com.bmi.bot.core.publicapi.repository.RevisionItemRepository revisionItemRepository;
 
     @Override
     public PublicBootstrapResponse bootstrap(String categoryCode, String variantCode) {
@@ -92,13 +102,21 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
     @Override
     public PublicApplicationSubmitResponse submit(String categoryCode, PublicApplicationSubmitRequest request) {
         String appNo = categoryCode + "-" + UUID.randomUUID();
+        // Persist application minimal
+        com.bmi.bot.core.publicapi.entity.CustomerApplication app = new com.bmi.bot.core.publicapi.entity.CustomerApplication();
+        app.setApplicationNo(appNo);
+        app.setCategoryCode(categoryCode);
+        app.setStatus("IN_REVIEW");
+        app.setPayloadJson("{}");
+        customerApplicationRepository.save(app);
         return new PublicApplicationSubmitResponse(appNo, OffsetDateTime.now().toString());
     }
 
     @Override
     public PublicApplicationStatusResponse status(String categoryCode, String applicationNo) {
-        PublicApplicationStatusResponse s = new PublicApplicationStatusResponse();
-        s.setStatus("IN_REVIEW");
+        var s = new PublicApplicationStatusResponse();
+        var app = customerApplicationRepository.findByApplicationNo(applicationNo).orElse(null);
+        s.setStatus(app != null ? app.getStatus() : "NOT_FOUND");
         s.setLastUpdateUtc(OffsetDateTime.now().toString());
         return s;
     }
@@ -110,6 +128,9 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
 
     @Override
     public boolean submitRevision(String categoryCode, String applicationNo, PublicRevisionRequest request) {
+        var app = customerApplicationRepository.findByApplicationNo(applicationNo).orElse(null);
+        if (app == null) return false;
+        // Persist a revision request header if needed; here we just acknowledge
         return true;
     }
 }
