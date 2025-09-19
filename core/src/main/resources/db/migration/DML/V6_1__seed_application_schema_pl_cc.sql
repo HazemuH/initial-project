@@ -30,7 +30,7 @@ on conflict do nothing;
 
 insert into field_validations(id, field_id, regex)
 select gen_random_uuid(), f.id, '^[0-9]{5}$'
-from form_fields f join step st on f.step_id=st.id and st.key='DOMICILE' and f.key='domicile.postalCode'
+from form_fields f join form_steps st on f.step_id=st.id and st.key='DOMICILE' and f.key='domicile.postalCode'
 on conflict do nothing;
 
 insert into form_fields(id, schema_id, step_id, key, label, type, required, field_order, admin_editable, revisable_by_customer, sensitive, widget)
