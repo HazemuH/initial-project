@@ -7,6 +7,7 @@ import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
 import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
 import com.bmi.bot.core.publicapi.dto.PublicMastersResponse;
 import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
+import com.bmi.bot.core.publicapi.service.PublicApplicationService;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +16,15 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+
 import java.util.Map;
 
 @RestController
@@ -25,15 +34,14 @@ import java.util.Map;
 public class PublicApplicationController {
 
     private final ResponseService responseService;
+    private final PublicApplicationService publicApplicationService;
 
     @GetMapping("/bootstrap")
     @Operation(summary = "Bootstrap configuration and schema for the given category/variant")
     public ResponseEntity<ApiResponse<PublicBootstrapResponse>> bootstrap(
             @PathVariable String categoryCode,
             @RequestParam(required = false) String variant) {
-        // Placeholder minimal response; to be implemented with real composition
-        PublicBootstrapResponse payload = new PublicBootstrapResponse();
-        payload.setConfigVersion(categoryCode.toLowerCase() + "-bootstrap-1");
+        PublicBootstrapResponse payload = publicApplicationService.bootstrap(categoryCode, variant);
         return responseService.toResponse(ApiResponse.success(payload, "OK"));
     }
 
@@ -42,9 +50,7 @@ public class PublicApplicationController {
     public ResponseEntity<ApiResponse<PublicCoverageResponse>> coverage(
             @PathVariable String categoryCode,
             @RequestParam String postal) {
-        PublicCoverageResponse resp = new PublicCoverageResponse();
-        resp.setCovered(true);
-        resp.setAreaName("Sample Area");
+        PublicCoverageResponse resp = publicApplicationService.coverage(categoryCode, postal);
         return responseService.toResponse(ApiResponse.success(resp, "OK"));
     }
 
@@ -53,7 +59,7 @@ public class PublicApplicationController {
     public ResponseEntity<ApiResponse<PublicMastersResponse>> masters(
             @PathVariable String categoryCode,
             @RequestParam String keys) {
-        PublicMastersResponse resp = new PublicMastersResponse();
+        PublicMastersResponse resp = publicApplicationService.masters(categoryCode, keys);
         return responseService.toResponse(ApiResponse.success(resp, "OK"));
     }
 
@@ -72,8 +78,7 @@ public class PublicApplicationController {
     public ResponseEntity<ApiResponse<PublicApplicationSubmitResponse>> submit(
             @PathVariable String categoryCode,
             @Valid @RequestBody PublicApplicationSubmitRequest request) {
-        PublicApplicationSubmitResponse resp = new PublicApplicationSubmitResponse(
-                categoryCode + "-" + java.util.UUID.randomUUID(), java.time.OffsetDateTime.now().toString());
+        PublicApplicationSubmitResponse resp = publicApplicationService.submit(categoryCode, request);
         return responseService.toResponse(ApiResponse.success(resp, "Submitted"));
     }
 
@@ -82,9 +87,7 @@ public class PublicApplicationController {
     public ResponseEntity<ApiResponse<PublicApplicationStatusResponse>> status(
             @PathVariable String categoryCode,
             @PathVariable String applicationNo) {
-        PublicApplicationStatusResponse resp = new PublicApplicationStatusResponse();
-        resp.setStatus("IN_REVIEW");
-        resp.setLastUpdateUtc(java.time.OffsetDateTime.now().toString());
+        PublicApplicationStatusResponse resp = publicApplicationService.status(categoryCode, applicationNo);
         return responseService.toResponse(ApiResponse.success(resp, "OK"));
     }
 
@@ -93,7 +96,8 @@ public class PublicApplicationController {
     public ResponseEntity<ApiResponse<PublicApplicationStatusResponse.RevisionInfo>> revisionGet(
             @PathVariable String categoryCode,
             @PathVariable String applicationNo) {
-        return responseService.toResponse(ApiResponse.success(null, "OK"));
+        var info = publicApplicationService.getRevision(categoryCode, applicationNo);
+        return responseService.toResponse(ApiResponse.success(info, "OK"));
     }
 
     @PostMapping("/applications/{applicationNo}/revision")
@@ -102,7 +106,8 @@ public class PublicApplicationController {
             @PathVariable String categoryCode,
             @PathVariable String applicationNo,
             @Valid @RequestBody PublicRevisionRequest request) {
-        return responseService.toResponse(ApiResponse.success(Map.of("accepted", Boolean.TRUE), "Accepted"));
+        boolean ok = publicApplicationService.submitRevision(categoryCode, applicationNo, request);
+        return responseService.toResponse(ApiResponse.success(Map.of("accepted", ok), "Accepted"));
     }
 }
 
