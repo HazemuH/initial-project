@@ -37,11 +37,10 @@ public class PublicApplicationController {
     private final PublicApplicationService publicApplicationService;
 
     @GetMapping("/bootstrap")
-    @Operation(summary = "Bootstrap configuration and schema for the given category/variant")
+    @Operation(summary = "Bootstrap configuration and schema for the given category")
     public ResponseEntity<ApiResponse<PublicBootstrapResponse>> bootstrap(
-            @PathVariable String categoryCode,
-            @RequestParam(required = false) String variant) {
-        PublicBootstrapResponse payload = publicApplicationService.bootstrap(categoryCode, variant);
+            @PathVariable String categoryCode) {
+        PublicBootstrapResponse payload = publicApplicationService.bootstrap(categoryCode);
         return responseService.toResponse(ApiResponse.success(payload, "OK"));
     }
 
@@ -67,10 +66,10 @@ public class PublicApplicationController {
     @Operation(summary = "Upload a file and get fileId")
     public ResponseEntity<ApiResponse<Map<String, String>>> upload(
             @PathVariable String categoryCode,
-            @RequestPart("file") byte[] file,
+            @RequestPart("file") org.springframework.web.multipart.MultipartFile file,
             @RequestPart("docType") String docType) {
-        // Stub: in real impl use storage service, re-use existing FileController if needed
-        return responseService.toResponse(ApiResponse.success(Map.of("fileId", java.util.UUID.randomUUID().toString()), "Uploaded"));
+        String fileId = publicApplicationService.storeFile(categoryCode, docType, file);
+        return responseService.toResponse(ApiResponse.success(Map.of("fileId", fileId), "Uploaded"));
     }
 
     @PostMapping("/applications")

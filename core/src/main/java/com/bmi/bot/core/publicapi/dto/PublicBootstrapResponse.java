@@ -1,11 +1,13 @@
 package com.bmi.bot.core.publicapi.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.util.List;
 import java.util.Map;
 
 @Data
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class PublicBootstrapResponse {
     private String configVersion;
     private ProductInfo product;

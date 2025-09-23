@@ -1,9 +1,14 @@
 package com.bmi.bot.core.publicapi.service.impl;
 
+import com.bmi.bot.core.product.entity.ProductEligibilityStep;
+import com.bmi.bot.core.product.repository.ProductCategoryRepository;
+import com.bmi.bot.core.product.repository.ProductEligibilityConfigRepository;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationStatusResponse;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitRequest;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitResponse;
 import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
+import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse.Category;
+import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse.StepOutline;
 import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
 import com.bmi.bot.core.publicapi.dto.PublicMastersResponse;
 import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
@@ -14,10 +19,12 @@ import com.bmi.bot.core.publicapi.repository.FormFieldRepository;
 import com.bmi.bot.core.publicapi.repository.FormSchemaRepository;
 import com.bmi.bot.core.publicapi.repository.FormStepRepository;
 import com.bmi.bot.core.publicapi.service.PublicApplicationService;
+import com.bmi.bot.core.publicapi.service.PublicFileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,12 +42,41 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
     private final com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository applicationTimelineRepository;
     private final com.bmi.bot.core.publicapi.repository.RevisionRequestRepository revisionRequestRepository;
     private final com.bmi.bot.core.publicapi.repository.RevisionItemRepository revisionItemRepository;
+    private final PublicFileStorageService publicFileStorageService;
+    private final ProductCategoryRepository productCategoryRepository;
+    private final ProductEligibilityConfigRepository productEligibilityConfigRepository;
 
     @Override
-    public PublicBootstrapResponse bootstrap(String categoryCode, String variantCode) {
+    public PublicBootstrapResponse bootstrap(String categoryCode) {
         FormSchema schema = formSchemaRepository.findFirstByCategoryCodeAndActiveIsTrueOrderByCreatedAtDesc(categoryCode)
                 .orElse(null);
         PublicBootstrapResponse res = new PublicBootstrapResponse();
+        // Populate product/category from product tables by path variable (e.g., PL)
+        productCategoryRepository.findByCode(categoryCode.toUpperCase()).ifPresent(cat -> {
+            PublicBootstrapResponse.ProductInfo info = new PublicBootstrapResponse.ProductInfo();
+            Category catDto = new Category();
+            catDto.setCode(cat.getCode());
+            catDto.setName(cat.getName());
+            // Try to enrich with eligibility config
+            productEligibilityConfigRepository.findByProductCategory_Id(cat.getId()).ifPresent(cfg -> {
+                catDto.setTncHtml(cfg.getTermsAndConditions());
+                catDto.setInstructionHtml(cfg.getInfoBoxDescription());
+                if (cfg.getSteps() != null && !cfg.getSteps().isEmpty()) {
+                    List<StepOutline> outlines = cfg.getSteps().stream()
+                            .sorted(Comparator.comparing(ProductEligibilityStep::getStepNumber))
+                            .map(s -> {
+                                StepOutline o = new StepOutline();
+                                o.setStepNumber(s.getStepNumber());
+                                o.setDescription(s.getDescription());
+                                return o;
+                            })
+                            .collect(Collectors.toList());
+                    catDto.setSteps(outlines);
+                }
+            });
+            info.setCategory(catDto);
+            res.setProduct(info);
+        });
         if (schema != null) {
             res.setConfigVersion(schema.getConfigVersion());
             PublicBootstrapResponse.Schema s = new PublicBootstrapResponse.Schema();
@@ -64,7 +100,14 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                 dto.setAdminEditable(Boolean.TRUE.equals(f.getAdminEditable()));
                 dto.setRevisableByCustomer(Boolean.TRUE.equals(f.getRevisableByCustomer()));
                 dto.setSensitivity(Map.of("sensitive", Boolean.TRUE.equals(f.getSensitive())));
-                dto.setUi(Map.of("widget", f.getWidget(), "placeholder", f.getPlaceholder()));
+                Map<String, Object> ui = new HashMap<>();
+                if (f.getWidget() != null) {
+                    ui.put("widget", f.getWidget());
+                }
+                if (f.getPlaceholder() != null) {
+                    ui.put("placeholder", f.getPlaceholder());
+                }
+                dto.setUi(ui);
                 return dto;
             }).collect(Collectors.toList()));
             res.setSchema(s);
@@ -132,6 +175,11 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         if (app == null) return false;
         // Persist a revision request header if needed; here we just acknowledge
         return true;
+    }
+
+    @Override
+    public String storeFile(String categoryCode, String docType, org.springframework.web.multipart.MultipartFile file) {
+        return publicFileStorageService.store(file, categoryCode, docType);
     }
 }
 
