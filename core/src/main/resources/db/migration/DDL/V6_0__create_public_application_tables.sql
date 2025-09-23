@@ -19,7 +19,7 @@ create table if not exists form_steps (
     key varchar(64) not null,
     title varchar(128) not null,
     step_order int not null,
-    unique(schema_id, key)
+    unique(schema_id, key),
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -58,7 +58,7 @@ create table if not exists field_validations (
     max_numeric numeric(18,2),
     min_length int,
     max_length int,
-    regex varchar(256)
+    regex varchar(256),
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -71,7 +71,7 @@ create table if not exists field_options (
     field_id varchar(36) not null references form_fields(id) on delete cascade,
     value varchar(256) not null,
     label varchar(256) not null,
-    option_order int not null default 0
+    option_order int not null default 0,
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -86,7 +86,7 @@ create table if not exists field_option_providers (
     query_param varchar(64),
     min_chars int,
     debounce_ms int,
-    cache_ttl_sec int
+    cache_ttl_sec int,
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -101,7 +101,7 @@ create table if not exists field_file_constraints (
     max_size_mb int,
     min_width int,
     min_height int,
-    blur_score_min numeric(3,2)
+    blur_score_min numeric(3,2),
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -116,7 +116,7 @@ create table if not exists field_visibility_rules (
     op varchar(8) not null,
     value varchar(256),
     group_key varchar(64),
-    logic varchar(8) not null default 'AND'
+    logic varchar(8) not null default 'AND',
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
     updated_at timestamptz default (current_timestamp at time zone 'UTC'),
@@ -130,7 +130,7 @@ create table if not exists customer_applications (
     application_no varchar(64) not null unique,
     category_code varchar(32) not null,
     status varchar(32) not null,
-    payload_json jsonb not null,
+    payload_json text not null,
     submitted_at timestamptz not null default (current_timestamp at time zone 'UTC'),
     created_at timestamptz default (current_timestamp at time zone 'UTC'),
     created_by varchar(64),
