@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -39,6 +40,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
 import org.springframework.session.web.http.HttpSessionIdResolver;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Collections;
 
 import javax.crypto.spec.SecretKeySpec;
@@ -63,6 +65,7 @@ import javax.crypto.spec.SecretKeySpec;
 @EnableWebSecurity
 @EnableMethodSecurity(prePostEnabled = true, securedEnabled = true, jsr250Enabled = true)
 @RequiredArgsConstructor
+@EnableConfigurationProperties(CorsProperties.class)
 public class SecurityConfig {
 
     private final LoginSuccessHandler loginSuccessHandler;
@@ -71,6 +74,7 @@ public class SecurityConfig {
     private final IpWhitelistFilter ipWhitelistFilter;
     private final ObjectMapper objectMapper;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
+    private final org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource;
 
     @Value("${security.require-https:true}")
     private boolean requireHttps;
@@ -97,9 +101,9 @@ public class SecurityConfig {
                 .anyRequest().hasRole("SUPERADMIN"))
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()));
         
-        SecurityConfigHelper.applyCommonCors(http);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         
         return http.build();
@@ -116,7 +120,7 @@ public class SecurityConfig {
                 .ignoringRequestMatchers(new AntPathRequestMatcher("/api/v1/auth/login", "POST"))
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
             )
-            .cors(cors -> cors.configurationSource(SecurityConfigHelper.corsConfigurationSource()))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             )
@@ -153,8 +157,10 @@ public class SecurityConfig {
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
+                .requestMatchers("/api/v1/core/public/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt
@@ -162,7 +168,6 @@ public class SecurityConfig {
                     .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
-        SecurityConfigHelper.applyCommonCors(http);
         SecurityConfigHelper.applyCommonExceptionHandling(http, "Admin API", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
@@ -184,6 +189,7 @@ public class SecurityConfig {
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
                 .anyRequest().authenticated())
@@ -193,7 +199,6 @@ public class SecurityConfig {
                     .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
-        SecurityConfigHelper.applyCommonCors(http);
         SecurityConfigHelper.applyCommonExceptionHandling(http, "BOT API", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
@@ -215,12 +220,14 @@ public class SecurityConfig {
             .addFilterBefore(ipWhitelistFilter, UsernamePasswordAuthenticationFilter.class)
             .csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .securityContext(sc -> sc.securityContextRepository(new NullSecurityContextRepository()))
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/favicon.ico", "/robots.txt").permitAll()
                 .requestMatchers("/api/v1/auth/refresh").permitAll()
+                .requestMatchers("/api/v1/public/**").permitAll()
                 .anyRequest().hasAnyRole("SUPERADMIN", "USER"))
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt
@@ -228,7 +235,6 @@ public class SecurityConfig {
                     .jwtAuthenticationConverter(customJwtAuthenticationConverter)));
 
         // Apply common security configurations
-        SecurityConfigHelper.applyCommonCors(http);
         SecurityConfigHelper.applyCommonExceptionHandling(http, "Default", customAccessDeniedHandler);
         SecurityConfigHelper.applyCommonSecurityHeaders(http);
         if (requireHttps) {
@@ -309,6 +315,20 @@ public class SecurityConfig {
      * JWT Decoder Bean - Critical for JWT authentication to work
      * This was missing and causing the 403 errors
      */
+    @Bean
+    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
+        org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+        configuration.setAllowedOriginPatterns(properties.getAllowedOriginPatterns());
+        configuration.setAllowedMethods(properties.getAllowedMethods());
+        configuration.setAllowedHeaders(properties.getAllowedHeaders());
+        configuration.setExposedHeaders(properties.getExposedHeaders());
+        configuration.setAllowCredentials(properties.isAllowCredentials());
+        configuration.setMaxAge(Duration.ofSeconds(properties.getMaxAgeSeconds()));
+        org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
     @Bean
     public JwtDecoder jwtDecoder() {
         log.info("Configuring JWT decoder with secret key, issuer: {}, audience: {}", jwtIssuer, jwtAudience);
