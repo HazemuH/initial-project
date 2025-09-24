@@ -26,3 +26,5 @@ public interface GeoZipSpecificationBuilder extends EntitySpecificationBuilder<G
 }
 
 
+
+
