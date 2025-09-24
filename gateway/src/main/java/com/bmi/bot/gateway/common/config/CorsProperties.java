@@ -2,6 +2,7 @@ package com.bmi.bot.gateway.common.config;
 
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
@@ -10,6 +11,7 @@ import java.util.List;
 
 @Getter
 @Setter
+@ToString
 @Validated
 @ConfigurationProperties(prefix = "security.cors")
 public class CorsProperties {
@@ -32,5 +34,7 @@ public class CorsProperties {
 
     private long maxAgeSeconds = 3600;
 }
+
+
 
 
