@@ -318,6 +318,7 @@ public class SecurityConfig {
     @Bean
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+        log.info("Configuring CORS with properties: {}", properties);
         configuration.setAllowedOriginPatterns(properties.getAllowedOriginPatterns());
         configuration.setAllowedMethods(properties.getAllowedMethods());
         configuration.setAllowedHeaders(properties.getAllowedHeaders());
