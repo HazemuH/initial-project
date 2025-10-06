@@ -1,5 +1,6 @@
 package com.bmi.bot.core.common.exception;
 
+import com.bmi.common.error.CommonValidationErrorCode;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiError;
 import com.bmi.common.web.wrapper.ApiResponse;
@@ -83,4 +84,13 @@ public class GlobalExceptionHandler {
 			.withPath(request.getRequestURI());
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
 	}
+
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleValidationException(ValidationException ex, HttpServletRequest request) {
+        log.warn("Validation failed at {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiResponse<Object> body = responseService.error("Validation failed", ex.getErrors());
+        body.setErrorCode(CommonValidationErrorCode.VALIDATION_ERROR.name());
+        body.setErrorId(java.util.UUID.randomUUID().toString());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
 }

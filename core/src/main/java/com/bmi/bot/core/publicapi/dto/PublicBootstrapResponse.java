@@ -1,8 +1,11 @@
 package com.bmi.bot.core.publicapi.dto;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +18,7 @@ public class PublicBootstrapResponse {
     private UploadSection upload;
     private Map<String, Object> masters;
     private Flags flags;
+    private Map<String, Object> additionalProperties;
 
     @Data
     public static class ProductInfo {
@@ -86,6 +90,19 @@ public class PublicBootstrapResponse {
     @Data
     public static class Flags {
         private boolean emailOtpEnabled;
+    }
+
+    @JsonAnySetter
+    public void setAdditionalProperty(String key, Object value) {
+        if (this.additionalProperties == null) {
+            this.additionalProperties = new HashMap<>();
+        }
+        this.additionalProperties.put(key, value);
+    }
+
+    @JsonAnyGetter
+    public Map<String, Object> getAdditionalProperties() {
+        return this.additionalProperties;
     }
 }
 

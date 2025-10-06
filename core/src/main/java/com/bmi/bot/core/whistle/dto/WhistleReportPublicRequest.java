@@ -1,26 +1,38 @@
 package com.bmi.bot.core.whistle.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
 public class WhistleReportPublicRequest {
-    private String productCategoryCode; // optional
-    private String reporterName; // optional
-    private String reporterEmail; // optional
-    private String reporterPhone; // optional
     @NotBlank
-    private String category; // Fraud | Pelanggaran Kode Etik | Benturan Kepentingan | Pelanggaran Hukum | Lainnya
-    private String reportedPersonName; // optional
-    private String reportedPersonPosition; // optional
+    @Size(min = 3, message = "reporterName must be at least 3 characters")
+    private String reporterName;
     @NotBlank
-    private String timeOfIncident; // free text period/date as per form
+    @Email(message = "reporterEmail must be a valid email")
+    private String reporterEmail;
     @NotBlank
-    private String location; // free text
+    @Pattern(regexp = "^\\+?\\d{8,15}$", message = "reporterPhone must be 8-15 digits, optional leading +")
+    private String reporterPhone;
+    @NotNull
+    private WhistleCategory category; // Enum
     @NotBlank
-    private String chronology; // Kronologis Kejadian
-    private String nominal; // optional, free text amount
+    @Size(min = 3, message = "reportedPersonName must be at least 3 characters")
+    private String reportedPersonName;
+    @NotBlank
+    private String reportedPersonPosition;
+    @NotBlank
+    private String timeOfIncident;
+    @NotBlank
+    private String location;
+    @NotBlank
+    private String chronology;
+    @NotBlank
+    private String nominal;
     private String attachmentFileId;
-    @NotBlank
     private String captchaToken;
 }

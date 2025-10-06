@@ -1,18 +1,35 @@
 package com.bmi.bot.core.publicapi.dto;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.util.Map;
 
 @Data
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class PublicApplicationSubmitRequest {
     private String identityType;
-    private Map<String, String> documents; // docType -> fileId
+    // documents: docType -> fileId
+    private Map<String, String> documents;
+
     private Map<String, Object> personal;
     private Map<String, Object> employment;
-    private Map<String, Object> loan;
+    private Map<String, Object> ktpAddress;
+    private Boolean sameAsId;
+    private Map<String, Object> domicileAddress;
+    private Map<String, Object> emergency;
+    private Map<String, Object> additional;
+
+    // Accept both "loan" and "facility" from clients, persist as "facility"
+    @JsonAlias({"loan", "facility"})
+    private Map<String, Object> facility;
+
     private Map<String, Object> disbursement;
-    private Map<String, Object> consent;
+
+    // Accept both "consent" and "flags" from clients, persist as "flags"
+    @JsonAlias({"consent", "flags"})
+    private Map<String, Object> flags;
 }
 
 
