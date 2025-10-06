@@ -53,6 +53,13 @@ public class PlAdminApplicationController {
         return responseService.toResponse(ApiResponse.success(service.get(CATEGORY, applicationNo), "OK"));
     }
 
+    @GetMapping("/id/{id}")
+    @PreAuthorize("hasPermission('PL_APPLICATION','READ')")
+    @Operation(summary = "Get PL application by id")
+    public ResponseEntity<ApiResponse<ApplicationDetailDto>> getById(@PathVariable String id) {
+        return responseService.toResponse(ApiResponse.success(service.getById(CATEGORY, id), "OK"));
+    }
+
     @PutMapping("/{applicationNo}")
     @PreAuthorize("hasPermission('PL_APPLICATION','UPDATE')")
     @Operation(summary = "Update PL application payload (allowed fields per policy)")

@@ -53,6 +53,13 @@ public class CcAdminApplicationController {
         return responseService.toResponse(ApiResponse.success(service.get(CATEGORY, applicationNo), "OK"));
     }
 
+    @GetMapping("/id/{id}")
+    @PreAuthorize("hasPermission('CC_APPLICATION','READ')")
+    @Operation(summary = "Get CC application by id")
+    public ResponseEntity<ApiResponse<ApplicationDetailDto>> getById(@PathVariable String id) {
+        return responseService.toResponse(ApiResponse.success(service.getById(CATEGORY, id), "OK"));
+    }
+
     @PutMapping("/{applicationNo}")
     @PreAuthorize("hasPermission('CC_APPLICATION','UPDATE')")
     @Operation(summary = "Update CC application payload (allowed fields per policy)")

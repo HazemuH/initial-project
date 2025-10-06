@@ -11,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 public interface ApplicationAdminService {
     Page<ApplicationSummaryDto> list(String categoryCode, Criteria criteria, Pageable pageable);
     ApplicationDetailDto get(String categoryCode, String applicationNo);
+    ApplicationDetailDto getById(String categoryCode, String id);
     ApplicationDetailDto update(String categoryCode, String applicationNo, String payloadJson);
     void delete(String categoryCode, String applicationNo);
     ApplicationDetailDto decide(String categoryCode, String applicationNo, DecisionRequest req);
