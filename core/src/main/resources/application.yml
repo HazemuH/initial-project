@@ -76,6 +76,25 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
+captcha:
+  whistle:
+    enabled: ${CAPTCHA_WHISTLE_ENABLED:false}
+
+storage:
+  s3:
+    endpoint: ${S3_ENDPOINT:https://bmi-static.sobatbisnis.com}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:developer}
+    secret-key: ${S3_SECRET_KEY:devpassword123}
+    bucket-public: ${PUBLIC_UPLOAD_S3_BUCKET:bmi-bucket}
+    force-path-style: ${S3_FORCE_PATH_STYLE:true}
+
+applications:
+  revision:
+    sla-days:
+      pl: ${PL_REVISION_SLA_DAYS:7}
+      cc: ${CC_REVISION_SLA_DAYS:7}
+
 # Environment-specific overrides
 ---
 spring:
