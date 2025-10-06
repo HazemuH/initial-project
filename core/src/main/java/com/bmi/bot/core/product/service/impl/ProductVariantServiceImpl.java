@@ -48,6 +48,14 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         v.setStatus(request.getStatus() != null ? request.getStatus() : "ACTIVE");
         v.setCoverImageFileId(request.getCoverImageFileId());
         v.setIsActive(request.getIsActive());
+        if (request.getSequence() != null) {
+            // Insert at specific position: shift up from that position
+            variantRepository.shiftUpFrom(category.getId(), Math.max(0, request.getSequence()));
+            v.setSequence(Math.max(0, request.getSequence()));
+        } else {
+            int maxSeq = variantRepository.maxSequenceByCategory(category.getId());
+            v.setSequence(maxSeq + 1);
+        }
         return toResponse(variantRepository.save(v));
     }
 
@@ -56,16 +64,30 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     public ProductVariantResponse update(String id, ProductVariantRequest request) {
         ProductVariant v = variantRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Product variant not found: " + id));
-        if (request.getProductCategoryId() != null) {
+        boolean categoryChanged = false;
+        if (request.getProductCategoryId() != null && !request.getProductCategoryId().equals(v.getProductCategory().getId())) {
             ProductCategory category = categoryRepository.findById(request.getProductCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Product category not found: " + request.getProductCategoryId()));
             v.setProductCategory(category);
+            categoryChanged = true;
         }
         if (request.getCode() != null) v.setCode(request.getCode());
         if (request.getName() != null) v.setName(request.getName());
         if (request.getStatus() != null) v.setStatus(request.getStatus());
         v.setCoverImageFileId(request.getCoverImageFileId());
         if (request.getIsActive() != null) v.setIsActive(request.getIsActive());
+        if (request.getSequence() != null) {
+            int newPos = Math.max(0, request.getSequence());
+            int current = v.getSequence();
+            String catId = v.getProductCategory().getId();
+            if (newPos != current) {
+                variantRepository.moveWithinCategoryOneShot(catId, v.getId(), current, newPos);
+                v.setSequence(newPos);
+            }
+        } else if (categoryChanged) {
+            int maxSeq = variantRepository.maxSequenceByCategory(v.getProductCategory().getId());
+            v.setSequence(maxSeq + 1);
+        }
         return toResponse(variantRepository.save(v));
     }
 
@@ -89,8 +111,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         r.setStatus(e.getStatus());
         r.setCoverImageFileId(e.getCoverImageFileId());
         r.setIsActive(e.getIsActive());
+        r.setSequence(e.getSequence());
         return r;
     }
 }
-
-

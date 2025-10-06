@@ -41,6 +41,9 @@ public class ProductVariant extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = Boolean.TRUE;
 
+    @Column(name = "sequence", nullable = false)
+    private Integer sequence = 0;
+
     @OneToMany(mappedBy = "variant", orphanRemoval = true)
     private List<ProductVariantStep> steps = new ArrayList<>();
 }

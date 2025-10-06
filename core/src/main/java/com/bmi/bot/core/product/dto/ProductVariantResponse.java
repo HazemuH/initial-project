@@ -11,6 +11,7 @@ public class ProductVariantResponse {
     private String status;
     private String coverImageFileId;
     private Boolean isActive;
+    private Integer sequence;
 }
 
 
