@@ -26,7 +26,7 @@ public class AdminApplicationDtos {
         private String categoryCode;
         private String status;
         private OffsetDateTime submittedAt;
-        private String payloadJson;
+        private com.fasterxml.jackson.databind.JsonNode payload;
     }
 
     @Data

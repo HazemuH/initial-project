@@ -53,6 +53,16 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
     }
 
     @Override
+    public ApplicationDetailDto getById(String categoryCode, String id) {
+        CustomerApplication app = applicationRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+        if (!app.getCategoryCode().equalsIgnoreCase(categoryCode)) {
+            throw new IllegalArgumentException("Category mismatch");
+        }
+        return toDetail(app);
+    }
+
+    @Override
     @Transactional
     public ApplicationDetailDto update(String categoryCode, String applicationNo, String payloadJson) {
         CustomerApplication app = applicationRepository.findByApplicationNo(applicationNo)
@@ -169,7 +179,11 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
         dto.setCategoryCode(e.getCategoryCode());
         dto.setStatus(e.getStatus());
         dto.setSubmittedAt(e.getCreatedAt() == null ? null : e.getCreatedAt().atOffset(java.time.ZoneOffset.UTC));
-        dto.setPayloadJson(e.getPayloadJson());
+        try {
+            dto.setPayload(new com.fasterxml.jackson.databind.ObjectMapper().readTree(e.getPayloadJson()));
+        } catch (Exception ex) {
+            dto.setPayload(null);
+        }
         return dto;
     }
 
