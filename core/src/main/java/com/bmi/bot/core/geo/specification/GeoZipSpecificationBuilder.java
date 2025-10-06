@@ -19,7 +19,8 @@ public interface GeoZipSpecificationBuilder extends EntitySpecificationBuilder<G
         @QueryCriterion(key = "code", operator = Operator.LIKE),
         @QueryCriterion(key = "areaName", value = "name", operator = Operator.LIKE),
         @QueryCriterion(key = "covered", operator = Operator.EQUAL),
-        @QueryCriterion(key = "isActive", operator = Operator.EQUAL)
+        @QueryCriterion(key = "isActive", operator = Operator.EQUAL),
+        @QueryCriterion(key = "villageCode", operator = Operator.EQUAL)
     })
     @Override
     Predicate searchEqual(Root<GeoZip> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);

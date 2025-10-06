@@ -29,6 +29,9 @@ public class GeoZip extends BaseEntity {
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = Boolean.TRUE;
+
+    @Column(name = "village_code", length = 64)
+    private String villageCode;
 }
 
 

@@ -1,6 +1,6 @@
 .PHONY: help build test bootrun clean docker-build docker-up docker-down docker-logs gateway-shell lint security format \
 	build-all docker-build-all docker-up-all docker-logs-all shell-% build-% bootrun-% lint-% security-% \
-	docker-force docker-force-all docker-force-%
+	docker-force docker-force-all docker-force-% docker-force-dev-all docker-force-prod-all docker-force-dev-% docker-force-prod-%
 
 # Project variables
 COMPOSE ?= docker compose
@@ -36,6 +36,8 @@ help:
 	@echo "  lint-<mod>            Run Checkstyle and PMD for one module"
 	@echo "  security-<mod>        Run Dependency Check for one module"
 	@echo "  docker-force-<mod>    Force rebuild (no cache, pull) and force-recreate one service"
+	@echo "  docker-force-dev-<mod> Force rebuild + recreate one service with dev profile"
+	@echo "  docker-force-prod-<mod> Force rebuild + recreate one service with prod profile"
 	@echo ""
 	@echo "All services shortcuts:"
 	@echo "  build-all             Build all modules"
@@ -105,7 +107,17 @@ docker-up-prod-%:
 docker-up-%:
 	$(COMPOSE) up -d $*
 
-# Force rebuild and recreate for a single service
+# Force rebuild and recreate for a single service with dev profile (put specific rules before generic)
+docker-force-dev-%:
+	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) build --no-cache --pull $*
+	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) up -d --force-recreate --remove-orphans $*
+
+# Force rebuild and recreate for a single service with prod profile
+docker-force-prod-%:
+	SPRING_PROFILES_ACTIVE=prod $(COMPOSE) build --no-cache --pull $*
+	SPRING_PROFILES_ACTIVE=prod $(COMPOSE) up -d --force-recreate --remove-orphans $*
+
+# Generic fallback (must come AFTER the profile-specific rules)
 docker-force-%:
 	$(COMPOSE) build --no-cache --pull $*
 	$(COMPOSE) up -d --force-recreate --remove-orphans $*
@@ -119,10 +131,6 @@ docker-build-all:
 	$(COMPOSE) build --no-cache $(MODULES)
 
 # Force rebuild and recreate for all services
-docker-force-all:
-	$(COMPOSE) build --no-cache --pull $(MODULES)
-	$(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
-
 docker-force-dev-all:
 	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) build --no-cache --pull $(MODULES)
 	SPRING_PROFILES_ACTIVE=dev $(COMPOSE) up -d --force-recreate --remove-orphans $(MODULES)
