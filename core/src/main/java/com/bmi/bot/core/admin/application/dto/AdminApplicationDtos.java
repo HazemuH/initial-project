@@ -8,6 +8,7 @@ public class AdminApplicationDtos {
 
     @Data
     public static class ApplicationSummaryDto {
+        private String id;
         private String applicationNo;
         private String categoryCode;
         private String status;
@@ -22,6 +23,7 @@ public class AdminApplicationDtos {
 
     @Data
     public static class ApplicationDetailDto {
+        private String id;
         private String applicationNo;
         private String categoryCode;
         private String status;

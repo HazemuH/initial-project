@@ -140,6 +140,7 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
 
     private ApplicationSummaryDto toSummary(CustomerApplication e) {
         ApplicationSummaryDto dto = new ApplicationSummaryDto();
+        dto.setId(e.getId());
         dto.setApplicationNo(e.getApplicationNo());
         dto.setCategoryCode(e.getCategoryCode());
         dto.setStatus(e.getStatus());
@@ -175,6 +176,7 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
 
     private ApplicationDetailDto toDetail(CustomerApplication e) {
         ApplicationDetailDto dto = new ApplicationDetailDto();
+        dto.setId(e.getId());
         dto.setApplicationNo(e.getApplicationNo());
         dto.setCategoryCode(e.getCategoryCode());
         dto.setStatus(e.getStatus());
