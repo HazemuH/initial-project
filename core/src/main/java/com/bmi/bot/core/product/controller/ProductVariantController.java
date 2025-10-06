@@ -74,5 +74,3 @@ public class ProductVariantController {
         return responseService.toResponse(ApiResponse.success(null, "Deleted"), HttpStatus.NO_CONTENT);
     }
 }
-
-
