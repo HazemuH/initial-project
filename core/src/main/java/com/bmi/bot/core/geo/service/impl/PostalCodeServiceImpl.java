@@ -1,10 +1,10 @@
 package com.bmi.bot.core.geo.service.impl;
 
 import com.bmi.bot.core.geo.dto.PostalCodeDto;
-import com.bmi.bot.core.geo.entity.GeoZip;
-import com.bmi.bot.core.geo.repository.GeoZipRepository;
 import com.bmi.bot.core.geo.service.PostalCodeService;
-import com.bmi.bot.core.geo.specification.GeoZipSpecificationBuilder;
+import com.bmi.bot.core.master.entity.GeoZip;
+import com.bmi.bot.core.master.repository.GeoZipRepository;
+import com.bmi.bot.core.master.specification.GeoZipSpecificationBuilder;
 import com.bmi.common.specification.criteria.Criteria;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
