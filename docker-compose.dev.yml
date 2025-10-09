@@ -82,17 +82,17 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_FORWARD_HEADERS_STRATEGY=native
-      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
-      - LOGGING_LEVEL_ORG_APACHE_CATALINA_VALVES_REMOTEIPVALVE=DEBUG
-      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB=DEBUG
-      - LOGGING_LEVEL_COM_BMI=DEBUG
+#      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
+#      - LOGGING_LEVEL_ORG_APACHE_CATALINA_VALVES_REMOTEIPVALVE=DEBUG
+#      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB=DEBUG
+#      - LOGGING_LEVEL_COM_BMI=DEBUG
       - LDAP_URL=ldap://127.0.0.1:389
       - LDAP_BASE=dc=onlinemayapada,dc=local
       - LDAP_MANAGER_DN=cn=admin,dc=onlinemayapada,dc=local
       - LDAP_MANAGER_PASSWORD=admin
-      - LDAP_USER_SEARCH_BASE=ou=Users,dc=onlinemayapada,dc=local
+      - LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
       - LDAP_USER_SEARCH_FILTER=(cn={0})
-      - LDAP_GROUP_SEARCH_BASE=ou=BOT-OU,dc=onlinemayapada,dc=local
+      - LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
       - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
       - LDAP_GROUP_ROLE_ATTRIBUTE=cn
       - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_gateway
@@ -123,6 +123,11 @@ services:
       - UTILITY_SERVICE_URL=http://127.0.0.1:8082
     ports:
       - "8080:8080"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       core:
         condition: service_started
@@ -148,15 +153,17 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_core
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
-      - SPRING_RABBITMQ_HOST=127.0.0.1
+      - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
-      - AUDIT_EXCHANGE=bot.audit.exchange
-      - AUDIT_QUEUE=bot.audit.queue
-      - AUDIT_ROUTING_KEY=bot.audit.key
     ports:
       - "8081:8081"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       db:
         condition: service_healthy
@@ -175,7 +182,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_utility
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
-      - SPRING_RABBITMQ_HOST=127.0.0.1
+      - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
@@ -184,6 +191,11 @@ services:
       - AUDIT_ROUTING_KEY=bot.audit.key
     ports:
       - "8082:8082"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       db:
         condition: service_healthy
