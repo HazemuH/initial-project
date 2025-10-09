@@ -1,22 +1,35 @@
 package com.bmi.bot.core.publicapi.service.impl;
 
-import com.bmi.bot.core.product.repository.ProductCategoryRepository;
-import com.bmi.bot.core.product.repository.ProductEligibilityConfigRepository;
+import com.bmi.bot.core.admin.application.repository.ApplicationReviewStateRepository;
+import com.bmi.bot.core.common.exception.ValidationException;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationStatusResponse;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitRequest;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitResponse;
 import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
 import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
 import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
+import com.bmi.bot.core.publicapi.entity.ApplicationStatus;
+import com.bmi.bot.core.publicapi.entity.ApplicationTimeline;
+import com.bmi.bot.core.publicapi.entity.CustomerApplication;
+import com.bmi.bot.core.publicapi.entity.FormBootstrapTemplate;
+import com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository;
+import com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository;
 import com.bmi.bot.core.publicapi.repository.FormBootstrapTemplateRepository;
-import com.bmi.bot.core.publicapi.repository.FormFieldRepository;
-import com.bmi.bot.core.publicapi.repository.FormSchemaRepository;
-import com.bmi.bot.core.publicapi.repository.FormStepRepository;
+import com.bmi.bot.core.publicapi.repository.RevisionItemRepository;
+import com.bmi.bot.core.publicapi.repository.RevisionRequestRepository;
 import com.bmi.bot.core.publicapi.service.PublicApplicationService;
 import com.bmi.bot.core.publicapi.service.PublicFileStorageService;
+import com.bmi.bot.core.systemparam.service.SystemParameterService;
+import com.bmi.common.error.CommonErrorCode;
+import com.bmi.common.exception.ServiceUnavailableException;
+import com.bmi.common.web.wrapper.ApiError;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.NullNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -24,26 +37,26 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
 public class PublicApplicationServiceImpl implements PublicApplicationService {
 
-    private final FormSchemaRepository formSchemaRepository;
-    private final FormStepRepository formStepRepository;
-    private final FormFieldRepository formFieldRepository;
-    private final com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository customerApplicationRepository;
-    private final com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository applicationTimelineRepository;
-    private final com.bmi.bot.core.publicapi.repository.RevisionRequestRepository revisionRequestRepository;
-    private final com.bmi.bot.core.publicapi.repository.RevisionItemRepository revisionItemRepository;
+    private final CustomerApplicationRepository customerApplicationRepository;
+    private final ApplicationTimelineRepository applicationTimelineRepository;
+    private final RevisionRequestRepository revisionRequestRepository;
+    private final RevisionItemRepository revisionItemRepository;
     private final PublicFileStorageService publicFileStorageService;
-    private final ProductCategoryRepository productCategoryRepository;
-    private final ProductEligibilityConfigRepository productEligibilityConfigRepository;
+    private final ApplicationReviewStateRepository reviewStateRepository;
     private final FormBootstrapTemplateRepository formBootstrapTemplateRepository;
     private final ObjectMapper objectMapper;
+    private final SystemParameterService systemParameterService;
 
     @Override
     public PublicBootstrapResponse bootstrap(String categoryCode) {
@@ -81,40 +94,112 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
 
     @Override
     public PublicApplicationSubmitResponse submit(String categoryCode, PublicApplicationSubmitRequest request) {
+        // Maintenance readonly mode: block public mutating operations
+        try {
+            boolean readonly = Boolean.TRUE.equals(systemParameterService.getBool("maintenance.readonly-mode.enabled", false));
+            if (readonly) {
+                throw new ServiceUnavailableException(
+                    CommonErrorCode.SERVICE_UNAVAILABLE,
+                    "Service is in readonly maintenance mode");
+            }
+        } catch (ServiceUnavailableException e) {
+            throw e;
+        } catch (Exception ignore) { /* fail-open if system param not available */ }
         // Validate required fields based on template (if available)
         List<String> missing = validateAgainstTemplate(categoryCode, request);
-        List<com.bmi.common.web.wrapper.ApiError> formatErrors = validateFormatsAgainstTemplate(categoryCode, request);
+        List<ApiError> formatErrors = validateFormatsAgainstTemplate(categoryCode, request);
         if ((missing != null && !missing.isEmpty()) || (formatErrors != null && !formatErrors.isEmpty())) {
-            List<com.bmi.common.web.wrapper.ApiError> errors = new java.util.ArrayList<>();
+            List<ApiError> errors = new ArrayList<>();
             if (missing != null && !missing.isEmpty()) {
                 errors.addAll(missing.stream()
-                    .map(p -> com.bmi.common.web.wrapper.ApiError.fieldError(p, com.bmi.common.error.CommonValidationErrorCode.REQUIRED.name(), "Field is required"))
+                    .map(p -> ApiError.fieldError(p, com.bmi.common.error.CommonValidationErrorCode.REQUIRED.name(), "Field is required"))
                     .toList());
             }
             if (formatErrors != null && !formatErrors.isEmpty()) {
                 errors.addAll(formatErrors);
             }
-            throw new com.bmi.bot.core.common.exception.ValidationException("Validation failed", errors);
+            throw new ValidationException("Validation failed", errors);
         }
         String appNo = categoryCode + "-" + UUID.randomUUID();
-        var app = new com.bmi.bot.core.publicapi.entity.CustomerApplication();
+        var app = new CustomerApplication();
         app.setApplicationNo(appNo);
         app.setCategoryCode(categoryCode);
-        app.setStatus("NEED_CHECK");
+        app.setStatus(ApplicationStatus.NEED_CHECK.name());
+        // Persist bootstrap version used by client (best-effort)
+        try {
+            var tplOpt = formBootstrapTemplateRepository.findFirstByCategoryCodeAndActiveIsTrueOrderByUpdatedAtDesc(categoryCode);
+            String versionFromClient = request != null ? request.getConfigVersion() : null;
+            String version = versionFromClient != null && !versionFromClient.isBlank()
+                    ? versionFromClient
+                    : (tplOpt.map(FormBootstrapTemplate::getVersion).orElse(null));
+            app.setBootstrapVersion(version);
+        } catch (Exception ignore) { }
         try {
             String json = objectMapper.writeValueAsString(request);
             app.setPayloadJson(json);
         } catch (Exception e) {
             app.setPayloadJson("{}");
         }
+
+        // Extract applicant NIK if present for dedup + re-apply window rules
+        try {
+            var node = objectMapper.readTree(app.getPayloadJson());
+            String nik = null;
+            // Try common paths from PL/CC payloads
+            if (node.has("personal")) {
+                var id = node.path("personal").path("identification");
+                nik = id.path("nik").asText(null);
+            }
+            if ((nik == null || nik.isBlank()) && node.has("identification")) {
+                nik = node.path("identification").path("nik").asText(null);
+            }
+            if (nik != null && !nik.isBlank()) {
+                app.setApplicantNik(nik);
+                long active = customerApplicationRepository.countActiveByNik(nik);
+                if (active > 0) {
+                    app.setStatus(ApplicationStatus.REJECTED.name());
+                    app.setApplicantLastRejectAt(OffsetDateTime.now());
+                    app.setApplicantLastRejectSource("LOCAL_DEDUP");
+                }
+                // Re-apply windows (configurable via system parameters)
+                var lastSysReject = customerApplicationRepository.findFirstByApplicantNikAndStatusOrderByUpdatedAtDesc(nik, "REJECTED").orElse(null);
+                if (lastSysReject != null) {
+                    // Determine reject source if available
+                    boolean analystReject = "ANALYST".equalsIgnoreCase(lastSysReject.getApplicantLastRejectSource());
+                    int sysDays = systemParameterService.getInt("reapply.cooldown.days.system-reject", 7);
+                    int analystDays = systemParameterService.getInt("reapply.cooldown.days.analyst-reject", 180);
+                    java.time.OffsetDateTime base = lastSysReject.getUpdatedAt() == null
+                        ? OffsetDateTime.now()
+                        : lastSysReject.getUpdatedAt().atOffset(java.time.ZoneOffset.UTC);
+                    java.time.OffsetDateTime allowAfter = analystReject
+                        ? base.plusDays(analystDays)
+                        : base.plusDays(sysDays);
+                    if (OffsetDateTime.now().isBefore(allowAfter)) {
+                        app.setStatus(ApplicationStatus.REJECTED.name());
+                        app.setApplicantLastRejectAt(OffsetDateTime.now());
+                        app.setApplicantLastRejectSource("DEDUP_WINDOW");
+                    }
+                }
+            }
+        } catch (Exception ignore) { }
+
         customerApplicationRepository.save(app);
-        var tl = new com.bmi.bot.core.publicapi.entity.ApplicationTimeline();
+        var tl = new ApplicationTimeline();
         tl.setApplication(app);
         tl.setStepKey("SUBMITTED");
         tl.setStatus("SUCCESS");
         tl.setMessage("Application submitted");
         tl.setCheckedAt(OffsetDateTime.now());
         applicationTimelineRepository.save(tl);
+        if ("REJECTED".equalsIgnoreCase(app.getStatus())) {
+            var t2 = new ApplicationTimeline();
+            t2.setApplication(app);
+            t2.setStepKey("AUTO_REJECT_DEDUP");
+            t2.setStatus("SUCCESS");
+            t2.setMessage("Rejected due to local dedup NIK=" + app.getApplicantNik());
+            t2.setCheckedAt(OffsetDateTime.now());
+            applicationTimelineRepository.save(t2);
+        }
         return new PublicApplicationSubmitResponse(appNo, OffsetDateTime.now().toString());
     }
 
@@ -165,7 +250,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
             if (requiredApi.isEmpty()) return List.of();
 
             // Check presence in request
-            com.fasterxml.jackson.databind.JsonNode reqNode = objectMapper.valueToTree(request);
+            JsonNode reqNode = objectMapper.valueToTree(request);
             List<String> missing = new ArrayList<>();
             for (String apiPath : requiredApi) {
                 if (!hasNonEmpty(reqNode, apiPath)) {
@@ -178,7 +263,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         }
     }
 
-    private List<com.bmi.common.web.wrapper.ApiError> validateFormatsAgainstTemplate(String categoryCode, PublicApplicationSubmitRequest request) {
+    private List<ApiError> validateFormatsAgainstTemplate(String categoryCode, PublicApplicationSubmitRequest request) {
         try {
             var optTpl = formBootstrapTemplateRepository.findFirstByCategoryCodeAndActiveIsTrueOrderByUpdatedAtDesc(categoryCode);
             if (optTpl.isEmpty()) return List.of();
@@ -190,11 +275,11 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
             Map<String, String> uiToApi = new HashMap<>();
             buildUiToApiMapping("", mapping, uiToApi);
 
-            com.fasterxml.jackson.databind.JsonNode reqNode = objectMapper.valueToTree(request);
-            List<com.bmi.common.web.wrapper.ApiError> errors = new ArrayList<>();
+            JsonNode reqNode = objectMapper.valueToTree(request);
+            List<ApiError> errors = new ArrayList<>();
 
             // helper to collect validations
-            java.util.function.BiConsumer<String, com.fasterxml.jackson.databind.JsonNode> validateField = (uiPath, widget) -> {
+            BiConsumer<String, JsonNode> validateField = (uiPath, widget) -> {
                 String apiPath = findApiForUi(uiPath, uiToApi);
                 if (apiPath == null) return;
 
@@ -204,7 +289,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                     if (!evaluateSimpleExpression(visibleIf, uiToApi, reqNode, prefixOf(uiPath))) return;
                 }
 
-                com.fasterxml.jackson.databind.JsonNode valNode = getByApiPath(reqNode, apiPath);
+                JsonNode valNode = getByApiPath(reqNode, apiPath);
                 if (valNode == null || valNode.isMissingNode() || valNode.isNull()) return; // required handled elsewhere
 
                 var validation = widget.path("validation");
@@ -213,9 +298,9 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                     String regex = validation.path("regex").asText(null);
                     if (regex != null && !regex.isBlank() && valNode.isTextual()) {
                         try {
-                            if (!java.util.regex.Pattern.compile(regex).matcher(valNode.asText("")) .matches()) {
+                            if (!Pattern.compile(regex).matcher(valNode.asText("")) .matches()) {
                                 String msg = buildFormatMessage(regex);
-                                errors.add(com.bmi.common.web.wrapper.ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.FORMAT.name(), msg));
+                                errors.add(ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.FORMAT.name(), msg));
                             }
                         } catch (Exception ignore) { /* ignore invalid regex */ }
                     }
@@ -225,10 +310,10 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                     if (valNode.isTextual()) {
                         int len = valNode.asText("").length();
                         if (minLength >= 0 && len < minLength) {
-                            errors.add(com.bmi.common.web.wrapper.ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MIN_LENGTH.name(), "Minimum length is " + minLength));
+                            errors.add(ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MIN_LENGTH.name(), "Minimum length is " + minLength));
                         }
                         if (maxLength >= 0 && len > maxLength) {
-                            errors.add(com.bmi.common.web.wrapper.ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MAX_LENGTH.name(), "Maximum length is " + maxLength));
+                            errors.add(ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MAX_LENGTH.name(), "Maximum length is " + maxLength));
                         }
                     }
                     // min / max for numeric
@@ -236,13 +321,13 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                         if (validation.has("min")) {
                             double min = validation.path("min").asDouble();
                             if (valNode.asDouble() < min) {
-                                errors.add(com.bmi.common.web.wrapper.ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MIN.name(), "Minimum value is " + min));
+                                errors.add(ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MIN.name(), "Minimum value is " + min));
                             }
                         }
                         if (validation.has("max")) {
                             double max = validation.path("max").asDouble();
                             if (valNode.asDouble() > max) {
-                                errors.add(com.bmi.common.web.wrapper.ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MAX.name(), "Maximum value is " + max));
+                                errors.add(ApiError.fieldError(apiPath, com.bmi.common.error.CommonValidationErrorCode.MAX.name(), "Maximum value is " + max));
                             }
                         }
                     }
@@ -250,9 +335,9 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
             };
 
             // traverse stepConfig and postFlow to validate widgets
-            java.util.function.BiConsumer<String, com.fasterxml.jackson.databind.JsonNode> traverse = new java.util.function.BiConsumer<>() {
+            BiConsumer<String, JsonNode> traverse = new BiConsumer<>() {
                 @Override
-                public void accept(String uiPrefix, com.fasterxml.jackson.databind.JsonNode widgets) {
+                public void accept(String uiPrefix, JsonNode widgets) {
                     for (var w : widgets) {
                         String key = w.path("key").asText("");
                         if (key.isEmpty()) continue;
@@ -328,7 +413,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         return "Invalid format (expected to match: " + regex + ")";
     }
 
-    private void buildUiToApiMapping(String apiPrefix, com.fasterxml.jackson.databind.JsonNode node, Map<String, String> uiToApi) {
+    private void buildUiToApiMapping(String apiPrefix, JsonNode node, Map<String, String> uiToApi) {
         node.fields().forEachRemaining(entry -> {
             String key = entry.getKey();
             var val = entry.getValue();
@@ -342,8 +427,8 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         });
     }
 
-    private void collectRequiredUiPaths(String prefix, com.fasterxml.jackson.databind.JsonNode widgets, Set<String> requiredUi,
-                                        com.fasterxml.jackson.databind.JsonNode requestNode, Map<String, String> uiToApi) {
+    private void collectRequiredUiPaths(String prefix, JsonNode widgets, Set<String> requiredUi,
+                                        JsonNode requestNode, Map<String, String> uiToApi) {
         for (var w : widgets) {
             String key = w.path("key").asText(null);
             if (key == null || key.isEmpty()) continue;
@@ -372,7 +457,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         }
     }
 
-    private boolean evaluateSimpleExpression(String expr, Map<String, String> uiToApi, com.fasterxml.jackson.databind.JsonNode requestNode, String currentPrefix) {
+    private boolean evaluateSimpleExpression(String expr, Map<String, String> uiToApi, JsonNode requestNode, String currentPrefix) {
         try {
             String op = expr.contains("!=") ? "!=" : (expr.contains("==") ? "==" : null);
             if (op == null) return true; // unsupported -> treat as visible
@@ -391,7 +476,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
             if (apiPath == null) {
                 apiPath = left;
             }
-            com.fasterxml.jackson.databind.JsonNode node = getByApiPath(requestNode, apiPath);
+            JsonNode node = getByApiPath(requestNode, apiPath);
             String actual = node != null && !node.isMissingNode() && !node.isNull() ? node.asText(null) : null;
 
             if ("==".equals(op)) {
@@ -412,11 +497,11 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         }
     }
 
-    private com.fasterxml.jackson.databind.JsonNode getByApiPath(com.fasterxml.jackson.databind.JsonNode root, String apiPath) {
+    private JsonNode getByApiPath(JsonNode root, String apiPath) {
         String[] parts = apiPath.split("\\.");
-        com.fasterxml.jackson.databind.JsonNode cursor = root;
+        JsonNode cursor = root;
         for (String p : parts) {
-            if (cursor == null) return com.fasterxml.jackson.databind.node.NullNode.getInstance();
+            if (cursor == null) return NullNode.getInstance();
             cursor = cursor.path(p);
         }
         return cursor;
@@ -499,38 +584,76 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
 
     @Override
     public boolean submitRevision(String categoryCode, String applicationNo, PublicRevisionRequest request) {
+        try {
+            boolean readonly = Boolean.TRUE.equals(systemParameterService.getBool("maintenance.readonly-mode.enabled", false));
+            if (readonly) {
+                throw new ServiceUnavailableException(
+                    CommonErrorCode.SERVICE_UNAVAILABLE,
+                    "Service is in readonly maintenance mode");
+            }
+        } catch (ServiceUnavailableException e) {
+            throw e;
+        } catch (Exception ignore) { }
         var app = customerApplicationRepository.findByApplicationNo(applicationNo).orElse(null);
         if (app == null) return false;
         try {
-            com.fasterxml.jackson.databind.node.ObjectNode node = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.readTree(app.getPayloadJson());
+            ObjectNode node = (ObjectNode) objectMapper.readTree(app.getPayloadJson());
             if (request.getItems() != null) {
                 for (var it : request.getItems()) {
                     if ("DOC".equalsIgnoreCase(it.getKind())) {
                         // documents.<docType> = fileId
-                        com.fasterxml.jackson.databind.node.ObjectNode documents = node.with("documents");
+                        ObjectNode documents = (ObjectNode) node.get("documents");
+                        if (documents == null) {
+                            documents = objectMapper.createObjectNode();
+                            node.set("documents", documents);
+                        }
                         documents.put(it.getKey(), it.getFileId());
                     } else {
                         // FIELD: set by dot path (e.g., personal.fullName)
                         String[] parts = it.getKey().split("\\.");
-                        com.fasterxml.jackson.databind.node.ObjectNode cursor = node;
+                        ObjectNode cursor = node;
                         for (int i = 0; i < parts.length - 1; i++) {
-                            cursor = cursor.with(parts[i]);
+                            var next = cursor.get(parts[i]);
+                            if (!(next instanceof ObjectNode)) {
+                                var created = objectMapper.createObjectNode();
+                                cursor.set(parts[i], created);
+                                cursor = created;
+                            } else {
+                                cursor = (ObjectNode) next;
+                            }
                         }
                         var last = parts[parts.length - 1];
-                        com.fasterxml.jackson.databind.JsonNode value = objectMapper.valueToTree(it.getValue());
+                        JsonNode value = objectMapper.valueToTree(it.getValue());
                         cursor.set(last, value);
                     }
                 }
             }
             app.setPayloadJson(objectMapper.writeValueAsString(node));
             customerApplicationRepository.save(app);
-            var tl = new com.bmi.bot.core.publicapi.entity.ApplicationTimeline();
+            var tl = new ApplicationTimeline();
             tl.setApplication(app);
             tl.setStepKey("REVISION_SUBMITTED");
             tl.setStatus("SUCCESS");
             tl.setMessage("Customer submitted revision");
             tl.setCheckedAt(OffsetDateTime.now());
             applicationTimelineRepository.save(tl);
+            // Start new review cycle: increment cycleNo and clear draft items
+            var stateOpt = reviewStateRepository.findByApplication(app);
+            if (stateOpt.isPresent()) {
+                try {
+                    var root = objectMapper.readTree(stateOpt.get().getStateJson());
+                    int cycle = root.path("cycleNo").isNumber() ? root.path("cycleNo").asInt() : 1;
+                    cycle++;
+                    ObjectNode newState = objectMapper.createObjectNode();
+                    newState.put("cycleNo", cycle);
+                    newState.set("items", objectMapper.createArrayNode());
+                    // carry forward stepNotes history as-is
+                    if (root.has("stepNotes")) newState.set("stepNotes", root.get("stepNotes"));
+                    var st = stateOpt.get();
+                    st.setStateJson(objectMapper.writeValueAsString(newState));
+                    reviewStateRepository.save(st);
+                } catch (Exception ignore) { }
+            }
             return true;
         } catch (Exception e) {
             return false;
@@ -538,15 +661,15 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
     }
 
     @Override
-    public String storeFile(String categoryCode, String docType, org.springframework.web.multipart.MultipartFile file) {
-        String normalized = docType == null ? null : docType.trim().toLowerCase(java.util.Locale.ROOT);
-        java.util.Set<String> allowedLower = java.util.Set.of("ktp", "selfie", "signature", "bankstatement", "npwp", "payslip");
+    public String storeFile(String categoryCode, String docType, MultipartFile file) {
+        String normalized = docType == null ? null : docType.trim().toLowerCase(Locale.ROOT);
+        Set<String> allowedLower = Set.of("ktp", "selfie", "signature", "bankstatement", "npwp", "payslip");
         if (normalized == null || !allowedLower.contains(normalized)) {
-            throw new com.bmi.bot.core.common.exception.ValidationException(
+            throw new ValidationException(
                 "Validation failed",
-                java.util.List.of(com.bmi.common.web.wrapper.ApiError.fieldError(
+                List.of(ApiError.fieldError(
                     "docType",
-                    com.bmi.common.error.CommonErrorCode.INVALID_INPUT.name(),
+                    CommonErrorCode.INVALID_INPUT.name(),
                     "Unsupported docType; allowed: ktp,selfie,signature,bankStatement,npwp,payslip"))
             );
         }

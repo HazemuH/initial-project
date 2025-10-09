@@ -1,6 +1,11 @@
 package com.bmi.bot.core.publicapi.service.impl;
 
+import com.bmi.bot.core.common.exception.ValidationException;
 import com.bmi.bot.core.publicapi.service.PublicFileStorageService;
+import com.bmi.bot.core.systemparam.service.SystemParameterService;
+import com.bmi.common.error.CommonErrorCode;
+import com.bmi.common.storage.ObjectStorageService;
+import com.bmi.common.web.wrapper.ApiError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -8,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Slf4j
@@ -15,7 +22,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PublicFileStorageServiceImpl implements PublicFileStorageService {
 
-    private final com.bmi.common.storage.ObjectStorageService objectStorageService;
+    private final ObjectStorageService objectStorageService;
+    private final SystemParameterService systemParameterService;
     @Value("${storage.s3.bucket-public}")
     private String publicBucket;
 
@@ -27,6 +35,25 @@ public class PublicFileStorageServiceImpl implements PublicFileStorageService {
             file.getOriginalFilename(),
             file.getSize(),
             publicBucket);
+        // Enforce max size per doc type from system parameters (MB)
+        try {
+            long sizeBytes = file.getSize();
+            String key = "upload.max-size-mb." + (docType == null ? "generic" : docType.toLowerCase(Locale.ROOT));
+            int def = 5; // default 5MB
+            int maxMb = systemParameterService.getInt(key, def);
+            long maxBytes = (long) maxMb * 1024L * 1024L;
+            if (sizeBytes > maxBytes) {
+                throw new ValidationException(
+                    "Validation failed",
+                    List.of(ApiError.fieldError(
+                        "file",
+                        CommonErrorCode.FILE_TOO_LARGE.name(),
+                        "File exceeds max size=" + maxMb + "MB"))
+                );
+            }
+        } catch (ValidationException e) {
+            throw e;
+        } catch (Exception ignore) { /* if system param not available, continue with default */ }
         try {
             byte[] bytes = file.getBytes();
             String original = StringUtils.cleanPath(file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename());
