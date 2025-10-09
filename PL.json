@@ -81,6 +81,15 @@
           "npwp": "identification.npwp",
           "citizenship": "identification.citizenship",
           "nationality": "identification.nationality"
+        },
+        "otherInfo": {
+          "houseStatus": "otherInfo.houseStatus",
+          "homePhone": "otherInfo.homePhone",
+          "motherMaidenName": "otherInfo.motherMaidenName",
+          "lastEducation": "otherInfo.lastEducation",
+          "maritalStatus": "otherInfo.maritalStatus",
+          "spouseName": "otherInfo.spouseName",
+          "dependents": "otherInfo.dependents"
         }
       },
       "sameAsId": "sameAsId",
@@ -99,7 +108,8 @@
           "addressLine": "emergencyAddressGroup.emergencyAddressLine",
           "villageCode": "emergencyAddressGroup.emergencyKelurahan",
           "districtCode": "emergencyAddressGroup.emergencyKecamatan",
-          "provinceCode": "emergencyAddressGroup.emergencyProvinsi"
+          "provinceCode": "emergencyAddressGroup.emergencyProvinsi",
+          "countryCode": "emergencyAddressGroup.emergencyCountry"
         },
         "fullName": "emergencyIdentityGroup.fullName",
         "relationshipCode": "emergencyIdentityGroup.emergencyRelationship"
@@ -113,6 +123,7 @@
       },
       "employment": {
         "jobCode": "employmentStatusGroup.job",
+        "positionRank": "employmentStatusGroup.positionRank",
         "companyName": "employmentStatusGroup.companyName",
         "officePhone": {
           "ext": "officePhoneGroup.officePhone.companyPhoneExt",
@@ -132,7 +143,8 @@
           "addressLine": "employmentAddressGroup.companyAddressLine",
           "villageCode": "employmentAddressGroup.companyKelurahan",
           "districtCode": "employmentAddressGroup.companyKecamatan",
-          "provinceCode": "employmentAddressGroup.companyProvinsi"
+          "provinceCode": "employmentAddressGroup.companyProvinsi",
+          "countryCode": "employmentAddressGroup.companyCountry"
         },
         "prevCompanyName": "officePhoneGroup.prevCompanyName",
         "grossMonthlyIncome": "officePhoneGroup.grossMonthlyIncome",
@@ -332,8 +344,11 @@
                 "id": "Tipe Identitas"
               },
               "widget": "RadioGroup",
-              "optionsRef": "STEP_1_UPLOAD.identity.options",
-              "defaultFromOptions": true
+              "options": [
+                { "label": { "en": "ID", "id": "KTP" }, "value": "KTP", "default": true },
+                { "label": { "en": "Passport", "id": "Passport" }, "value": "PASSPORT" },
+                { "label": { "en": "KITAS", "id": "KITAS" }, "value": "KITAS" }
+              ]
             },
             {
               "key": "idPhoto",

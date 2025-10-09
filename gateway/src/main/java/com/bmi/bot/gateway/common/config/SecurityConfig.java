@@ -228,6 +228,7 @@ public class SecurityConfig {
                 .requestMatchers("/favicon.ico", "/robots.txt").permitAll()
                 .requestMatchers("/api/v1/auth/refresh").permitAll()
                 .requestMatchers("/api/v1/public/**").permitAll()
+                .requestMatchers("/internal/users/**").hasAuthority("SERVICE_INTERNAL")
                 .anyRequest().hasAnyRole("SUPERADMIN", "USER"))
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt

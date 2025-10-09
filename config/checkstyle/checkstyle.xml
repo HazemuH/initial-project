@@ -8,6 +8,14 @@
 		<module name="IllegalImport"/>
 		<module name="RedundantImport"/>
 		<module name="UnusedImports"/>
+		<!-- Forbid fully-qualified type usage inside code; enforce using imports -->
+		<module name="RegexpSinglelineJava">
+			<property name="format" value="(?<!import\s)(?:^|\W)(?:com|org)\.[a-zA-Z0-9_.]+"/>
+			<property name="message" value="Do not use fully-qualified types in code; move them to imports."/>
+			<property name="ignoreComments" value="true"/>
+			<property name="ignoreStrings" value="true"/>
+			<property name="severity" value="error"/>
+		</module>
 		<module name="LineLength">
 			<property name="max" value="120"/>
 		</module>

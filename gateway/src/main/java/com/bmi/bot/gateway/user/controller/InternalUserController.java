@@ -27,6 +27,28 @@ public class InternalUserController {
         String supervisorUserId = user != null ? user.getSupervisorUserId() : null;
         return ResponseEntity.ok(ApiResponse.success(Map.of("supervisorUserId", supervisorUserId), "OK"));
     }
+
+    @GetMapping("/by-username/{username}/supervisor")
+    @PreAuthorize("hasPermission('USER', 'READ')")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getSupervisorByUsername(@PathVariable("username") String username) {
+        User user = userRepository.findByUsername(username).orElse(null);
+        String supervisorUserId = null;
+        String supervisorUsername = null;
+        if (user != null) {
+            supervisorUserId = user.getSupervisorUserId();
+            if (supervisorUserId == null || supervisorUserId.isBlank()) {
+                supervisorUserId = user.getAlternateSupervisorUserId();
+            }
+            if (supervisorUserId != null && !supervisorUserId.isBlank()) {
+                User sup = userRepository.findById(supervisorUserId).orElse(null);
+                supervisorUsername = sup != null ? sup.getUsername() : null;
+            }
+        }
+        return ResponseEntity.ok(ApiResponse.success(Map.of(
+            "supervisorUserId", supervisorUserId,
+            "supervisorUsername", supervisorUsername
+        ), "OK"));
+    }
 }
 
 

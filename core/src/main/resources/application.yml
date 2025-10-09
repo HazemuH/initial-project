@@ -95,6 +95,14 @@ applications:
       pl: ${PL_REVISION_SLA_DAYS:7}
       cc: ${CC_REVISION_SLA_DAYS:7}
 
+schedulers:
+  av-scan:
+    cron: ${SCHED_AV_SCAN_CRON:0 0 6 * * *}
+  outbound-sftp:
+    cron: ${SCHED_OUTBOUND_SFTP_CRON:0 0 1 * * *}
+  inbound-sftp:
+    cron: ${SCHED_INBOUND_SFTP_CRON:0 */30 * * * *}
+
 # Environment-specific overrides
 ---
 spring:
@@ -158,3 +166,16 @@ logging:
   level:
     com.bmi.bot.core: WARN
     org.springframework.security: WARN
+validation:
+  corebank:
+    url: ${COREBANK_URL:https://10.23.29.8:7083/bmi/ccpl}
+  http:
+    connect-timeout-ms: ${VALIDATION_HTTP_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${VALIDATION_HTTP_READ_TIMEOUT_MS:10000}
+
+internal:
+  gateway:
+    http:
+      connect-timeout-ms: ${INTERNAL_GATEWAY_HTTP_CONNECT_TIMEOUT_MS:3000}
+      read-timeout-ms: ${INTERNAL_GATEWAY_HTTP_READ_TIMEOUT_MS:5000}
+    service-token: ${INTERNAL_GATEWAY_SERVICE_TOKEN:}
