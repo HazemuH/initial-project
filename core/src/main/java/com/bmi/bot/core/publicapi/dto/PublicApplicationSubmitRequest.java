@@ -9,6 +9,8 @@ import java.util.Map;
 @Data
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class PublicApplicationSubmitRequest {
+    // Optional: client echoes back configVersion from bootstrap; persisted as bootstrapVersion
+    private String configVersion;
     private String identityType;
     // documents: docType -> fileId
     private Map<String, String> documents;

@@ -9,6 +9,7 @@ import java.util.Optional;
 @Repository
 public interface FormBootstrapTemplateRepository extends JpaRepository<FormBootstrapTemplate, String> {
     Optional<FormBootstrapTemplate> findFirstByCategoryCodeAndActiveIsTrueOrderByUpdatedAtDesc(String categoryCode);
+    Optional<FormBootstrapTemplate> findFirstByCategoryCodeAndVersion(String categoryCode, String version);
 }
 
 

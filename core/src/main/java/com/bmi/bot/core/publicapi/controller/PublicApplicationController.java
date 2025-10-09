@@ -7,6 +7,8 @@ import com.bmi.bot.core.publicapi.dto.PublicBootstrapResponse;
 import com.bmi.bot.core.publicapi.dto.PublicCoverageResponse;
 import com.bmi.bot.core.publicapi.dto.PublicRevisionRequest;
 import com.bmi.bot.core.publicapi.service.PublicApplicationService;
+import com.bmi.bot.core.systemparam.service.SystemParameterService;
+import com.bmi.common.storage.ObjectStorageService;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
@@ -40,7 +43,8 @@ public class PublicApplicationController {
     private final ResponseService responseService;
     private final PublicApplicationService publicApplicationService;
     private final ObjectMapper objectMapper;
-    private final com.bmi.common.storage.ObjectStorageService objectStorageService;
+    private final ObjectStorageService objectStorageService;
+    private final SystemParameterService systemParameterService;
     @Value("${storage.s3.bucket-public}")
     private String publicBucket;
 
@@ -69,7 +73,7 @@ public class PublicApplicationController {
     @Operation(summary = "Upload a file and get fileId")
     public ResponseEntity<ApiResponse<Map<String, String>>> upload(
             @PathVariable String categoryCode,
-            @RequestPart("file") org.springframework.web.multipart.MultipartFile file,
+            @RequestPart("file") MultipartFile file,
             @PathVariable String docType) {
         String fileId = publicApplicationService.storeFile(categoryCode, docType, file);
         return responseService.toResponse(ApiResponse.success(Map.of("fileId", fileId), "Uploaded"));
@@ -81,7 +85,12 @@ public class PublicApplicationController {
             @PathVariable String categoryCode,
             @PathVariable String docType,
             @PathVariable String fileId,
-            @RequestParam(defaultValue = "300") int expirySeconds) {
+            @RequestParam(required = false) Integer expirySeconds) {
+        if (expirySeconds == null) {
+            int def = 300;
+            try { expirySeconds = systemParameterService.getInt("upload.presign.expiry-seconds", def); }
+            catch (Exception ignore) { expirySeconds = def; }
+        }
         String extHint = ""; // extension unknown at runtime; prefix-match the object
         String keyPrefix = "public/" + categoryCode + "/" + docType + "/" + fileId + extHint;
         String bucket = publicBucket;

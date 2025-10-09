@@ -23,6 +23,18 @@ public class CustomerApplication extends BaseEntity {
 
     @Column(name = "payload_json", nullable = false, columnDefinition = "text")
     private String payloadJson;
+
+    @Column(name = "bootstrap_version", length = 64)
+    private String bootstrapVersion;
+
+    @Column(name = "applicant_nik", length = 32)
+    private String applicantNik;
+
+    @Column(name = "applicant_last_reject_at")
+    private java.time.OffsetDateTime applicantLastRejectAt;
+
+    @Column(name = "applicant_last_reject_source", length = 32)
+    private String applicantLastRejectSource;
 }
 
 
