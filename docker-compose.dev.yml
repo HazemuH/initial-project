@@ -121,6 +121,7 @@ services:
       - SUPERADMIN_PASSWORD_HASH=$$2a$$12$$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq
       - CORE_SERVICE_URL=http://127.0.0.1:8081
       - UTILITY_SERVICE_URL=http://127.0.0.1:8082
+      - S3_ENDPOINT=
     ports:
       - "8080:8080"
     logging:
@@ -157,6 +158,11 @@ services:
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
+      - S3_ENDPOINT=https://bmi-static.sobatbisnis.com
+      - S3_ACCESS_KEY=developer
+      - S3_SECRET_KEY=devpassword123
+      - PUBLIC_UPLOAD_S3_BUCKET=bmi-bucket
+      - S3_FORCE_PATH_STYLE=true
     ports:
       - "8081:8081"
     logging:
