@@ -332,6 +332,7 @@ security:
     allowed-origin-patterns:
       - "https://*.mayapada.co.id"
       - "https://*.mayapada.com"
+      - "https://*.onlinemayapada.co.id"
       - "https://*.sobatbisnis.com"
       - "https://*.sobatbisnis.co.id"
       - "https://bmi-bot.sobatbisnis.com"
