@@ -25,6 +25,8 @@ public class ProductVariantRequest {
 
     @NotNull
     private Boolean isActive;
+
+    private Integer sequence; // optional; default 0
 }
 
 

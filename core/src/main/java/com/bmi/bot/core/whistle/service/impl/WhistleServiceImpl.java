@@ -13,6 +13,7 @@ import com.bmi.common.specification.builder.EntitySpecificationBuilder;
 import com.bmi.common.specification.criteria.Criteria;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
@@ -33,20 +34,29 @@ public class WhistleServiceImpl implements WhistleService {
     private final CaptchaService captchaService;
     private final WhistleReportStatusHistoryRepository historyRepository;
 
+    @Value("${captcha.whistle.enabled:true}")
+    private boolean captchaEnabled;
+
     private static final String TICKET_ALPHANUM = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     @Override
     @Transactional
     public WhistleReportResponse submit(WhistleReportPublicRequest request, String remoteIp) {
-        if (!captchaService.validate(request.getCaptchaToken(), remoteIp)) {
-            throw new IllegalArgumentException("Invalid captcha");
+        if (captchaEnabled) {
+            if (!captchaService.validate(request.getCaptchaToken(), remoteIp)) {
+                throw new IllegalArgumentException("Invalid captcha");
+            }
+        } else {
+            log.info("Captcha disabled by configuration. Skipping captcha validation for whistle submit from {}", remoteIp);
         }
         WhistleReport e = new WhistleReport();
         e.setTicketNo(generateTicket("WB"));
         e.setReporterName(request.getReporterName());
         e.setReporterEmail(request.getReporterEmail());
         e.setReporterPhone(request.getReporterPhone());
-        e.setCategory(request.getCategory());
+        if (request.getCategory() != null) {
+            e.setCategory(request.getCategory().name());
+        }
         e.setReportedPersonName(request.getReportedPersonName());
         e.setReportedPersonPosition(request.getReportedPersonPosition());
         e.setTimeOfIncident(request.getTimeOfIncident());

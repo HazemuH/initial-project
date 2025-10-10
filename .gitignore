@@ -187,3 +187,6 @@ target/
 .cursorrules.yaml
 .cursorrules.yml # Ignore build outputs
 BOOT-INF/
+
+# Cursor IDE metadata
+.cursor/

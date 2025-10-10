@@ -80,23 +80,28 @@ services:
     image: ${GATEWAY_IMAGE}
     container_name: webform-gateway
     environment:
-      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
-      - LDAP_URL=ldap://ldap:389
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_FORWARD_HEADERS_STRATEGY=native
+#      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
+#      - LOGGING_LEVEL_ORG_APACHE_CATALINA_VALVES_REMOTEIPVALVE=DEBUG
+#      - LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB=DEBUG
+#      - LOGGING_LEVEL_COM_BMI=DEBUG
+      - LDAP_URL=ldap://127.0.0.1:389
       - LDAP_BASE=dc=onlinemayapada,dc=local
       - LDAP_MANAGER_DN=cn=admin,dc=onlinemayapada,dc=local
       - LDAP_MANAGER_PASSWORD=admin
-      - LDAP_USER_SEARCH_BASE=ou=Users,dc=onlinemayapada,dc=local
+      - LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
       - LDAP_USER_SEARCH_FILTER=(cn={0})
-      - LDAP_GROUP_SEARCH_BASE=ou=BOT-OU,dc=onlinemayapada,dc=local
+      - LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
       - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
       - LDAP_GROUP_ROLE_ATTRIBUTE=cn
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_gateway
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_gateway
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
-      - REDIS_HOST=redis
+      - REDIS_HOST=127.0.0.1
       - REDIS_PORT=6379
       - REDIS_PASSWORD=bot
-      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
@@ -114,12 +119,15 @@ services:
       - SUPERADMIN_EMAIL=superadmin@mayapada.co.id
       - SUPERADMIN_FULL_NAME=System Super Administrator
       - SUPERADMIN_PASSWORD_HASH=$$2a$$12$$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq
-      - CORE_SERVICE_URL=http://core:8081
-      - UTILITY_SERVICE_URL=http://utility:8082
-    volumes:
-      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
+      - CORE_SERVICE_URL=http://127.0.0.1:8081
+      - UTILITY_SERVICE_URL=http://127.0.0.1:8082
     ports:
       - "8080:8080"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       core:
         condition: service_started
@@ -136,8 +144,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    networks:
-      - shared-network
+    network_mode: "host"
       
   core:
     image: ${CORE_IMAGE}
@@ -152,8 +159,11 @@ services:
       - SPRING_RABBITMQ_PASSWORD=botapi
     ports:
       - "8081:8081"
-    volumes:
-      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       db:
         condition: service_healthy
@@ -179,10 +189,13 @@ services:
       - AUDIT_EXCHANGE=bot.audit.exchange
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
-    volumes:
-      - ${SHARE_DIR:-./sharing}:/opt/sharing:rw 
     ports:
       - "8082:8082"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     depends_on:
       db:
         condition: service_healthy

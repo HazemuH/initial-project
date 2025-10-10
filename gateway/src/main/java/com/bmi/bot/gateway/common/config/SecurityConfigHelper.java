@@ -11,12 +11,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
-import java.time.Duration;
-import java.util.Arrays;
+ 
 
 /**
  * Security Configuration Helper
@@ -68,7 +63,7 @@ public class SecurityConfigHelper {
      * @return configured HttpSecurity
      */
     public static HttpSecurity applyCommonCors(HttpSecurity http) throws Exception {
-        return http.cors(cors -> cors.configurationSource(corsConfigurationSource()));
+        return http.cors(cors -> {});
     }
 
     /**
@@ -130,41 +125,7 @@ public class SecurityConfigHelper {
         }
     }
 
-    /**
-     * Create CORS configuration source
-     * 
-     * @return CORS configuration source
-     */
-    public static CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration configuration = new CorsConfiguration();
-        
-        // Strict origin control for production
-        configuration.setAllowedOriginPatterns(Arrays.asList(SecurityConstants.ALLOWED_ORIGINS));
-        configuration.setAllowedMethods(Arrays.asList(SecurityConstants.ALLOWED_METHODS));
-        configuration.setAllowedHeaders(Arrays.asList(SecurityConstants.ALLOWED_HEADERS));
-        configuration.setExposedHeaders(Arrays.asList(
-            "X-Total-Count", "X-Page-Number", "X-Page-Size", 
-            "X-Request-ID", "X-Correlation-ID"));
-        configuration.setAllowCredentials(true);
-        configuration.setMaxAge(Duration.ofSeconds(SecurityConstants.CORS_MAX_AGE));
-        
-        // Additional security measures
-        configuration.setAllowedOriginPatterns(Arrays.asList(
-            "https://*.mayapada.co.id",
-            "https://*.mayapada.com",
-            "https://localhost:*",
-            "https://127.0.0.1:*",
-            // Local development (Angular)
-            "http://localhost:4200",
-            "http://127.0.0.1:4200",
-            "http://localhost:*",
-            "http://127.0.0.1:*"
-        ));
-        
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", configuration);
-        return source;
-    }
+    // CORS configuration is provided by a bean in SecurityConfig via properties
 
     /**
      * Get client IP address from request

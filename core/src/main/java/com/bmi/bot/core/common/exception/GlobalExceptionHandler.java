@@ -1,5 +1,8 @@
 package com.bmi.bot.core.common.exception;
 
+import com.bmi.common.error.CommonErrorCode;
+import com.bmi.common.error.CommonValidationErrorCode;
+import com.bmi.common.exception.ServiceUnavailableException;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiError;
 import com.bmi.common.web.wrapper.ApiResponse;
@@ -16,8 +19,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @ControllerAdvice
@@ -62,9 +68,9 @@ public class GlobalExceptionHandler {
 		ApiResponse<Void> body = new ApiResponse<>();
 		body.setSuccess(false);
 		body.setMessage(error.getMessage());
-		body.setErrors(java.util.List.of(error));
+        body.setErrors(List.of(error));
 		body.setPath(request.getRequestURI());
-		body.setTimestamp(java.time.LocalDateTime.now());
+        body.setTimestamp(LocalDateTime.now());
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
 	}
 
@@ -83,4 +89,23 @@ public class GlobalExceptionHandler {
 			.withPath(request.getRequestURI());
 		return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resp);
 	}
+
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleValidationException(ValidationException ex, HttpServletRequest request) {
+        log.warn("Validation failed at {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiResponse<Object> body = responseService.error("Validation failed", ex.getErrors());
+        body.setErrorCode(CommonValidationErrorCode.VALIDATION_ERROR.name());
+        body.setErrorId(UUID.randomUUID().toString());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<ApiResponse<Object>> handleServiceUnavailable(ServiceUnavailableException ex, HttpServletRequest request) {
+        log.warn("Service unavailable at {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiResponse<Object> body = responseService.error("Service Unavailable");
+        body.setErrorCode(CommonErrorCode.SERVICE_UNAVAILABLE.name());
+        body.setErrorId(UUID.randomUUID().toString());
+        body.setPath(request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
 }

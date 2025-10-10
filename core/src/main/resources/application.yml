@@ -76,6 +76,33 @@ logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
 
+captcha:
+  whistle:
+    enabled: ${CAPTCHA_WHISTLE_ENABLED:false}
+
+storage:
+  s3:
+    endpoint: ${S3_ENDPOINT:https://bmi-static.sobatbisnis.com}
+    region: ${S3_REGION:us-east-1}
+    access-key: ${S3_ACCESS_KEY:developer}
+    secret-key: ${S3_SECRET_KEY:devpassword123}
+    bucket-public: ${PUBLIC_UPLOAD_S3_BUCKET:bmi-bucket}
+    force-path-style: ${S3_FORCE_PATH_STYLE:true}
+
+applications:
+  revision:
+    sla-days:
+      pl: ${PL_REVISION_SLA_DAYS:7}
+      cc: ${CC_REVISION_SLA_DAYS:7}
+
+schedulers:
+  av-scan:
+    cron: ${SCHED_AV_SCAN_CRON:0 0 6 * * *}
+  outbound-sftp:
+    cron: ${SCHED_OUTBOUND_SFTP_CRON:0 0 1 * * *}
+  inbound-sftp:
+    cron: ${SCHED_INBOUND_SFTP_CRON:0 */30 * * * *}
+
 # Environment-specific overrides
 ---
 spring:
@@ -139,3 +166,16 @@ logging:
   level:
     com.bmi.bot.core: WARN
     org.springframework.security: WARN
+validation:
+  corebank:
+    url: ${COREBANK_URL:https://10.23.29.8:7083/bmi/ccpl}
+  http:
+    connect-timeout-ms: ${VALIDATION_HTTP_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${VALIDATION_HTTP_READ_TIMEOUT_MS:10000}
+
+internal:
+  gateway:
+    http:
+      connect-timeout-ms: ${INTERNAL_GATEWAY_HTTP_CONNECT_TIMEOUT_MS:3000}
+      read-timeout-ms: ${INTERNAL_GATEWAY_HTTP_READ_TIMEOUT_MS:5000}
+    service-token: ${INTERNAL_GATEWAY_SERVICE_TOKEN:}

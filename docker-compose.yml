@@ -127,6 +127,13 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_core
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+      - AUDIT_EXCHANGE=bot.audit.exchange
+      - AUDIT_QUEUE=bot.audit.queue
+      - AUDIT_ROUTING_KEY=bot.audit.key
     ports:
       - "8081:8081"
     depends_on:

@@ -328,6 +328,18 @@ logging:
 
 # Security Policy Configuration
 security:
+  cors:
+    allowed-origin-patterns:
+      - "https://*.mayapada.co.id"
+      - "https://*.mayapada.com"
+      - "https://*.sobatbisnis.com"
+      - "https://*.sobatbisnis.co.id"
+      - "https://bmi-bot.sobatbisnis.com"
+    allowed-methods: [GET, POST, PUT, DELETE, OPTIONS]
+    allowed-headers: ["*"]
+    exposed-headers: ["X-Total-Count", "X-Page-Number", "X-Page-Size", "X-Request-ID", "X-Correlation-ID"]
+    allow-credentials: true
+    max-age-seconds: 3600
   policy:
     max-failed-attempts: 5
     min-idle-time-minutes: 15

@@ -1,0 +1,1823 @@
+{
+    "version": "2025-09-24",
+    "formId": "PL-APPLY",
+    "activeStep": "STEP_1_UPLOAD",
+    "steps": [
+      {
+        "key": "STEP_1_UPLOAD",
+        "title": {
+          "en": "Upload Documents",
+          "id": "Unggah Dokumen"
+        },
+        "order": 1
+      },
+      {
+        "key": "STEP_2_PERSONAL",
+        "title": {
+          "en": "Personal Data",
+          "id": "Data Pribadi"
+        },
+        "order": 2
+      },
+      {
+        "key": "STEP_3_EMPLOYMENT",
+        "title": {
+          "en": "Employment & Income",
+          "id": "Data Pekerjaan dan Penghasilan"
+        },
+        "order": 3
+      },
+      {
+        "key": "STEP_4_EMERGENCY",
+        "title": {
+          "en": "Emergency Contact",
+          "id": "Kontak Darurat"
+        },
+        "order": 4
+      },
+      {
+        "key": "STEP_5_FACILITY",
+        "title": {
+          "en": "Loan Facility",
+          "id": "Fasilitas Pinjaman"
+        },
+        "order": 5
+      },
+      {
+        "key": "STEP_6_DISBURSE",
+        "title": {
+          "en": "Disbursement",
+          "id": "Data Pencairan"
+        },
+        "order": 6
+      }
+    ],
+    "stepConfig": {
+      "STEP_1_UPLOAD": {
+        "identity": {
+          "label": {
+            "en": "ID/Passport/KITAS Photo",
+            "id": "Foto KTP/Passport/KITAS"
+          },
+          "options": [
+            {
+              "value": "KTP",
+              "label": {
+                "en": "ID",
+                "id": "KTP"
+              },
+              "default": true
+            },
+            {
+              "value": "PASSPORT",
+              "label": {
+                "en": "Passport",
+                "id": "Passport"
+              }
+            },
+            {
+              "value": "KITAS",
+              "label": {
+                "en": "KITAS",
+                "id": "KITAS"
+              }
+            }
+          ],
+          "requiredDocsByIdentity": {
+            "KTP": [
+              "ID_CARD_PHOTO",
+              "SELFIE_WITH_ID",
+              "SIGNATURE",
+              "BANK_STATEMENT"
+            ],
+            "PASSPORT": [
+              "ID_CARD_PHOTO",
+              "SELFIE_WITH_ID",
+              "SIGNATURE",
+              "BANK_STATEMENT"
+            ],
+            "KITAS": [
+              "ID_CARD_PHOTO",
+              "SELFIE_WITH_ID",
+              "SIGNATURE",
+              "BANK_STATEMENT"
+            ]
+          }
+        },
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "identityGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "RadioGroup",
+                "key": "identityType",
+                "label": {
+                  "en": "Identity Type",
+                  "id": "Tipe Identitas"
+                },
+                "optionsRef": "STEP_1_UPLOAD.identity.options",
+                "defaultFromOptions": true
+              },
+              {
+                "widget": "UploadCapture",
+                "key": "idPhoto",
+                "props": {
+                  "accept": [
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 2,
+                  "overlay": "idCard",
+                  "buttonLabel": {
+                    "en": "Take Photo",
+                    "id": "Ambil Foto"
+                  }
+                },
+                "bind": {
+                  "docType": "ID_CARD_PHOTO",
+                  "actionKey": "pl.files.upload"
+                },
+                "requiredRule": "includes(requiredDocs(identityType), 'ID_CARD_PHOTO')"
+              },
+              {
+                "widget": "UploadFile",
+                "key": "npwp",
+                "label": {
+                  "en": "NPWP Photo",
+                  "id": "Foto NPWP"
+                },
+                "props": {
+                  "accept": [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 2,
+                  "description": {
+                    "en": ".PDF,JPG,JPEG | max 2MB",
+                    "id": ".PDF,JPG,JPEG | max 2mb"
+                  }
+                },
+                "bind": {
+                  "docType": "NPWP",
+                  "actionKey": "pl.files.upload"
+                },
+                "required": false
+              },
+              {
+                "widget": "UploadCapture",
+                "key": "selfieWithId",
+                "label": {
+                  "en": "Selfie with ID/Passport/KITAS",
+                  "id": "Foto Selfie dengan KTP/Passport/KITAS"
+                },
+                "props": {
+                  "accept": [
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 5,
+                  "overlay": "selfie",
+                  "buttonLabel": {
+                    "en": "Take Photo",
+                    "id": "Ambil Foto"
+                  }
+                },
+                "bind": {
+                  "docType": "SELFIE_WITH_ID",
+                  "actionKey": "pl.files.upload"
+                },
+                "requiredRule": "includes(requiredDocs(identityType), 'SELFIE_WITH_ID')"
+              },
+              {
+                "widget": "UploadFile",
+                "key": "payslip",
+                "label": {
+                  "en": "Payslip/Other Bank Credit Card",
+                  "id": "Slip Gaji/Kartu Kredit Bank Lain"
+                },
+                "props": {
+                  "accept": [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 5,
+                  "description": {
+                    "en": ".PDF,JPG,JPEG | max 5MB",
+                    "id": ".PDF,JPG,JPEG | max 5mb"
+                  }
+                },
+                "bind": {
+                  "docType": "PAYSLIP",
+                  "actionKey": "pl.files.upload"
+                },
+                "required": false
+              },
+              {
+                "widget": "UploadFile",
+                "key": "bankStatement",
+                "label": {
+                  "en": "Front Page of Passbook/M-Banking",
+                  "id": "Halaman Depan Buku Tabungan/M-Banking"
+                },
+                "props": {
+                  "accept": [
+                    "application/pdf",
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 5,
+                  "description": {
+                    "en": ".PDF,JPG,JPEG | max 5MB",
+                    "id": ".PDF,JPG,JPEG | max 5mb"
+                  }
+                },
+                "bind": {
+                  "docType": "BANK_STATEMENT",
+                  "actionKey": "pl.files.upload"
+                },
+                "requiredRule": "includes(requiredDocs(identityType), 'BANK_STATEMENT')"
+              },
+              {
+                "widget": "UploadCapture",
+                "key": "signature",
+                "label": {
+                  "en": "Signature Photo",
+                  "id": "Foto Tanda Tangan"
+                },
+                "props": {
+                  "accept": [
+                    "image/jpeg",
+                    "image/png"
+                  ],
+                  "maxSizeMB": 2,
+                  "overlay": "signature",
+                  "buttonLabel": {
+                    "en": "Take Photo",
+                    "id": "Ambil Foto"
+                  }
+                },
+                "bind": {
+                  "docType": "SIGNATURE",
+                  "actionKey": "pl.files.upload"
+                },
+                "requiredRule": "includes(requiredDocs(identityType), 'SIGNATURE')"
+              }
+            ]
+          }
+        ]
+      },
+      "STEP_2_PERSONAL": {
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "names",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Text",
+                "key": "firstName",
+                "label": {
+                  "en": "First Name (ID)",
+                  "id": "Nama Depan sesuai Kartu Identitas"
+                },
+                "required": true,
+                "props": {
+                  "maxLength": 80
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "middleName",
+                "label": {
+                  "en": "Middle Name (optional)",
+                  "id": "Nama Tengah (opsional)"
+                },
+                "props": {
+                  "maxLength": 80
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "lastName",
+                "label": {
+                  "en": "Last Name (optional)",
+                  "id": "Nama Belakang (opsional)"
+                },
+                "props": {
+                  "maxLength": 80
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "fullName",
+                "label": {
+                  "en": "Full Name (ID)",
+                  "id": "Nama Lengkap sesuai Kartu Identitas"
+                },
+                "required": true,
+                "compute": "trim(firstName + ' ' + middleName + ' ' + lastName)"
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "contact",
+            "children": [
+              {
+                "widget": "Phone",
+                "key": "mobile",
+                "label": {
+                  "en": "Mobile No.",
+                  "id": "No. Ponsel"
+                },
+                "required": true,
+                "props": {
+                  "defaultCountry": "ID",
+                  "mask": "+62 ###########"
+                },
+                "validation": {
+                  "regex": "^\\+?\\d{9,15}$"
+                }
+              },
+              {
+                "widget": "Email",
+                "key": "email",
+                "label": {
+                  "en": "Email",
+                  "id": "Alamat Email"
+                },
+                "required": true
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "demographics",
+            "children": [
+              {
+                "widget": "Text",
+                "key": "birthPlace",
+                "label": {
+                  "en": "Birth Place",
+                  "id": "Tempat Lahir"
+                },
+                "required": true
+              },
+              {
+                "widget": "Date",
+                "key": "dob",
+                "label": {
+                  "en": "Birth Date",
+                  "id": "Tanggal Lahir"
+                },
+                "required": true
+              },
+              {
+                "widget": "RadioGroup",
+                "key": "gender",
+                "label": {
+                  "en": "Gender",
+                  "id": "Jenis Kelamin"
+                },
+                "required": true,
+                "options": [
+                  {
+                    "value": "M",
+                    "label": {
+                      "en": "Male",
+                      "id": "Laki-laki"
+                    }
+                  },
+                  {
+                    "value": "F",
+                    "label": {
+                      "en": "Female",
+                      "id": "Perempuan"
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "Select",
+                "key": "religion",
+                "label": {
+                  "en": "Religion",
+                  "id": "Agama"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "religions",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "identification",
+            "children": [
+              {
+                "widget": "Text",
+                "key": "nik",
+                "label": {
+                  "en": "ID Number (NIK)",
+                  "id": "No. Kartu Identitas"
+                },
+                "requiredRule": "citizenship == 'WNI'",
+                "validation": {
+                  "regex": "^\\d{16}$"
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "npwp",
+                "label": {
+                  "en": "NPWP (optional)",
+                  "id": "NPWP (opsional)"
+                },
+                "validation": {
+                  "regex": "^\\d{15}$"
+                }
+              },
+              {
+                "widget": "RadioGroup",
+                "key": "citizenship",
+                "label": {
+                  "en": "Citizenship",
+                  "id": "Kewarganegaraan"
+                },
+                "required": true,
+                "options": [
+                  {
+                    "value": "WNI",
+                    "label": {
+                      "en": "Indonesian",
+                      "id": "WNI"
+                    }
+                  },
+                  {
+                    "value": "WNA",
+                    "label": {
+                      "en": "Foreigner",
+                      "id": "WNA"
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "Select",
+                "key": "nationality",
+                "label": {
+                  "en": "Country",
+                  "id": "Negara"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "countries",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "nameEn,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "ktpAddress",
+            "children": [
+              {
+                "widget": "Textarea",
+                "key": "idAddressLine",
+                "label": {
+                  "en": "Address (ID Card)",
+                  "id": "Alamat sesuai Kartu Identitas"
+                },
+                "required": true,
+                "props": {
+                  "rows": 2
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "idKelurahan",
+                "label": {
+                  "en": "Village/Suburb",
+                  "id": "Kelurahan/Desa"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "idKecamatan",
+                "label": {
+                  "en": "District",
+                  "id": "Kecamatan"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "idKota",
+                "label": {
+                  "en": "City/Regency",
+                  "id": "Kota/Kabupaten"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "idProvinsi",
+                "label": {
+                  "en": "Province",
+                  "id": "Provinsi"
+                },
+                "required": true
+              },
+              {
+                "widget": "Text",
+                "key": "idRT",
+                "label": {
+                  "en": "RT (optional)",
+                  "id": "RT (opsional)"
+                },
+                "props": {
+                  "maxLength": 3
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "idRW",
+                "label": {
+                  "en": "RW (optional)",
+                  "id": "RW (opsional)"
+                },
+                "props": {
+                  "maxLength": 3
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "idPostalCode",
+                "label": {
+                  "en": "Postal Code",
+                  "id": "Kode Pos"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              }
+            ]
+          },
+          {
+            "widget": "RadioGroup",
+            "key": "sameAsId",
+            "label": {
+              "en": "Current address same as ID?",
+              "id": "Alamat tempat tinggal sama dengan alamat KTP?"
+            },
+            "options": [
+              {
+                "value": true,
+                "label": {
+                  "en": "Yes",
+                  "id": "Ya"
+                }
+              },
+              {
+                "value": false,
+                "label": {
+                  "en": "No",
+                  "id": "Tidak"
+                }
+              }
+            ],
+            "default": true
+          },
+          {
+            "widget": "Group",
+            "key": "domicileAddress",
+            "visibleIf": "sameAsId == false",
+            "children": [
+              {
+                "widget": "Textarea",
+                "key": "domAddressLine",
+                "label": {
+                  "en": "Address Line",
+                  "id": "Alamat Domisili"
+                },
+                "required": true
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "domKelurahan",
+                "label": {
+                  "en": "Village/Suburb",
+                  "id": "Kelurahan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "domKecamatan",
+                "label": {
+                  "en": "District",
+                  "id": "Kecamatan"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "domKota",
+                "label": {
+                  "en": "City/Regency",
+                  "id": "Kota/Kabupaten"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "domProvinsi",
+                "label": {
+                  "en": "Province",
+                  "id": "Provinsi"
+                },
+                "required": true
+              },
+              {
+                "widget": "Text",
+                "key": "domRT",
+                "label": {
+                  "en": "RT (optional)",
+                  "id": "RT (opsional)"
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "domRW",
+                "label": {
+                  "en": "RW (optional)",
+                  "id": "RW (opsional)"
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "domPostalCode",
+                "label": {
+                  "en": "Postal Code",
+                  "id": "Kode Pos"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "otherInfo",
+            "children": [
+              {
+                "widget": "Select",
+                "key": "houseStatus",
+                "label": {
+                  "en": "House Status",
+                  "id": "Status Rumah"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "house-statuses",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Phone",
+                "key": "homePhone",
+                "label": {
+                  "en": "Home Phone (optional)",
+                  "id": "No. Telepon Rumah (opsional)"
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "motherMaidenName",
+                "label": {
+                  "en": "Mother’s Maiden Name",
+                  "id": "Nama Gadis Ibu Kandung"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "lastEducation",
+                "label": {
+                  "en": "Last Education",
+                  "id": "Pendidikan Terakhir"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "educations",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "maritalStatus",
+                "label": {
+                  "en": "Marital Status",
+                  "id": "Status Perkawinan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "marital-statuses",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "spouseName",
+                "label": {
+                  "en": "Spouse Name",
+                  "id": "Nama Pasangan"
+                },
+                "visibleIf": "maritalStatus == 'MARRIED'"
+              },
+              {
+                "widget": "Number",
+                "key": "dependents",
+                "label": {
+                  "en": "Number of Dependents",
+                  "id": "Jumlah Tanggungan"
+                },
+                "required": true,
+                "validation": {
+                  "min": 0,
+                  "max": 20
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "STEP_3_EMPLOYMENT": {
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "employmentStatusGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Select",
+                "key": "job",
+                "label": {
+                  "en": "Occupation",
+                  "id": "Pekerjaan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "occupations",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "employmentStatus",
+                "label": {
+                  "en": "Employment Status",
+                  "id": "Status Pekerjaan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "employment-statuses",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "companyName",
+                "label": {
+                  "en": "Company Name",
+                  "id": "Nama Perusahaan"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "positionRank",
+                "label": {
+                  "en": "Job Title/Rank",
+                  "id": "Jabatan/Golongan/Pangkat"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "position-ranks",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "employmentAddressGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Textarea",
+                "key": "companyAddressLine",
+                "label": {
+                  "en": "Company Address",
+                  "id": "Alamat Perusahaan"
+                },
+                "required": true,
+                "props": {
+                  "rows": 2
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "companyKelurahan",
+                "label": {
+                  "en": "Village/Suburb",
+                  "id": "Kelurahan/Desa"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "companyKecamatan",
+                "label": {
+                  "en": "District",
+                  "id": "Kecamatan"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "companyKota",
+                "label": {
+                  "en": "City/Regency",
+                  "id": "Kota/Kabupaten"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "companyProvinsi",
+                "label": {
+                  "en": "Province",
+                  "id": "Provinsi"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "companyCountry",
+                "label": {
+                  "en": "Country",
+                  "id": "Negara"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "countries",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "nameEn,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "companyRT",
+                "label": {
+                  "en": "RT (optional)",
+                  "id": "RT (opsional)"
+                },
+                "props": {
+                  "maxLength": 3
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "companyRW",
+                "label": {
+                  "en": "RW (optional)",
+                  "id": "RW (opsional)"
+                },
+                "props": {
+                  "maxLength": 3
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "companyPostalCode",
+                "label": {
+                  "en": "Postal Code",
+                  "id": "Kode Pos"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "officePhoneGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Group",
+                "key": "officePhone",
+                "label": {
+                  "en": "Office Phone",
+                  "id": "No. Telepon Kantor"
+                },
+                "children": [
+                  {
+                    "widget": "Phone",
+                    "key": "companyPhoneCountry",
+                    "label": {
+                      "en": "Country Code",
+                      "id": "Kode Negara"
+                    },
+                    "props": {
+                      "defaultCountry": "ID"
+                    },
+                    "required": true
+                  },
+                  {
+                    "widget": "Text",
+                    "key": "companyPhone",
+                    "label": {
+                      "en": "Number",
+                      "id": "Nomor"
+                    },
+                    "required": true
+                  },
+                  {
+                    "widget": "Text",
+                    "key": "companyPhoneExt",
+                    "label": {
+                      "en": "Extension (optional)",
+                      "id": "No. Ekstensi Kantor (opsional)"
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "Select",
+                "key": "industry",
+                "label": {
+                  "en": "Industry",
+                  "id": "Bidang Usaha"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "industries",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "name:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 20,
+                    "sort": [
+                      "nameEn,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Group",
+                "key": "lengthOfWork",
+                "label": {
+                  "en": "Length of Work (optional)",
+                  "id": "Lama Bekerja (opsional)"
+                },
+                "children": [
+                  {
+                    "widget": "Number",
+                    "key": "lengthYears",
+                    "label": {
+                      "en": "Years",
+                      "id": "Tahun"
+                    },
+                    "validation": {
+                      "min": 0,
+                      "max": 80
+                    }
+                  },
+                  {
+                    "widget": "Number",
+                    "key": "lengthMonths",
+                    "label": {
+                      "en": "Months",
+                      "id": "Bulan"
+                    },
+                    "validation": {
+                      "min": 0,
+                      "max": 11
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "Currency",
+                "key": "grossMonthlyIncome",
+                "label": {
+                  "en": "Gross Monthly Income",
+                  "id": "Penghasilan Kotor per Bulan"
+                },
+                "required": true,
+                "props": {
+                  "currency": "IDR",
+                  "min": 0
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "prevCompanyName",
+                "label": {
+                  "en": "Previous Company Name",
+                  "id": "Nama Perusahaan Sebelumnya"
+                },
+                "required": false
+              }
+            ]
+          }
+        ]
+      },
+      "STEP_4_EMERGENCY": {
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "emergencyIdentityGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Text",
+                "key": "fullName",
+                "label": {
+                  "en": "Full Name (as per ID)",
+                  "id": "Nama Lengkap sesuai Kartu Identitas"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "relationship",
+                "label": {
+                  "en": "Relationship",
+                  "id": "Hubungan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "relationships",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Group",
+                "key": "phone",
+                "label": {
+                  "en": "Phone Number",
+                  "id": "No. Ponsel"
+                },
+                "children": [
+                  {
+                    "widget": "Phone",
+                    "key": "countryCode",
+                    "props": {
+                      "defaultCountry": "ID"
+                    },
+                    "required": true
+                  },
+                  {
+                    "widget": "Text",
+                    "key": "number",
+                    "label": {
+                      "en": "Number",
+                      "id": "Nomor"
+                    },
+                    "required": true,
+                    "validation": {
+                      "regex": "^\\d{5,18}$"
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "RadioGroup",
+                "key": "gender",
+                "label": {
+                  "en": "Gender",
+                  "id": "Jenis Kelamin"
+                },
+                "required": true,
+                "options": [
+                  {
+                    "value": "M",
+                    "label": {
+                      "en": "Male",
+                      "id": "Laki-laki"
+                    }
+                  },
+                  {
+                    "value": "F",
+                    "label": {
+                      "en": "Female",
+                      "id": "Perempuan"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "widget": "Group",
+            "key": "emergencyAddressGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Textarea",
+                "key": "addressLine",
+                "label": {
+                  "en": "Address (as per ID)",
+                  "id": "Alamat Rumah sesuai Kartu Identitas"
+                },
+                "required": true,
+                "props": {
+                  "rows": 2
+                }
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "kelurahan",
+                "label": {
+                  "en": "Village/Suburb",
+                  "id": "Kelurahan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "kecamatan",
+                "label": {
+                  "en": "District",
+                  "id": "Kecamatan"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "kota",
+                "label": {
+                  "en": "City/Regency",
+                  "id": "Kota/Kabupaten"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "provinsi",
+                "label": {
+                  "en": "Province",
+                  "id": "Provinsi"
+                },
+                "required": true
+              },
+              {
+                "widget": "Select",
+                "key": "negara",
+                "label": {
+                  "en": "Country",
+                  "id": "Negara"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "countries",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "nameEn,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Group",
+                "key": "rtRw",
+                "children": [
+                  {
+                    "widget": "Text",
+                    "key": "rt",
+                    "label": {
+                      "en": "RT (optional)",
+                      "id": "RT (opsional)"
+                    },
+                    "props": {
+                      "maxLength": 3
+                    }
+                  },
+                  {
+                    "widget": "Text",
+                    "key": "rw",
+                    "label": {
+                      "en": "RW (optional)",
+                      "id": "RW (opsional)"
+                    },
+                    "props": {
+                      "maxLength": 3
+                    }
+                  }
+                ]
+              },
+              {
+                "widget": "SearchSelect",
+                "key": "postalCode",
+                "label": {
+                  "en": "Postal Code",
+                  "id": "Kode Pos"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "postal-codes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "areaName",
+                    "id": "areaName"
+                  },
+                  "searchParam": "query",
+                  "searchTemplate": "code:{q},areaName:{q}",
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 10,
+                    "sort": [
+                      "areaName,ASC"
+                    ]
+                  },
+                  "cacheTTL": 300
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "STEP_5_FACILITY": {
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "facilityGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Currency",
+                "key": "amount",
+                "label": {
+                  "en": "Desired Loan Amount",
+                  "id": "Jumlah Pinjaman yang Anda Inginkan"
+                },
+                "required": true,
+                "props": {
+                  "currency": "IDR",
+                  "min": 0,
+                  "max": 100000000000,
+                  "step": 10000
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "tenor",
+                "label": {
+                  "en": "Desired Tenor",
+                  "id": "Jangka Waktu yang Anda Inginkan"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "loan-tenors",
+                  "valueField": "months",
+                  "labelField": {
+                    "en": "labelEn",
+                    "id": "labelId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "months,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Select",
+                "key": "purpose",
+                "label": {
+                  "en": "Loan Purpose",
+                  "id": "Tujuan Pinjaman"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "loan-purposes",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 50,
+                    "sort": [
+                      "sequence,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "STEP_6_DISBURSE": {
+        "widgets": [
+          {
+            "widget": "Group",
+            "key": "disbursementGroup",
+            "layout": "stacked",
+            "children": [
+              {
+                "widget": "Select",
+                "key": "bankCode",
+                "label": {
+                  "en": "Applicant's Bank Name",
+                  "id": "Nama Bank Pemohon"
+                },
+                "required": true,
+                "options": {
+                  "source": "master",
+                  "slug": "banks",
+                  "valueField": "code",
+                  "labelField": {
+                    "en": "nameEn",
+                    "id": "nameId"
+                  },
+                  "queryDefaults": {
+                    "page": 0,
+                    "size": 100,
+                    "sort": [
+                      "nameEn,ASC"
+                    ]
+                  },
+                  "cacheTTL": 86400
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "accountNumber",
+                "label": {
+                  "en": "Applicant's Account Number",
+                  "id": "Nomor Rekening Pemohon"
+                },
+                "required": true,
+                "validation": {
+                  "regex": "^\\d{8,20}$"
+                }
+              },
+              {
+                "widget": "Text",
+                "key": "accountOwner",
+                "label": {
+                  "en": "Account Holder Name",
+                  "id": "Nama Pemilik Rekening"
+                },
+                "required": true,
+                "help": {
+                  "en": "The account must be in applicant's name and in IDR.",
+                  "id": "Rekening harus atas nama Pemohon sendiri dan dalam mata uang Rupiah"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "postFlow": [
+      {
+        "key": "additionalFacilities",
+        "title": {
+          "en": "Other Facilities",
+          "id": "Fasilitas Lainnya"
+        },
+        "widgets": [
+            {
+              "widget": "Group",
+              "key": "paymentGroup",
+              "layout": "stacked",
+              "children": [
+                {
+                  "widget": "Select",
+                  "key": "autodebitMode",
+                  "label": {
+                    "en": "Enable auto payment?",
+                    "id": "Apakah Anda ingin mengaktifkan fasilitas pembayaran otomatis?"
+                  },
+                  "required": true,
+                  "options": {
+                    "source": "master",
+                    "slug": "autodebit-modes",
+                    "valueField": "code",
+                    "labelField": {
+                      "en": "nameEn",
+                      "id": "nameId"
+                    },
+                    "queryDefaults": {
+                      "page": 0,
+                      "size": 20,
+                      "sort": [
+                        "sequence,ASC"
+                      ]
+                    },
+                    "cacheTTL": 86400
+                  },
+                  "default": "FULL"
+                },
+                {
+                  "widget": "Text",
+                  "key": "mayapadaAccountNumber",
+                  "label": {
+                    "en": "Mayapada Account Number",
+                    "id": "Masukkan nomor rekening Mayapada Anda untuk pendebetan otomatis."
+                  },
+                  "visibleIf": "autodebitMode != 'NONE'",
+                  "requiredRule": "autodebitMode != 'NONE'",
+                  "validation": {
+                    "regex": "^\\d{8,20}$"
+                  }
+                },
+                {
+                  "widget": "Text",
+                  "key": "mayapadaAccountName",
+                  "label": {
+                    "en": "Account Holder Name",
+                    "id": "Nama Pemilik Rekening"
+                  },
+                  "help": {
+                    "en": "Account must be in applicant’s name and in IDR.",
+                    "id": "Rekening harus atas nama Pemohon sendiri dan dalam mata uang Rupiah"
+                  },
+                  "visibleIf": "autodebitMode != 'NONE'",
+                  "requiredRule": "autodebitMode != 'NONE'"
+                },
+                {
+                  "widget": "Text",
+                  "key": "referralCode",
+                  "label": {
+                    "en": "Referral Code (optional)",
+                    "id": "Masukkan kode referral (opsional)"
+                  }
+                },
+                {
+                  "widget": "RadioGroup",
+                  "key": "promoConsent",
+                  "label": {
+                    "en": "Marketing consent",
+                    "id": "Persetujuan promosi"
+                  },
+                  "required": true,
+                  "options": [
+                    {
+                      "value": true,
+                      "label": {
+                        "en": "Yes",
+                        "id": "Ya"
+                      }
+                    },
+                    {
+                      "value": false,
+                      "label": {
+                        "en": "No",
+                        "id": "Tidak"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+        ]
+      },
+      {
+        "key": "declarations",
+        "title": {
+          "en": "Declarations & Consent",
+          "id": "Pernyataan & Persetujuan"
+        },
+        "widgets": [
+            {
+              "widget": "Group",
+              "key": "consentGroup",
+              "layout": "stacked",
+              "children": [
+                {
+                  "widget": "RichText",
+                  "key": "privacyDisclosure",
+                  "content": {
+                    "en": "I consent to data sharing for processing and commercial purposes, and release Bank Mayapada from claims arising from such disclosures.",
+                    "id": "Saya memberikan persetujuan kepada Bank untuk memberikan data pribadi Saya kepada pihak lain untuk tujuan kegiatan promosi atau tujuan komersial, dan membebaskan Bank Mayapada dari segala tuntutan yang timbul akibat pemberian data–data."
+                  }
+                },
+                {
+                  "widget": "Checkbox",
+                  "key": "tncAccepted",
+                  "label": {
+                    "en": "I have read and agree to the Terms and Conditions.",
+                    "id": "Saya telah membaca dan menyetujui Syarat dan Ketentuan."
+                  },
+                  "required": true,
+                  "link": {
+                    "en": "/en/terms",
+                    "id": "/id/syarat-ketentuan"
+                  }
+                }]
+            }
+        ]
+      }
+    ],
+    "submit": {
+      "actionKey": "pl.submitApplication",
+      "submitEnabledRule": "tncAccepted == true && formValid()",
+      "successRedirect": "/pl/apply/success"
+    },
+    "cacheTTL": 86400
+  }

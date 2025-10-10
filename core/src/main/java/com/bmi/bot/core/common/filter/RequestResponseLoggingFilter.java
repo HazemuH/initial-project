@@ -22,12 +22,27 @@ public class RequestResponseLoggingFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         long start = System.currentTimeMillis();
+        String ct = request.getContentType();
+        boolean isMultipart = ct != null && ct.startsWith("multipart/form-data");
+        String method = request.getMethod();
+        String uri = request.getRequestURI();
+        String query = request.getQueryString();
+        String fullPath = query == null ? uri : uri + "?" + query;
+
+        if (isMultipart) {
+            try {
+                filterChain.doFilter(request, response);
+            } finally {
+                long tookMs = System.currentTimeMillis() - start;
+                int status = response.getStatus();
+                log.info("{} {} -> {} ({} ms) ct-in={} [multipart elided]",
+                    method, fullPath, status, tookMs, nullSafe(ct));
+            }
+            return;
+        }
+
         ContentCachingRequestWrapper req = new ContentCachingRequestWrapper(request);
         ContentCachingResponseWrapper res = new ContentCachingResponseWrapper(response);
-        String method = req.getMethod();
-        String uri = req.getRequestURI();
-        String query = req.getQueryString();
-        String fullPath = query == null ? uri : uri + "?" + query;
         try {
             filterChain.doFilter(req, res);
         } finally {
