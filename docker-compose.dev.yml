@@ -189,6 +189,21 @@ services:
       - AUDIT_EXCHANGE=bot.audit.exchange
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
+      - NOTIFY_EXCHANGE=bot.notify.exchange
+      - NOTIFY_EMAIL_QUEUE=bot.notify.email
+      - NOTIFY_EMAIL_ROUTING_KEY=email.send
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USERNAME=no-reply@sobatbisnis.com
+      - SMTP_PASSWORD=ioxxnpumxsrbjenb
+      - SMTP_FROM=no-reply@onlinemayapada.co.id
+      - SMTP_AUTH=false
+      - SMTP_STARTTLS=false
+      - SMTP_STARTTLS_REQUIRED=false
+      - SMTP_CONNECTION_TIMEOUT_MS=5000
+      - SMTP_TIMEOUT_MS=5000
+      - SMTP_WRITE_TIMEOUT_MS=5000
+      - MAIL_FROM=noreply@onlinemayapada.co.id
     ports:
       - "8082:8082"
     logging:
