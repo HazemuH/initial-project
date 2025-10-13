@@ -151,10 +151,10 @@ services:
     image: ${CORE_IMAGE}
     container_name: webform-core
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_core
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_core
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
-      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
@@ -178,8 +178,9 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    networks:
-      - shared-network
+    # networks:
+    #   - shared-network
+    network_mode: "host"
       
   utility:
     image: ${UTILITY_IMAGE}

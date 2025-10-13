@@ -161,6 +161,8 @@ deploy_to_vm:
       echo "Environment: $ENVIRONMENT"
       echo "Docker Compose: $COMPOSE_FILE"
 
+      docker image prune -a -f
+
       aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
 
       docker pull "${ECR_REGISTRY}/${ECR_REPO_PREFIX}/gateway:${DEPLOY_TAG}"
