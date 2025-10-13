@@ -33,6 +33,13 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:bot}
+      database: ${REDIS_DATABASE:0}
+      timeout: 5000ms
 management:
   endpoints:
     web:
@@ -53,7 +60,9 @@ utility:
 logging:
   level:
     root: INFO
-    com.bmi.bot.core: INFO
+    com.bmi.bot.core: DEBUG
+    com.bmi.bot.core.publicapi: DEBUG
+    com.bmi.bot.core.common.client.UtilityEmailClient: DEBUG
     # HTTP framework (inbound/outbound)
     org.springframework.web: DEBUG
     org.springframework.web.servlet.DispatcherServlet: DEBUG
@@ -70,6 +79,9 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
     org.springframework.jdbc.core: DEBUG
     com.zaxxer.hikari: DEBUG
+    # RabbitMQ + Redis
+    org.springframework.amqp: DEBUG
+    org.springframework.data.redis: DEBUG
     # Other
     org.flywaydb: ERROR
     org.springframework.boot.autoconfigure.flyway: ERROR
@@ -88,6 +100,14 @@ storage:
     secret-key: ${S3_SECRET_KEY:devpassword123}
     bucket-public: ${PUBLIC_UPLOAD_S3_BUCKET:bmi-bucket}
     force-path-style: ${S3_FORCE_PATH_STYLE:true}
+
+# Public status check (OTP)
+status:
+  otp:
+    ttl-seconds: ${STATUS_OTP_TTL_SECONDS:300}
+    resend-cooldown-seconds: ${STATUS_OTP_RESEND_COOLDOWN_SECONDS:60}
+  email:
+    template: ${STATUS_EMAIL_TEMPLATE:status-otp}
 
 applications:
   revision:
