@@ -2,14 +2,9 @@ package com.bmi.bot.core.common.client;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -19,32 +14,36 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UtilityEmailClient {
 
-    @Value("${utility.base-url}")
-    private String utilityBaseUrl;
+    private final RabbitTemplate rabbitTemplate;
 
-    private final RestTemplate restTemplate;
+    @Value("${NOTIFY_EXCHANGE:bot.notify.exchange}")
+    private String notifyExchange;
+
+    @Value("${NOTIFY_EMAIL_ROUTING_KEY:email.send}")
+    private String emailRoutingKey;
 
     public void sendEmail(String[] to, String[] cc, String[] bcc, String subject, String template, Map<String, Object> data) {
         try {
-            String url = utilityBaseUrl + "/utility/notify/email";
-            Map<String, Object> body = new HashMap<>();
-            body.put("to", to);
-            body.put("cc", cc);
-            body.put("bcc", bcc);
-            body.put("subject", subject);
-            body.put("template", template);
-            body.put("data", data);
-
-            MultiValueMap<String, String> headers = new LinkedMultiValueMap<>();
-            headers.add("Content-Type", MediaType.APPLICATION_JSON_VALUE);
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
-            ResponseEntity<Void> resp = restTemplate.postForEntity(url, entity, Void.class);
-            if (!resp.getStatusCode().is2xxSuccessful() && log.isWarnEnabled()) {
-                log.warn("Utility email returned status: {}", resp.getStatusCode());
+            Map<String, Object> message = new HashMap<>();
+            String primaryTo = (to != null && to.length > 0) ? to[0] : null;
+            message.put("to", primaryTo);
+            message.put("cc", cc);
+            message.put("bcc", bcc);
+            message.put("subject", subject);
+            message.put("template", template);
+            message.put("data", data);
+            if (log.isInfoEnabled()) {
+                log.info("UtilityEmailClient publishing email exchange={} routingKey={} to={} subject={} template={}",
+                        notifyExchange, emailRoutingKey, primaryTo, subject, template);
+            }
+            rabbitTemplate.convertAndSend(notifyExchange, emailRoutingKey, message);
+            if (log.isDebugEnabled()) {
+                log.debug("UtilityEmailClient published message size={} keys={}", message.size(), message.keySet());
             }
         } catch (Exception ex) {
             if (log.isErrorEnabled()) {
-                log.error("Failed to send email via Utility: {}", ex.getMessage());
+                log.error("UtilityEmailClient failed to enqueue email exchange={} routingKey={} error={}",
+                        notifyExchange, emailRoutingKey, ex.getMessage());
             }
         }
     }
