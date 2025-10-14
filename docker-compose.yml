@@ -139,6 +139,17 @@ services:
       - AUDIT_EXCHANGE=bot.audit.exchange
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
+      - S3_ENDPOINT=https://bmi-static.sobatbisnis.com
+      - S3_ACCESS_KEY=developer
+      - S3_SECRET_KEY=devpassword123
+      - PUBLIC_UPLOAD_S3_BUCKET=bmi-bucket
+      - S3_FORCE_PATH_STYLE=true
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=bot
+      - REDIS_DATABASE=0
+      - GATEWAY_BASE_URL=http://gateway:8080
+      - UTILITY_SERVICE_URL=http://utility:8082
     ports:
       - "8081:8081"
     depends_on:
