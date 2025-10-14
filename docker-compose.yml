@@ -131,6 +131,11 @@ services:
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
+      - NOTIFY_EXCHANGE=bot.notify.exchange
+      - NOTIFY_EMAIL_ROUTING_KEY=email.send
+      - STATUS_OTP_TTL_SECONDS=300
+      - STATUS_OTP_RESEND_COOLDOWN_SECONDS=60
+      - STATUS_EMAIL_TEMPLATE=status-otp
       - AUDIT_EXCHANGE=bot.audit.exchange
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
@@ -157,9 +162,30 @@ services:
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=guest
       - SPRING_RABBITMQ_PASSWORD=guest
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=bot
+      - REDIS_DATABASE=0
       - AUDIT_EXCHANGE=bot.audit.exchange
       - AUDIT_QUEUE=bot.audit.queue
       - AUDIT_ROUTING_KEY=bot.audit.key
+      - NOTIFY_EXCHANGE=bot.notify.exchange
+      - NOTIFY_EMAIL_QUEUE=bot.notify.email
+      - NOTIFY_EMAIL_ROUTING_KEY=email.send
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USERNAME=no-reply@sobatbisnis.com
+      - SMTP_PASSWORD=ioxxnpumxsrbjenb
+      - SMTP_FROM=no-reply@onlinemayapada.co.id
+      - SMTP_AUTH=true
+      - SMTP_STARTTLS=true
+      - SMTP_STARTTLS_REQUIRED=true
+      - SMTP_SSL_TRUST=smtp.gmail.com
+      - SMTP_DEBUG=false
+      - SMTP_CONNECTION_TIMEOUT_MS=5000
+      - SMTP_TIMEOUT_MS=5000
+      - SMTP_WRITE_TIMEOUT_MS=5000
+      - MAIL_FROM=noreply@onlinemayapada.co.id
     ports:
       - "8082:8082"
     depends_on:
