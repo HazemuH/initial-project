@@ -206,7 +206,7 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_utility
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
-      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
       - SPRING_RABBITMQ_USERNAME=botapi
       - SPRING_RABBITMQ_PASSWORD=botapi
@@ -252,8 +252,7 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-    networks:
-      - shared-network
+    network_mode: "host"
 
 volumes:
   db_data:
