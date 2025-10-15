@@ -171,7 +171,6 @@ services:
       - S3_SECRET_KEY=devpassword123
       - PUBLIC_UPLOAD_S3_BUCKET=bmi-bucket
       - S3_FORCE_PATH_STYLE=true
-      - STATUS_EMAIL_TEMPLATE=status-otp
       - STATUS_OTP_TTL_SECONDS=300
       - STATUS_OTP_RESEND_COOLDOWN_SECONDS=60
       - REDIS_HOST=127.0.0.1
@@ -225,10 +224,9 @@ services:
       - SMTP_USERNAME=no-reply@sobatbisnis.com
       - SMTP_PASSWORD=ioxxnpumxsrbjenb
       - SMTP_FROM=no-reply@onlinemayapada.co.id
-      - SMTP_AUTH=false
-      - SMTP_STARTTLS=false
-      - SMTP_STARTTLS_REQUIRED=false
-      - SMTP_CONNECTION_TIMEOUT_MS=5000
+      - SMTP_AUTH=true
+      - SMTP_STARTTLS=true
+      - SMTP_STARTTLS_REQUIRED=true
       - SMTP_SSL_TRUST=smtp.gmail.com
       - SMTP_DEBUG=false
       - SMTP_CONNECTION_TIMEOUT_MS=5000
