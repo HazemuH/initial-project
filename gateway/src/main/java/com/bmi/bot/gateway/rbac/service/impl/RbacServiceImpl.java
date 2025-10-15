@@ -12,11 +12,17 @@ import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.repository.UserRoleRepository;
 import com.bmi.bot.gateway.auth.repository.projection.IdCountProjection;
 import com.bmi.bot.gateway.common.exception.BusinessException;
+import com.bmi.bot.gateway.rbac.dto.ModuleActionItemDto;
+import com.bmi.bot.gateway.rbac.dto.ModuleDto;
+import com.bmi.bot.gateway.rbac.dto.ModuleGroupDto;
 import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.RoleCreateRequest;
 import com.bmi.bot.gateway.rbac.dto.RoleDto;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixResponse;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest;
 import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.RoleUpdateRequest;
+import com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import com.bmi.bot.gateway.rbac.exception.RbacErrorCode;
 import com.bmi.bot.gateway.rbac.service.RbacService;
@@ -33,6 +39,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -299,6 +308,183 @@ public class RbacServiceImpl implements RbacService {
 		Set<Permission> all = getUserPermissions(user);
 		return all.stream().filter(Permission::isFunctionPermission).collect(java.util.stream.Collectors.toSet());
 	}
+
+    @Override
+    @Transactional(readOnly = true)
+    public RoleMatrixResponse getRoleMatrix(String roleId) {
+        Role role = roleRepository.findById(roleId)
+            .orElseThrow(() -> new BusinessException("Role not found: " + roleId, ERR_ROLE_NOT_FOUND, HttpStatus.NOT_FOUND));
+
+        List<ModuleGroupDto> master = buildModuleActionMaster();
+        Set<String> current = new HashSet<>(rolePermissionRepository.findActivePermissionIdsByRole(roleId));
+
+        // mark checked
+        for (ModuleGroupDto g : master) {
+            for (ModuleDto m : g.getModules()) {
+                for (ModuleActionItemDto a : m.getActions()) {
+                    a.setChecked(current.contains(a.getPermissionId()));
+                }
+            }
+        }
+
+        return RoleMatrixResponse.builder()
+            .roleId(role.getId())
+            .roleName(role.getRoleName())
+            .roleDescription(role.getRoleDescription())
+            .groups(master)
+            .build();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    @Cacheable(value = "matrixMaster")
+    public java.util.List<ModuleGroupDto> getMatrixMaster() {
+        return buildModuleActionMaster();
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = {"userPermissions", "userApiPermissions", "userMenuPermissions", "userFunctionPermissions"}, allEntries = true)
+    public int updateRoleMatrix(String roleId, RoleMatrixUpdateRequest request) {
+        Role role = roleRepository.findById(roleId)
+            .orElseThrow(() -> new BusinessException("Role not found: " + roleId, ERR_ROLE_NOT_FOUND, HttpStatus.NOT_FOUND));
+
+        // Resolve incoming permission IDs
+        Set<String> desiredPermIds = new HashSet<>();
+        if (request != null && request.getModules() != null) {
+            for (RoleMatrixUpdateRequest.ModuleUpdateItem item : request.getModules()) {
+                if (item.getPermissionIds() != null && !item.getPermissionIds().isEmpty()) {
+                    desiredPermIds.addAll(item.getPermissionIds());
+                    continue;
+                }
+                String moduleCode = item.getModuleCode() != null ? item.getModuleCode().trim() : null;
+                java.util.Set<String> actions = item.getActions();
+                if (moduleCode == null) {
+                    continue;
+                }
+                if (actions != null && !actions.isEmpty()) {
+                    for (String action : actions) {
+                        if (action == null || action.isBlank()) continue;
+                        String actionUp = action.toUpperCase();
+                        // If moduleCode already ends with _ACTION, treat moduleCode as the full permission name
+                        String permNameCandidate = moduleCode.toUpperCase();
+                        boolean endsWithAction = permNameCandidate.endsWith("_" + actionUp);
+                        if (endsWithAction) {
+                            permissionRepository.findByPermissionNameIgnoreCase(moduleCode)
+                                .ifPresent(p -> desiredPermIds.add(p.getId()));
+                        } else {
+                            String permName = moduleCode + "_" + actionUp;
+                            permissionRepository.findByPermissionNameIgnoreCase(permName)
+                                .ifPresent(p -> desiredPermIds.add(p.getId()));
+                        }
+                    }
+                } else {
+                    // No actions provided: attempt to treat moduleCode as full permission name
+                    permissionRepository.findByPermissionNameIgnoreCase(moduleCode)
+                        .ifPresent(p -> desiredPermIds.add(p.getId()));
+                }
+            }
+        }
+
+        // Current active permissions
+        Set<String> current = new HashSet<>(rolePermissionRepository.findActivePermissionIdsByRole(roleId));
+
+        // To activate and to deactivate
+        Set<String> toActivate = new HashSet<>(desiredPermIds);
+        toActivate.removeAll(current);
+        Set<String> toDeactivate = new HashSet<>(current);
+        toDeactivate.removeAll(desiredPermIds);
+
+        int changed = 0;
+        if (!toDeactivate.isEmpty()) {
+            changed += rolePermissionRepository.deactivatePermissions(role.getId(), toDeactivate);
+        }
+
+        if (!toActivate.isEmpty()) {
+            // Create missing RolePermission rows or reactivate existing
+            List<Permission> perms = permissionRepository.findByIdIn(toActivate);
+            Map<String, Permission> map = perms.stream().collect(Collectors.toMap(Permission::getId, p -> p));
+            for (String pid : toActivate) {
+                Permission p = map.get(pid);
+                if (p == null) continue;
+                RolePermission rp = new RolePermission();
+                rp.setRole(role);
+                rp.setPermission(p);
+                rp.setActive(true);
+                rp.setGrantedAt(java.time.LocalDateTime.now());
+                rolePermissionRepository.save(rp);
+                changed++;
+            }
+        }
+
+        return changed;
+    }
+
+    /**
+     * Build module-action master structure from MENU-type permissions.
+     * Kept internal since we removed the public master endpoint.
+     */
+    private List<ModuleGroupDto> buildModuleActionMaster() {
+        List<Permission> menuPerms = permissionRepository.findByResourceType(Permission.ResourceType.MENU);
+        Map<String, ModuleGroupDto> groupMap = new HashMap<>();
+        Map<String, ModuleDto> moduleMap = new HashMap<>();
+
+        Map<String, Map<String, String>> moduleActionPerm = new HashMap<>();
+        for (Permission p : menuPerms) {
+            String permName = p.getPermissionName();
+            String[] parts = permName.split("_");
+            if (parts.length < 2) {
+                continue;
+            }
+            String groupCode = parts[0];
+            String moduleCode = parts.length >= 3 ? parts[0] + "_" + parts[1] : parts[0];
+
+            groupMap.computeIfAbsent(groupCode, k -> ModuleGroupDto.builder()
+                .code(groupCode)
+                .name(groupCode)
+                .modules(new ArrayList<>())
+                .build());
+
+            moduleMap.computeIfAbsent(moduleCode, k -> {
+                ModuleDto m = ModuleDto.builder()
+                    .code(moduleCode)
+                    .name(moduleCode)
+                    .actions(new ArrayList<>())
+                    .build();
+                groupMap.get(groupCode).getModules().add(m);
+                return m;
+            });
+
+            moduleActionPerm
+                .computeIfAbsent(moduleCode, k -> new HashMap<>())
+                .put(p.getAction().name(), p.getId());
+        }
+
+        for (ModuleDto module : moduleMap.values()) {
+            Map<String, String> actionPerm = moduleActionPerm.getOrDefault(module.getCode(), java.util.Collections.emptyMap());
+            // Only include actions that actually have a permissionId
+            for (java.util.Map.Entry<String, String> e : actionPerm.entrySet()) {
+                String actionCode = e.getKey();
+                String permId = e.getValue();
+                if (permId == null) continue;
+                module.getActions().add(ModuleActionItemDto.builder()
+                    .code(actionCode)
+                    .name(actionCode.substring(0, 1) + actionCode.substring(1).toLowerCase())
+                    .permissionId(permId)
+                    .build());
+            }
+        }
+
+        return new ArrayList<>(groupMap.values());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public org.springframework.data.domain.Page<RoleUserSummaryDto> getUsersInRole(String roleId, org.springframework.data.domain.Pageable pageable) {
+        roleRepository.findById(roleId)
+            .orElseThrow(() -> new BusinessException("Role not found: " + roleId, ERR_ROLE_NOT_FOUND, HttpStatus.NOT_FOUND));
+        return userRepository.findRoleUsers(roleId, pageable);
+    }
 
 	@Override
 	@Cacheable(value = "userActionPermissions", key = "#user.id + '_' + #resourceType + '_' + #resourcePath + '_' + #httpMethod + '_' + #action")

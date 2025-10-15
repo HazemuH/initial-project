@@ -3,11 +3,15 @@ package com.bmi.bot.gateway.rbac.service;
 import com.bmi.bot.gateway.auth.entity.Permission;
 import com.bmi.bot.gateway.auth.entity.Role;
 import com.bmi.bot.gateway.auth.entity.User;
+import com.bmi.bot.gateway.rbac.dto.ModuleGroupDto;
 import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.RoleCreateRequest;
 import com.bmi.bot.gateway.rbac.dto.RoleDto;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixResponse;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest;
 import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.RoleUpdateRequest;
+import com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import com.bmi.common.specification.criteria.Criteria;
 import org.springframework.data.domain.Page;
@@ -75,5 +79,17 @@ public interface RbacService {
 	boolean needsPermissionRefresh(User user);
 
 	void refreshUserPermissions(User user);
+
+	/** Get role matrix for UI */
+	RoleMatrixResponse getRoleMatrix(String roleId);
+
+	/** Replace role matrix */
+	int updateRoleMatrix(String roleId, RoleMatrixUpdateRequest request);
+
+	/** Users in a role (summary columns for UI table) */
+	org.springframework.data.domain.Page<RoleUserSummaryDto> getUsersInRole(String roleId, org.springframework.data.domain.Pageable pageable);
+
+	/** Matrix master for FE (no role context) */
+	java.util.List<ModuleGroupDto> getMatrixMaster();
 }
 
