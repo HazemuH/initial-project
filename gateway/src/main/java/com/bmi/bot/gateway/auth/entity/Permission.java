@@ -40,7 +40,19 @@ public class Permission extends BaseEntity {
     }
     
     public enum Action {
-        VIEW, CREATE, UPDATE, DELETE, APPROVE, DEACTIVATE, ACTIVATE, UNLOCK, EXPORT, MANAGE, ASSIGN
+        VIEW,
+        CREATE,
+        UPDATE,
+        DELETE,
+        APPROVE,
+        REJECT,
+        REVIEW,
+        DEACTIVATE,
+        ACTIVATE,
+        UNLOCK,
+        EXPORT,
+        MANAGE,
+        ASSIGN
     }
     
     public enum HttpMethod {

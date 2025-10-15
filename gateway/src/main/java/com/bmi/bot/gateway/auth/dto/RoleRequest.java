@@ -1,5 +1,6 @@
 package com.bmi.bot.gateway.auth.dto;
 
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -18,4 +19,7 @@ public class RoleRequest {
     private String roleDescription;
     
     private Boolean isActive = true;
+
+    // Optional: role permission matrix changes applied during update
+    private RoleMatrixUpdateRequest matrix;
 } 

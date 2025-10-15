@@ -1,6 +1,9 @@
 package com.bmi.bot.gateway.auth.repository;
 
 import com.bmi.bot.gateway.auth.entity.User;
+import com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -189,4 +192,21 @@ public interface UserRepository extends JpaRepository<User, String>, JpaSpecific
      */
     @Query("SELECT u FROM User u WHERE u.isLocked = true AND u.accountLockedAt IS NOT NULL AND u.accountLockedAt < :expiresBefore")
     List<User> findUsersWithExpiredLockouts(@Param("expiresBefore") LocalDateTime expiresBefore);
+
+    /**
+     * Users assigned to a role (active assignments only) projected for RoleUserSummary
+     */
+    @Query("SELECT new com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto(u.id, u.fullName, u.username, u.email, u.phoneNumber, ur.assignedAt, "
+        + "CASE WHEN u.isLocked = true THEN 'LOCKED' WHEN u.isActive = false THEN 'INACTIVE' ELSE 'ACTIVE' END) "
+        + "FROM UserRole ur JOIN ur.user u WHERE ur.role.id = :roleId AND ur.active = true ORDER BY u.fullName")
+    List<RoleUserSummaryDto> findRoleUsers(@Param("roleId") String roleId);
+
+    /**
+     * Pageable version
+     */
+    @Query(value = "SELECT new com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto(u.id, u.fullName, u.username, u.email, u.phoneNumber, ur.assignedAt, "
+        + "CASE WHEN u.isLocked = true THEN 'LOCKED' WHEN u.isActive = false THEN 'INACTIVE' ELSE 'ACTIVE' END) "
+        + "FROM UserRole ur JOIN ur.user u WHERE ur.role.id = :roleId AND ur.active = true",
+        countQuery = "SELECT COUNT(u.id) FROM UserRole ur JOIN ur.user u WHERE ur.role.id = :roleId AND ur.active = true")
+    Page<RoleUserSummaryDto> findRoleUsers(@Param("roleId") String roleId, Pageable pageable);
 } 

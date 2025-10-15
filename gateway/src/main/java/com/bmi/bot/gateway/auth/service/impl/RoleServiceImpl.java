@@ -59,9 +59,60 @@ public class RoleServiceImpl implements RoleService {
 		role.setActive(request.getIsActive() != null ? request.getIsActive() : Boolean.TRUE);
 		role.setSystemRole(Boolean.FALSE);
 
-		Role saved = roleRepository.save(role);
-		log.info("Created role {} ({})", saved.getRoleName(), saved.getId());
-		return saved;
+        Role saved = roleRepository.save(role);
+
+        // Apply initial permissions if matrix provided
+        if (request.getMatrix() != null && request.getMatrix().getModules() != null && !request.getMatrix().getModules().isEmpty()) {
+            java.util.Set<String> desiredPermIds = new java.util.HashSet<>();
+            for (com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest.ModuleUpdateItem item : request.getMatrix().getModules()) {
+                if (item.getPermissionIds() != null && !item.getPermissionIds().isEmpty()) {
+                    desiredPermIds.addAll(item.getPermissionIds());
+                    continue;
+                }
+                String moduleCode = item.getModuleCode() != null ? item.getModuleCode().trim() : null;
+                java.util.Set<String> actions = item.getActions();
+                if (moduleCode == null) {
+                    continue;
+                }
+                if (actions != null && !actions.isEmpty()) {
+                    for (String action : actions) {
+                        if (action == null || action.isBlank()) continue;
+                        String actionUp = action.toUpperCase();
+                        String candidate = moduleCode.toUpperCase();
+                        boolean endsWithAction = candidate.endsWith("_" + actionUp);
+                        if (endsWithAction) {
+                            permissionRepository.findByPermissionNameIgnoreCase(moduleCode)
+                                .ifPresent(p -> desiredPermIds.add(p.getId()));
+                        } else {
+                            String permName = moduleCode + "_" + actionUp;
+                            permissionRepository.findByPermissionNameIgnoreCase(permName)
+                                .ifPresent(p -> desiredPermIds.add(p.getId()));
+                        }
+                    }
+                } else {
+                    permissionRepository.findByPermissionNameIgnoreCase(moduleCode)
+                        .ifPresent(p -> desiredPermIds.add(p.getId()));
+                }
+            }
+
+            if (!desiredPermIds.isEmpty()) {
+                java.util.List<Permission> perms = permissionRepository.findByIdIn(desiredPermIds);
+                for (Permission p : perms) {
+                    RolePermission rp = new RolePermission();
+                    rp.setRole(saved);
+                    rp.setPermission(p);
+                    rp.setGrantedAt(java.time.LocalDateTime.now());
+                    rp.setGrantedBy("system");
+                    rp.setActive(Boolean.TRUE);
+                    entityManager.persist(rp);
+                }
+                entityManager.flush();
+                log.info("Assigned {} permissions on create to role {} ({})", perms.size(), saved.getRoleName(), saved.getId());
+            }
+        }
+
+        log.info("Created role {} ({})", saved.getRoleName(), saved.getId());
+        return saved;
 	}
 
 	@Override
@@ -76,6 +127,56 @@ public class RoleServiceImpl implements RoleService {
 			role.setActive(request.getIsActive());
 		}
 		Role saved = roleRepository.save(role);
+
+		// Apply matrix updates if provided
+		if (request.getMatrix() != null && request.getMatrix().getModules() != null && !request.getMatrix().getModules().isEmpty()) {
+			// Resolve desired permission IDs
+			java.util.Set<String> desired = new java.util.HashSet<>();
+			for (com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest.ModuleUpdateItem item : request.getMatrix().getModules()) {
+				if (item.getPermissionIds() != null && !item.getPermissionIds().isEmpty()) {
+					desired.addAll(item.getPermissionIds());
+				} else if (item.getActions() != null && !item.getActions().isEmpty()) {
+					for (String action : item.getActions()) {
+						String permName = item.getModuleCode() + "_" + action.toUpperCase();
+						permissionRepository.findByPermissionNameIgnoreCase(permName).ifPresent(p -> desired.add(p.getId()));
+					}
+				}
+			}
+
+			// Current assigned permissions
+			java.util.Set<String> current = saved.getRolePermissions() == null ? java.util.Collections.emptySet() :
+				saved.getRolePermissions().stream().map(rp -> rp.getPermission().getId()).collect(java.util.stream.Collectors.toSet());
+
+			java.util.Set<String> toAdd = new java.util.HashSet<>(desired);
+			toAdd.removeAll(current);
+			java.util.Set<String> toRemove = new java.util.HashSet<>(current);
+			toRemove.removeAll(desired);
+
+			if (!toAdd.isEmpty()) {
+				List<Permission> perms = permissionRepository.findByIdIn(toAdd);
+				for (Permission p : perms) {
+					RolePermission rp = new RolePermission();
+					rp.setRole(saved);
+					rp.setPermission(p);
+					rp.setGrantedAt(java.time.LocalDateTime.now());
+					rp.setGrantedBy("system");
+					rp.setActive(Boolean.TRUE);
+					entityManager.persist(rp);
+				}
+			}
+			if (!toRemove.isEmpty()) {
+				List<RolePermission> toDelete = entityManager.createQuery(
+					"SELECT rp FROM RolePermission rp WHERE rp.role.id = :rid AND rp.permission.id IN :pids",
+					RolePermission.class)
+					.setParameter("rid", saved.getId())
+					.setParameter("pids", toRemove)
+					.getResultList();
+				for (RolePermission rp : toDelete) {
+					entityManager.remove(rp);
+				}
+			}
+		}
+
 		log.info("Updated role {} ({})", saved.getRoleName(), saved.getId());
 		return saved;
 	}
@@ -244,8 +345,8 @@ public class RoleServiceImpl implements RoleService {
 			resp.setAuthorityMenuCount((int) permissionCount);
 		}
 		resp.setTotalUsers((int) userCount);
-		resp.setLastEditedAt(role.getUpdatedAt());
-		resp.setLastEditedBy(role.getUpdatedBy());
+        resp.setLastEditedAt(role.getUpdatedAt() != null ? role.getUpdatedAt() : role.getCreatedAt());
+        resp.setLastEditedBy(role.getUpdatedBy() != null ? role.getUpdatedBy() : role.getCreatedBy());
 		return resp;
 	}
 
@@ -302,8 +403,8 @@ public class RoleServiceImpl implements RoleService {
 				resp.setAuthorityMenuCount((int) permissionCount);
 			}
 			resp.setTotalUsers((int) userCount);
-			resp.setLastEditedAt(role.getUpdatedAt());
-			resp.setLastEditedBy(role.getUpdatedBy());
+            resp.setLastEditedAt(role.getUpdatedAt() != null ? role.getUpdatedAt() : role.getCreatedAt());
+            resp.setLastEditedBy(role.getUpdatedBy() != null ? role.getUpdatedBy() : role.getCreatedBy());
 			return resp;
 		}).collect(Collectors.toList());
 	}

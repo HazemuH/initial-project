@@ -5,8 +5,12 @@ import com.bmi.bot.gateway.auth.dto.RoleResponse;
 import com.bmi.bot.gateway.auth.entity.Role;
 import com.bmi.bot.gateway.auth.service.RoleService;
 import com.bmi.bot.gateway.rbac.dto.AssignRoleRequest;
+import com.bmi.bot.gateway.rbac.dto.ModuleGroupDto;
 import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixResponse;
+import com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest;
 import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
+import com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.common.audit.Audit;
@@ -34,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -264,8 +269,6 @@ public class RoleController {
         return responseService.toResponse(responseService.success(permissions, "Role permissions retrieved successfully"));
     }
 
-    // ==== Migrated endpoints from RbacController ====
-
     @GetMapping("/permissions/summary")
     @PreAuthorize("hasPermission('PERMISSION','VIEW')")
     @Operation(summary = "List permissions (summary)")
@@ -317,5 +320,45 @@ public class RoleController {
     public ResponseEntity<ApiResponse<Void>> removeRoleFromUser(@PathVariable String userId, @PathVariable String roleId) {
         rbacService.removeRole(userId, roleId);
         return responseService.toResponse(responseService.success(null, "Role removed"));
+    }
+
+    // ===== Role matrix endpoints =====
+
+    @GetMapping("/{id}/matrix")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "Get role matrix")
+    public ResponseEntity<ApiResponse<RoleMatrixResponse>> getRoleMatrix(@PathVariable("id") String roleId) {
+        RoleMatrixResponse data = rbacService.getRoleMatrix(roleId);
+        return responseService.toResponse(responseService.success(data, "Role matrix retrieved"));
+    }
+
+    @GetMapping("/matrix/master")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "Get matrix master (no role)")
+    public ResponseEntity<ApiResponse<Map<String, List<ModuleGroupDto>>>> getMatrixMaster() {
+        List<ModuleGroupDto> groups = rbacService.getMatrixMaster();
+        return responseService.toResponse(responseService.success(Map.of("groups", groups), "Matrix master retrieved"));
+    }
+
+    @PutMapping("/{id}/matrix")
+    @PreAuthorize("hasPermission('ROLE','UPDATE')")
+    @Operation(summary = "Update role matrix (replace)")
+    @Audit(menu = "ROLE", action = "UPDATE_MATRIX")
+    public ResponseEntity<ApiResponse<Object>> updateRoleMatrix(
+        @PathVariable("id") String roleId,
+        @Valid @RequestBody RoleMatrixUpdateRequest request
+    ) {
+        int updated = rbacService.updateRoleMatrix(roleId, request);
+        return responseService.toResponse(responseService.success(java.util.Map.of("updatedCount", updated, "roleId", roleId), "Role matrix updated successfully"));
+    }
+
+    @GetMapping("/{id}/users")
+    @PreAuthorize("hasPermission('ROLE','VIEW')")
+    @Operation(summary = "List users in a role (page)")
+    public ResponseEntity<ApiResponse<org.springframework.data.domain.Page<RoleUserSummaryDto>>> getUsersInRole(
+            @PathVariable("id") String roleId,
+            @Parameter(description = "Pagination parameters") Pageable pageable) {
+        org.springframework.data.domain.Page<RoleUserSummaryDto> users = rbacService.getUsersInRole(roleId, pageable);
+        return responseService.toResponse(responseService.success(users, "Role users retrieved"));
     }
 } 
