@@ -29,8 +29,8 @@ public class UserDetailResponse {
     private LocalDateTime lastLoginAt;
     private LocalDateTime lastActivity;
     private UserAccountStatus status;
-    private String supervisorUserId;
-    private String alternateSupervisorUserId;
+    private UserRefDto supervisor;
+    private UserRefDto alternate;
 
     private List<AssignedRoleItem> roles;
 

@@ -17,6 +17,7 @@ import com.bmi.bot.gateway.user.dto.UserAccountStatus;
 import com.bmi.bot.gateway.user.dto.UserDetailResponse;
 import com.bmi.bot.gateway.user.dto.UserListItemResponse;
 import com.bmi.bot.gateway.user.dto.UserSessionResponse;
+import com.bmi.bot.gateway.user.dto.UserRefDto;
 import com.bmi.bot.gateway.user.exception.UserErrorCode;
 import com.bmi.bot.gateway.user.service.UserManagementService;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
@@ -226,10 +227,24 @@ public class UserManagementServiceImpl implements UserManagementService {
             .lastLoginAt(user.getLastLoginAt())
             .lastActivity(user.getLastActivity())
             .status(status)
-            .supervisorUserId(user.getSupervisorUserId())
-            .alternateSupervisorUserId(user.getAlternateSupervisorUserId())
+            .supervisor(buildUserRef(user.getSupervisorUserId()))
+            .alternate(buildUserRef(user.getAlternateSupervisorUserId()))
             .roles(roles)
             .build();
+    }
+
+    private UserRefDto buildUserRef(String refUserId) {
+        if (refUserId == null || refUserId.isBlank()) {
+            return null;
+        }
+        return userRepository.findById(refUserId)
+            .map(u -> UserRefDto.builder()
+                .id(u.getId())
+                .username(u.getUsername())
+                .fullName(u.getFullName())
+                .email(u.getEmail())
+                .build())
+            .orElse(null);
     }
 
     private UserListItemResponse toListItem(User user) {
