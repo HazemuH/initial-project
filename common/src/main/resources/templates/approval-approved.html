@@ -1,0 +1,28 @@
+<div style="background-color: #fff; width: 600px; margin: 0px auto; padding-bottom: 10px; padding-top: 10px;">
+    <div style=" font-size: 14px; line-height: 22px; width: 90%; color: #555555; margin: 0 auto; ">
+        <div style="text-align: center;">
+            <div>
+                <p style="line-height: 19px;font-size: 1.2em;margin-bottom: 5px;font-weight:bold">
+                    <span>Persetujuan <span th:text="${contentSubject}"></span></span>
+                </p>
+                <span style="padding-bottom: 20px;padding-top: 20px;">
+                    <div style="margin-top: 15px; border: 0.5px solid rgb(209,209,209);"></div>
+                </span>
+            </div>
+        </div>
+        <div style="text-align: left; width: 100%; margin: 0px 5px 30px; padding-top: 30px">
+            <div style="margin-bottom: 10px">
+            <span style="font-size: 1.2em">
+                Dear <span th:text="${submitterName}"></span>, <br /> <br />
+                <span th:text="${acceptorName}"></span> telah menyetujui permohonan  <b><span th:text="${contentSubject}"></span></b> Anda. <br /> <br />
+                Untuk melihat detail permohonan yang telah disetujui tersebut, silakan klik tombol di bawah ini.
+            </span>
+            </div>
+            <div style=" margin: 5px auto; text-align: center;">
+                <a th:href="${url}" style="background-color: #3BD39E; background-color: #00c983; border-color: #00b072; color: #fff; display: inline-block; margin-top: 20px; font-weight: 400; text-align: center; vertical-align: middle; background-image: none; border: 1px solid transparent; white-space: nowrap; padding: 15px; font-size: 1.2em; line-height: 1.42857143; border-radius: 2px; cursor: pointer; text-decoration:none">
+                    Lihat <span th:text="${contentSubject}"></span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

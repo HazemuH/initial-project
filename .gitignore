@@ -139,7 +139,6 @@ application-prod.yml
 
 # Secrets and configuration
 *.env
-*.properties
 !gradle.properties
 !gradle-wrapper.properties
 
@@ -175,7 +174,6 @@ charts/*/requirements.lock
 # Test reports
 test-results/
 reports/
-*.html
 
 # Generated files
 generated/
