@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0; padding:0;">
+<th:block th:replace="email-base :: layout(${title}, ${heading}, ~{::content})">
+    <th:block th:fragment="content">
+        <div style="font-size:14px; line-height:22px;">
+            <p style="margin:0 0 12px 0;">Dear <b><span th:text="${fullName}"></span></b>,</p>
+            <p style="margin:0 0 4px 0;">Akun Anda telah berhasil dibuat.</p>
+            <p style="margin:0;">Nama Pengguna: <b><span th:text="${username}"></span></b></p>
+            <p style="margin:16px 0 0 0; color:#374151;">Silakan hubungi administrator jika membutuhkan bantuan lebih lanjut.</p>
+        </div>
+    </th:block>
+</th:block>
+</body>
+</html>
+
+

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0; padding:0;">
+<th:block th:replace="email-base :: layout(${title}, ${heading}, ~{::content})">
+    <th:block th:fragment="content">
+        <div style="font-size:14px; line-height:22px;">
+            <p style="margin:0 0 12px 0;">Dear Pelapor,</p>
+            <p style="margin:0 0 4px 0;">Terima kasih atas laporan yang Anda sampaikan. Kami telah menerimanya dengan nomor tiket: <b><span th:text="${ticketNo}"></span></b>.</p>
+            <p style="margin:0;">Waktu (UTC): <span th:text="${submittedAt}"></span></p>
+        </div>
+    </th:block>
+</th:block>
+</body>
+</html>
+
+

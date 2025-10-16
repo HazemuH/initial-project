@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0; padding:0;">
+<th:block th:replace="email-base :: layout(${title}, ${heading}, ~{::content})">
+    <th:block th:fragment="content">
+        <div style="font-size:14px; line-height:22px;">
+            <p style="margin:0 0 16px 0;">Dear Pengguna,</p>
+            <p style="margin:0 0 8px 0;">Akun <strong><span th:text="${username}"></span></strong> baru saja melakukan login.</p>
+            <p style="margin:0;">IP: <span th:text="${ip}"></span> · Domain: <span th:text="${domain}"></span> · Waktu (UTC): <span th:text="${loginAt}"></span></p>
+            <p style="margin:16px 0 0 0; color:#374151;">Jika bukan Anda, segera hubungi administrator untuk peninjauan keamanan lebih lanjut.</p>
+        </div>
+    </th:block>
+</th:block>
+</body>
+</html>
+
+
