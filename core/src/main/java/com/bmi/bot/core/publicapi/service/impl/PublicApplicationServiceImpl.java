@@ -1,6 +1,7 @@
 package com.bmi.bot.core.publicapi.service.impl;
 
 import com.bmi.bot.core.admin.application.repository.ApplicationReviewStateRepository;
+import com.bmi.bot.core.common.client.UtilityEmailClient;
 import com.bmi.bot.core.common.exception.ValidationException;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationStatusResponse;
 import com.bmi.bot.core.publicapi.dto.PublicApplicationSubmitRequest;
@@ -57,6 +58,7 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
     private final FormBootstrapTemplateRepository formBootstrapTemplateRepository;
     private final ObjectMapper objectMapper;
     private final SystemParameterService systemParameterService;
+    private final UtilityEmailClient emailClient;
 
     @Override
     public PublicBootstrapResponse bootstrap(String categoryCode) {
@@ -191,6 +193,37 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
         tl.setMessage("Application submitted");
         tl.setCheckedAt(OffsetDateTime.now());
         applicationTimelineRepository.save(tl);
+        // Send submission email to applicant (best-effort)
+        try {
+            String email = null;
+            try {
+                var node = objectMapper.readTree(app.getPayloadJson());
+                var p = node.path("personal").path("contact").path("email");
+                if (p.isTextual()) email = p.asText();
+                if ((email == null || email.isBlank()) && node.has("contact")) {
+                    var c = node.path("contact").path("email");
+                    if (c.isTextual()) email = c.asText();
+                }
+            } catch (Exception ignore) { }
+            if (email != null && !email.isBlank()) {
+                String productName = categoryCode.equalsIgnoreCase("cc") ? "Kartu Kredit" : "Pinjaman Personal";
+                java.util.Map<String, Object> data = new java.util.HashMap<>();
+                data.put("title", "Penerimaan Aplikasi");
+                data.put("heading", "Penerimaan Aplikasi");
+                data.put("applicationNumber", appNo);
+                data.put("product", productName);
+                data.put("submittedAt", java.time.OffsetDateTime.now().toString());
+                data.put("url", "https://mayapada.co.id/public/" + categoryCode.toLowerCase(java.util.Locale.ROOT) + "/status?no=" + appNo);
+                emailClient.sendEmail(
+                    new String[]{email},
+                    null,
+                    null,
+                    "Penerimaan Aplikasi " + productName + " — No. " + appNo,
+                    "application-submitted",
+                    data
+                );
+            }
+        } catch (Exception ignore) { }
         if ("REJECTED".equalsIgnoreCase(app.getStatus())) {
             var t2 = new ApplicationTimeline();
             t2.setApplication(app);
