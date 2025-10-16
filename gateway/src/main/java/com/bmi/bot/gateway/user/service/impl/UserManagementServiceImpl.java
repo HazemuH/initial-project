@@ -9,6 +9,7 @@ import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.repository.UserRoleRepository;
 import com.bmi.bot.gateway.auth.repository.UserSessionRepository;
 import com.bmi.bot.gateway.auth.service.LdapService;
+import com.bmi.bot.gateway.common.client.UtilityEmailClient;
 import com.bmi.bot.gateway.common.exception.BusinessException;
 import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.bot.gateway.user.dto.CreateUserRequest;
@@ -16,8 +17,8 @@ import com.bmi.bot.gateway.user.dto.UpdateUserRequest;
 import com.bmi.bot.gateway.user.dto.UserAccountStatus;
 import com.bmi.bot.gateway.user.dto.UserDetailResponse;
 import com.bmi.bot.gateway.user.dto.UserListItemResponse;
-import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.bot.gateway.user.dto.UserRefDto;
+import com.bmi.bot.gateway.user.dto.UserSessionResponse;
 import com.bmi.bot.gateway.user.exception.UserErrorCode;
 import com.bmi.bot.gateway.user.service.UserManagementService;
 import com.bmi.common.specification.builder.EntitySpecificationBuilder;
@@ -54,6 +55,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final LdapService ldapService;
     private final RbacService rbacService;
     private final EntitySpecificationBuilder<User> specificationBuilder;
+    private final UtilityEmailClient emailClient;
     
     @Override
     public User create(CreateUserRequest request) {
@@ -453,6 +455,17 @@ public class UserManagementServiceImpl implements UserManagementService {
             rbacService.assignRole(createdUser.getId(), spec.roleId);
         }
         log.info("User created successfully with ID: {}", createdUser.getId());
+        // Send welcome email (best-effort)
+        try {
+            if (createdUser.getEmail() != null && !createdUser.getEmail().isBlank()) {
+                java.util.Map<String, Object> data = new java.util.HashMap<>();
+                data.put("title", "Selamat Datang di BOT");
+                data.put("heading", "Selamat Datang di BOT");
+                data.put("fullName", createdUser.getFullName() != null ? createdUser.getFullName() : createdUser.getUsername());
+                data.put("username", createdUser.getUsername());
+                emailClient.sendEmail(createdUser.getEmail(), "Your BOT account is ready", "user-created", data);
+            }
+        } catch (Exception ignore) { }
         return createdUser;
     }
 
