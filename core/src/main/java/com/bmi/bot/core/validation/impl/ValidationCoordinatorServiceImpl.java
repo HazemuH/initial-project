@@ -5,6 +5,7 @@ import com.bmi.bot.core.publicapi.entity.ApplicationTimeline;
 import com.bmi.bot.core.publicapi.entity.CustomerApplication;
 import com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository;
 import com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository;
+import com.bmi.bot.core.validation.client.WlfClient;
 import com.bmi.bot.core.validation.ValidationCoordinatorService;
 import com.bmi.bot.core.validation.external.CorebankClient;
 import com.bmi.bot.core.validation.spi.ValidationOutcome;
@@ -23,6 +24,7 @@ public class ValidationCoordinatorServiceImpl implements ValidationCoordinatorSe
     private final CustomerApplicationRepository applicationRepository;
     private final ApplicationTimelineRepository timelineRepository;
     private final CorebankClient corebankClient;
+    private final WlfClient wlfClient;
 
     @Override
     public void startValidationPipeline(String applicationId) {
@@ -122,8 +124,19 @@ public class ValidationCoordinatorServiceImpl implements ValidationCoordinatorSe
     }
 
     private ValidationOutcome validateAmlWlf(CustomerApplication app) {
-        // TODO call AML WLF. Placeholder OK
-        return ValidationOutcome.ok("OK");
+        try {
+            var node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(app.getPayloadJson());
+            String pan = buildPanFromPayload(app);
+            String ktp = node.path("personal").path("identification").path("nik").asText(null);
+            String sex = node.path("personal").path("demographics").path("gender").asText(null);
+            String dob = node.path("personal").path("demographics").path("dob").asText(null);
+            String fullName = node.path("personal").path("fullName").asText(null);
+            String maiden = node.path("personal").path("otherInfo").path("motherMaidenName").asText(null);
+            var res = wlfClient.duplicateCheck(pan, ktp, sex, dob, fullName, maiden);
+            return res.success() ? ValidationOutcome.ok(res.code()) : ValidationOutcome.fail(res.code(), res.message());
+        } catch (Exception e) {
+            return ValidationOutcome.fail("WLF_ERROR", e.getMessage());
+        }
     }
 
     private ValidationOutcome validateAmlCdd(CustomerApplication app) {
