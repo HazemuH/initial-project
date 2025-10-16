@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title}">Notifikasi</title>
+</head>
+<body style="margin:0; padding:24px; background-color:#f5f7fb; font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif; color:#1f2937;">
+<th:block th:fragment="layout(title, heading, content)">
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" width="100%" style="max-width:720px; margin:0 auto; background:#ffffff; border-radius:12px; box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+        <tr>
+            <td style="padding:32px 32px 8px 32px; text-align:left;">
+                <img src="https://bmi-static.sobatbisnis.com/bmi-public-bucket/logo_bmi.png" alt="Bank Mayapada" style="height:36px; width:auto;"/>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:0 32px 16px 32px;">
+                <h1 style="margin:0; font-size:22px; line-height:30px; font-weight:700; color:#0f172a;" th:text="${heading}">Notifikasi</h1>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:0 32px 24px 32px;">
+                <div th:insert="${content}"></div>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:16px 32px 28px 32px; border-top:1px solid #e5e7eb; font-size:12px; color:#6b7280; text-align:center;">
+                &copy; <span th:text="${currentYear}">2025</span> Bank Mayapada. All rights reserved.
+            </td>
+        </tr>
+    </table>
+</th:block>
+</body>
+</html>
+
+
