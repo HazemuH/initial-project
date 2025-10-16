@@ -1,7 +1,9 @@
 package com.bmi.bot.gateway.auth.handler;
 
 import com.bmi.bot.gateway.auth.dto.AuthenticationResult;
+import com.bmi.bot.gateway.auth.repository.UserRepository;
 import com.bmi.bot.gateway.auth.service.AuthenticationService;
+import com.bmi.bot.gateway.common.client.UtilityEmailClient;
 import com.bmi.bot.gateway.common.config.SecurityConfigHelper;
 import com.bmi.common.audit.Audit;
 import com.bmi.common.web.service.ResponseService;
@@ -25,6 +27,8 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 	private final AuthenticationService authenticationService;
 	private final ResponseService responseService;
 	private final ObjectMapper objectMapper;
+    private final UtilityEmailClient emailClient;
+    private final UserRepository userRepository;
 
 	@Override
 	@Audit(menu = "AUTH", action = "LOGIN_SUCCESS")
@@ -41,6 +45,24 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
 
 			// Issue tokens using the service
 			AuthenticationResult result = authenticationService.postLoginIssueTokens(username, clientIp);
+
+            // Fire-and-forget login notification (best-effort)
+            try {
+                var userOpt = userRepository.findByUsername(username);
+                if (userOpt.isPresent()) {
+                    String email = userOpt.get().getEmail();
+                    if (email != null && !email.isBlank()) {
+                        java.util.Map<String, Object> data = new java.util.HashMap<>();
+                        data.put("title", "Pemberitahuan Login");
+                        data.put("heading", "Pemberitahuan Login");
+                        data.put("username", username);
+                        data.put("ip", clientIp);
+                        data.put("domain", clientDomain);
+                        data.put("loginAt", java.time.OffsetDateTime.now().toString());
+                        emailClient.sendEmail(email, "Login Alert", "login-alert", data);
+                    }
+                }
+            } catch (Exception ignore) { }
 
 			response.setStatus(HttpServletResponse.SC_OK);
 			response.setContentType("application/json");
