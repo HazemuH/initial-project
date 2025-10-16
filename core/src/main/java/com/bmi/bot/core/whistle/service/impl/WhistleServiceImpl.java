@@ -1,5 +1,6 @@
 package com.bmi.bot.core.whistle.service.impl;
 
+import com.bmi.bot.core.common.client.UtilityEmailClient;
 import com.bmi.bot.core.whistle.dto.WhistleReportPublicRequest;
 import com.bmi.bot.core.whistle.dto.WhistleReportResponse;
 import com.bmi.bot.core.whistle.dto.WhistleStatusHistoryResponse;
@@ -33,6 +34,7 @@ public class WhistleServiceImpl implements WhistleService {
     private final EntitySpecificationBuilder<WhistleReport> specificationBuilder;
     private final CaptchaService captchaService;
     private final WhistleReportStatusHistoryRepository historyRepository;
+    private final UtilityEmailClient emailClient;
 
     @Value("${captcha.whistle.enabled:true}")
     private boolean captchaEnabled;
@@ -67,6 +69,17 @@ public class WhistleServiceImpl implements WhistleService {
         e.setStatus("NEED_ACTION");
         WhistleReport saved = repository.save(e);
         log.info("Whistle submitted: ticket={} status={} byPublicIp={} ", saved.getTicketNo(), saved.getStatus(), remoteIp);
+        // Notify reporter (best-effort)
+        try {
+            if (saved.getReporterEmail() != null && !saved.getReporterEmail().isBlank()) {
+                java.util.Map<String, Object> data = new java.util.HashMap<>();
+                data.put("title", "Konfirmasi Penerimaan Laporan");
+                data.put("heading", "Konfirmasi Penerimaan Laporan");
+                data.put("ticketNo", saved.getTicketNo());
+                data.put("submittedAt", java.time.OffsetDateTime.now().toString());
+                emailClient.sendEmail(new String[]{saved.getReporterEmail()}, null, null, "Laporan Whistleblowing diterima", "whistle-accepted", data);
+            }
+        } catch (Exception ignore) { }
         return toResponse(saved);
     }
 

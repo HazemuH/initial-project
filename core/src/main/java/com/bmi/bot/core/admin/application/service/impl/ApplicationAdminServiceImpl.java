@@ -14,6 +14,7 @@ import com.bmi.bot.core.admin.application.repository.ApplicationEditHistoryRepos
 import com.bmi.bot.core.admin.application.repository.ApplicationReviewStateRepository;
 import com.bmi.bot.core.admin.application.service.ApplicationAdminService;
 import com.bmi.bot.core.admin.application.service.SupervisorService;
+import com.bmi.bot.core.common.client.UtilityEmailClient;
 import com.bmi.bot.core.publicapi.entity.ApplicationStatus;
 import com.bmi.bot.core.publicapi.entity.ApplicationTimeline;
 import com.bmi.bot.core.publicapi.entity.CustomerApplication;
@@ -71,6 +72,7 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
     private final SupervisorService supervisorService;
     private final ValidationCoordinatorService validationCoordinatorService;
     private final SystemParameterService systemParameterService;
+    private final UtilityEmailClient emailClient;
     @Value("${applications.revision.sla-days.pl:7}")
     private int plSlaDays; // fallback default only (unused if system param available)
     @Value("${applications.revision.sla-days.cc:7}")
@@ -219,6 +221,8 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
                 app.setStatus(ApplicationStatus.IN_REVISION.name());
                 applicationRepository.save(app);
                 addTimeline(app, "REVISION_REQUESTED", "SUCCESS", "items=" + count);
+                // Email applicant with revision request (best-effort)
+                try { sendApplicantEmail(app, "Permohonan Revisi Data", "revision-requested", count, null); } catch (Exception ignore) { }
                 outcome.setAction("REVISION_REQUESTED");
                 outcome.setApplication(toDetail(app));
                 return outcome;
@@ -244,6 +248,8 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
             app.setStatus(ApplicationStatus.NEED_CHECK.name());
             applicationRepository.save(app);
             addTimeline(app, "RETURNED_TO_L1", "SUCCESS", req.getReasonCode());
+            // Email applicant about rejection back to L1 (treat as rejection notification to customer)
+            try { sendApplicantEmail(app, "Permohonan Ditolak", "approval-rejected", 0, req.getReasonCode()); } catch (Exception ignore) { }
             outcome.setAction("RETURNED_TO_L1");
             outcome.setApplication(toDetail(app));
             return outcome;
@@ -350,6 +356,39 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
             dto.setDueDate(latest.getDueDate());
         }
         return dto;
+    }
+
+    private void sendApplicantEmail(CustomerApplication app, String subject, String template, int revisionItems, String reason) {
+        try {
+            String email = null;
+            String submitterName = null;
+            try {
+                JsonNode node = new ObjectMapper().readTree(app.getPayloadJson());
+                var c1 = node.path("personal").path("contact").path("email");
+                if (c1.isTextual()) email = c1.asText();
+                if ((email == null || email.isBlank())) {
+                    var c2 = node.path("contact").path("email");
+                    if (c2.isTextual()) email = c2.asText();
+                }
+                var nameNode = node.path("personal").path("fullName");
+                if (nameNode.isTextual()) submitterName = nameNode.asText();
+                if (submitterName == null || submitterName.isBlank()) {
+                    submitterName = path(node, "names.fullName", "personal.names.fullName");
+                }
+            } catch (Exception ignore) { }
+            if (email == null || email.isBlank()) return;
+            String productName = app.getCategoryCode().equalsIgnoreCase("cc") ? "Credit Card" : "Personal Loan";
+            java.util.Map<String, Object> data = new java.util.HashMap<>();
+            data.put("title", template.equals("approval-rejected") ? "Penolakan Permohonan" : (template.equals("revision-requested") ? "Permintaan Revisi Data" : "Notifikasi"));
+            data.put("heading", data.get("title"));
+            data.put("applicationNumber", app.getApplicationNo());
+            data.put("product", productName);
+            data.put("submitterName", submitterName != null ? submitterName : "Nasabah");
+            if (revisionItems > 0) data.put("itemsCount", revisionItems);
+            if (reason != null && !reason.isBlank()) data.put("reason", reason);
+            data.put("url", "https://mayapada.co.id/public/" + app.getCategoryCode().toLowerCase() + "/status?no=" + app.getApplicationNo());
+            emailClient.sendEmail(new String[]{email}, null, null, subject, template, data);
+        } catch (Exception ignore) { }
     }
 
     private ApplicationDetailDto toDetail(CustomerApplication e) {
