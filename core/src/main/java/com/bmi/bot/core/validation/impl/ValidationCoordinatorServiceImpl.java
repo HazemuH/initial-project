@@ -6,9 +6,10 @@ import com.bmi.bot.core.publicapi.entity.CustomerApplication;
 import com.bmi.bot.core.publicapi.repository.ApplicationTimelineRepository;
 import com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository;
 import com.bmi.bot.core.validation.ValidationCoordinatorService;
+import com.bmi.bot.core.validation.client.CardworksClient;
 import com.bmi.bot.core.validation.client.CddClient;
 import com.bmi.bot.core.validation.client.WlfClient;
-import com.bmi.bot.core.validation.client.CardworksClient;
+import com.bmi.bot.core.validation.client.DhnClient;
 import com.bmi.bot.core.validation.external.CorebankClient;
 import com.bmi.bot.core.validation.spi.ValidationOutcome;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,6 +28,7 @@ public class ValidationCoordinatorServiceImpl implements ValidationCoordinatorSe
     private final ApplicationTimelineRepository timelineRepository;
     private final CorebankClient corebankClient;
     private final WlfClient wlfClient;
+    private final DhnClient dhnClient;
     private final CddClient cddClient;
     private final CardworksClient cardworksClient;
 
@@ -171,8 +173,19 @@ public class ValidationCoordinatorServiceImpl implements ValidationCoordinatorSe
     }
 
     private ValidationOutcome validateDhn(CustomerApplication app) {
-        // TODO call DHN. Placeholder OK
-        return ValidationOutcome.ok("OK");
+        try {
+            var node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(app.getPayloadJson());
+            String pan = buildPanFromPayload(app);
+            String ktp = node.path("personal").path("identification").path("nik").asText(null);
+            String sex = node.path("personal").path("demographics").path("gender").asText(null);
+            String dob = node.path("personal").path("demographics").path("dob").asText(null);
+            String fullName = node.path("personal").path("fullName").asText(null);
+            String maiden = node.path("personal").path("otherInfo").path("motherMaidenName").asText(null);
+            var res = dhnClient.duplicateCheck(pan, ktp, sex, dob, fullName, maiden);
+            return res.success() ? ValidationOutcome.ok(res.code()) : ValidationOutcome.fail(res.code(), res.message());
+        } catch (Exception e) {
+            return ValidationOutcome.fail("DHN_ERROR", e.getMessage());
+        }
     }
 
     private ValidationOutcome validateDukcapil(CustomerApplication app) {
