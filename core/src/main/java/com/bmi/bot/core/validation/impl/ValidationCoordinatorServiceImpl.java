@@ -8,8 +8,8 @@ import com.bmi.bot.core.publicapi.repository.CustomerApplicationRepository;
 import com.bmi.bot.core.validation.ValidationCoordinatorService;
 import com.bmi.bot.core.validation.client.CardworksClient;
 import com.bmi.bot.core.validation.client.CddClient;
-import com.bmi.bot.core.validation.client.WlfClient;
 import com.bmi.bot.core.validation.client.DhnClient;
+import com.bmi.bot.core.validation.client.WlfClient;
 import com.bmi.bot.core.validation.external.CorebankClient;
 import com.bmi.bot.core.validation.spi.ValidationOutcome;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -189,8 +189,64 @@ public class ValidationCoordinatorServiceImpl implements ValidationCoordinatorSe
     }
 
     private ValidationOutcome validateDukcapil(CustomerApplication app) {
-        // TODO call Dukcapil. Placeholder OK
-        return ValidationOutcome.ok("OK");
+        try {
+            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var node = mapper.readTree(app.getPayloadJson());
+            String pan = buildPanFromPayload(app);
+            String nik = node.path("personal").path("identification").path("nik").asText(null);
+            String fullName = node.path("personal").path("fullName").asText(null);
+            String genderCode = node.path("personal").path("demographics").path("gender").asText(null);
+            String genderLabel = "F".equalsIgnoreCase(genderCode) ? "Perempuan" : ("M".equalsIgnoreCase(genderCode) ? "Laki-laki" : null);
+            String birthPlace = node.path("personal").path("demographics").path("birthPlace").asText(null);
+            String dobYyyymmdd = node.path("personal").path("demographics").path("dob").asText(null);
+            String dobDdMMyyyy = null;
+            if (dobYyyymmdd != null && dobYyyymmdd.matches("\\d{8}")) {
+                String y = dobYyyymmdd.substring(0, 4);
+                String m = dobYyyymmdd.substring(4, 6);
+                String d = dobYyyymmdd.substring(6, 8);
+                dobDdMMyyyy = d + "-" + m + "-" + y;
+            }
+            String motherMaiden = node.path("personal").path("otherInfo").path("motherMaidenName").asText(null);
+
+            var ktpAddr = node.path("ktpAddress");
+            String nomorProv = ktpAddr.path("idProvinsi").asText(null);
+            String nomorKab = ktpAddr.path("idKota").asText(null);
+            String nomorKec = ktpAddr.path("idKecamatan").asText(null);
+            String nomorKel = ktpAddr.path("idKelurahan").asText(null);
+            String alamat = ktpAddr.path("idAddressLine").asText(null);
+            String rt = ktpAddr.path("idRT").asText(null);
+            String rw = ktpAddr.path("idRW").asText(null);
+
+            // Optional fields without labels available – send blanks for names
+            String statusPerkawinan = node.path("personal").path("otherInfo").path("maritalStatus").asText("");
+            String jenisPekerjaan = node.path("employment").path("jobCode").asText("");
+
+            var res = cardworksClient.verifyNik(
+                pan,
+                nik,
+                fullName,
+                genderLabel,
+                birthPlace,
+                dobDdMMyyyy,
+                statusPerkawinan,
+                jenisPekerjaan,
+                motherMaiden,
+                "", // namaPropinsi (unknown label)
+                "", // namaKabupaten
+                "", // namaKecamatan
+                "", // namaKelurahan
+                nomorProv,
+                nomorKab,
+                nomorKec,
+                nomorKel,
+                alamat,
+                rt,
+                rw
+            );
+            return res.success() ? ValidationOutcome.ok(res.code()) : ValidationOutcome.fail(res.code(), res.message());
+        } catch (Exception e) {
+            return ValidationOutcome.fail("DUKCAPIL_ERROR", e.getMessage());
+        }
     }
 
     private void reject(CustomerApplication app, String reasonCode, String message) {
