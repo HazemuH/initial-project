@@ -95,7 +95,7 @@ services:
       - LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local
       - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
       - LDAP_GROUP_ROLE_ATTRIBUTE=cn
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5433/bot_gateway
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_gateway
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
       - REDIS_HOST=127.0.0.1
@@ -151,7 +151,7 @@ services:
     image: ${CORE_IMAGE}
     container_name: webform-core
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5433/bot_core
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_core
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
       - SPRING_RABBITMQ_HOST=127.0.0.1
@@ -202,7 +202,7 @@ services:
     image: ${UTILITY_IMAGE}
     container_name: webform-utility
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5433/bot_utility
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/bot_utility
       - SPRING_DATASOURCE_USERNAME=bot
       - SPRING_DATASOURCE_PASSWORD=bot
       - SPRING_RABBITMQ_HOST=127.0.0.1
