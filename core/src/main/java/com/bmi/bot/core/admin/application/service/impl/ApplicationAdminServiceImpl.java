@@ -615,10 +615,24 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
             }
         }
         var stepConfig = bootstrap.path("stepConfig");
+        // 1) Follow order defined by bootstrap.steps if present
+        var steps = bootstrap.path("steps");
+        java.util.Set<String> visited = new java.util.LinkedHashSet<>();
+        if (steps != null && steps.isArray() && stepConfig.isObject()) {
+            for (var s : steps) {
+                String stepKey = s.path("key").asText(null);
+                if (stepKey == null || !stepConfig.has(stepKey)) continue;
+                var widgets = stepConfig.path(stepKey).path("widgets");
+                collectMatrix(stepKey, "", widgets, payload, draftByPath, payloadMapping, matrix);
+                visited.add(stepKey);
+            }
+        }
+        // 2) Append any leftover stepConfig sections not listed in steps (stable object order)
         if (stepConfig.isObject()) {
             Iterator<String> it = stepConfig.fieldNames();
             while (it.hasNext()) {
                 String stepKey = it.next();
+                if (visited.contains(stepKey)) continue;
                 var widgets = stepConfig.path(stepKey).path("widgets");
                 collectMatrix(stepKey, "", widgets, payload, draftByPath, payloadMapping, matrix);
             }
