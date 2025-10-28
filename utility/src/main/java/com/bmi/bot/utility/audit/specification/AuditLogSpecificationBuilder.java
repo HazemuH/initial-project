@@ -30,14 +30,14 @@ public interface AuditLogSpecificationBuilder extends EntitySpecificationBuilder
     Predicate searchEqual(Root<AuditLog> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
 
     @QueryCriteria({
-        @QueryCriterion(key = "occurredAt", operator = Operator.DATE_GREATER_THAN_EQUAL)
+        @QueryCriterion(key = "occurredAt", operator = Operator.LOCAL_DATE_GREATER_THAN_EQUAL)
     })
     @Override
     Predicate searchGreaterThanOrEqualTo(Root<AuditLog> root, CriteriaQuery<?> query, CriteriaBuilder builder,
                                          SingleCriterion criterion);
 
     @QueryCriteria({
-        @QueryCriterion(key = "occurredAt", operator = Operator.DATE_LESS_THAN_EQUAL)
+        @QueryCriterion(key = "occurredAt", operator = Operator.LOCAL_DATE_LESS_THAN_EQUAL)
     })
     @Override
     Predicate searchLessThanOrEqualTo(Root<AuditLog> root, CriteriaQuery<?> query, CriteriaBuilder builder,
