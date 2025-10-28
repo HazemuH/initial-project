@@ -31,7 +31,7 @@ public class WhistleReportPublicRequest {
     private String location;
     @NotBlank
     private String chronology;
-    @NotBlank
+    @Size(max = 64, message = "nominal must be at most 64 characters")
     private String nominal;
     private String attachmentFileId;
     private String captchaToken;
