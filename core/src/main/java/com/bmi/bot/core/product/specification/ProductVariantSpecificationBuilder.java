@@ -16,7 +16,7 @@ import jakarta.persistence.criteria.Root;
 public interface ProductVariantSpecificationBuilder extends EntitySpecificationBuilder<ProductVariant> {
 
     @QueryCriteria({
-        @QueryCriterion(key = "productCategory.id", operator = Operator.EQUAL),
+        @QueryCriterion(key = "productCategoryCode", value = "productCategory.code", operator = Operator.EQUAL),
         @QueryCriterion(key = "name", operator = Operator.LIKE),
         @QueryCriterion(key = "status", operator = Operator.EQUAL),
         @QueryCriterion(key = "isActive", operator = Operator.EQUAL)
