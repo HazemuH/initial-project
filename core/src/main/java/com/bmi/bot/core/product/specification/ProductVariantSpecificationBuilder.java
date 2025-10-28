@@ -18,7 +18,6 @@ public interface ProductVariantSpecificationBuilder extends EntitySpecificationB
     @QueryCriteria({
         @QueryCriterion(key = "productCategory.id", operator = Operator.EQUAL),
         @QueryCriterion(key = "name", operator = Operator.LIKE),
-        @QueryCriterion(key = "code", operator = Operator.LIKE),
         @QueryCriterion(key = "status", operator = Operator.EQUAL),
         @QueryCriterion(key = "isActive", operator = Operator.EQUAL)
     })

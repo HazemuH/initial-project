@@ -39,7 +39,6 @@ dependencies {
     // Spring Cloud Gateway MVC (requires Boot 3.4 / SF 6.2)
     implementation 'org.springframework.cloud:spring-cloud-starter-gateway-mvc'
 
-
     // Re-enable common module now that it compiles
     implementation project(':common')
 

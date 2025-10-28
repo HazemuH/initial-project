@@ -17,8 +17,37 @@ public interface WhistleReportSpecificationBuilder extends EntitySpecificationBu
 
     @QueryCriteria({
         @QueryCriterion(key = "ticketNo", operator = Operator.LIKE),
-        @QueryCriterion(key = "status", operator = Operator.EQUAL)
+        @QueryCriterion(key = "status", operator = Operator.EQUAL),
+        @QueryCriterion(key = "reporterName", operator = Operator.LIKE),
+        @QueryCriterion(key = "reporterEmail", operator = Operator.LIKE),
+        @QueryCriterion(key = "reporterPhone", operator = Operator.LIKE),
+        @QueryCriterion(key = "category", operator = Operator.EQUAL),
+        @QueryCriterion(key = "reportedPersonName", operator = Operator.LIKE),
+        @QueryCriterion(key = "reportedPersonPosition", operator = Operator.LIKE),
+        @QueryCriterion(key = "timeOfIncident", operator = Operator.LIKE),
+        @QueryCriterion(key = "location", operator = Operator.LIKE),
+        @QueryCriterion(key = "nominal", operator = Operator.LIKE),
+        @QueryCriterion(key = "createdAt", operator = Operator.LOCAL_DATE_TIME_GREATER_THAN_EQUAL),
+        @QueryCriterion(key = "createdAt", operator = Operator.LOCAL_DATE_TIME_LESS_THAN_EQUAL),
+        @QueryCriterion(key = "updatedAt", operator = Operator.LOCAL_DATE_TIME_GREATER_THAN_EQUAL),
+        @QueryCriterion(key = "updatedAt", operator = Operator.LOCAL_DATE_TIME_LESS_THAN_EQUAL),
+        @QueryCriterion(key = "createdBy", operator = Operator.LIKE),
+        @QueryCriterion(key = "updatedBy", operator = Operator.LIKE)
     })
     @Override
     Predicate searchEqual(Root<WhistleReport> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
+
+    @QueryCriteria({
+        @QueryCriterion(key = "createdAt", operator = Operator.LOCAL_DATE_TIME_GREATER_THAN_EQUAL),
+        @QueryCriterion(key = "updatedAt", operator = Operator.LOCAL_DATE_TIME_GREATER_THAN_EQUAL)
+    })
+    @Override
+    Predicate searchGreaterThanOrEqualTo(Root<WhistleReport> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
+
+    @QueryCriteria({
+        @QueryCriterion(key = "createdAt", operator = Operator.LOCAL_DATE_TIME_LESS_THAN_EQUAL),
+        @QueryCriterion(key = "updatedAt", operator = Operator.LOCAL_DATE_TIME_LESS_THAN_EQUAL)
+    })
+    @Override
+    Predicate searchLessThanOrEqualTo(Root<WhistleReport> root, CriteriaQuery<?> query, CriteriaBuilder builder, SingleCriterion criterion);
 }

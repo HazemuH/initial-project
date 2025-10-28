@@ -26,9 +26,6 @@ public class ProductVariant extends BaseEntity {
     @JoinColumn(name = "product_category_id", nullable = false)
     private ProductCategory productCategory;
 
-    @Column(name = "code", nullable = false, length = 64)
-    private String code;
-
     @Column(name = "name", nullable = false, length = 128)
     private String name;
 

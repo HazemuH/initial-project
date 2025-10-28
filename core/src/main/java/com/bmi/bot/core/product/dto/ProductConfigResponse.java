@@ -13,6 +13,9 @@ public class ProductConfigResponse {
     private String termsAndConditions;
     private Boolean infoBoxEnabled;
     private String infoBoxDescription;
+    private String introTitle;
+    private String introDescription;
+    private String noticeTitle;
     private List<ProductStepDto> steps;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

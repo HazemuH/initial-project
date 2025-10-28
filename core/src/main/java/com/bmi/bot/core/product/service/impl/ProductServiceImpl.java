@@ -75,6 +75,9 @@ public class ProductServiceImpl implements ProductService {
 		config.setTermsAndConditions(request.getTermsAndConditions());
 		config.setInfoBoxEnabled(Boolean.TRUE.equals(request.getInfoBoxEnabled()));
 		config.setInfoBoxDescription(request.getInfoBoxDescription());
+        config.setIntroTitle(request.getIntroTitle());
+        config.setIntroDescription(request.getIntroDescription());
+        config.setNoticeTitle(request.getNoticeTitle());
 
         // Replace all steps atomically: delete existing rows, then insert from request
         if (config.getId() != null) {
@@ -121,6 +124,9 @@ public class ProductServiceImpl implements ProductService {
 		r.setTermsAndConditions(entity.getTermsAndConditions());
 		r.setInfoBoxEnabled(entity.getInfoBoxEnabled());
 		r.setInfoBoxDescription(entity.getInfoBoxDescription());
+        r.setIntroTitle(entity.getIntroTitle());
+        r.setIntroDescription(entity.getIntroDescription());
+        r.setNoticeTitle(entity.getNoticeTitle());
 		List<ProductStepDto> steps = entity.getSteps().stream()
 			.sorted(Comparator.comparing(ProductEligibilityStep::getStepNumber))
 			.map(s -> {

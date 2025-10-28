@@ -39,6 +39,15 @@ public class ProductEligibilityConfig extends BaseEntity {
     @Column(name = "info_box_description")
     private String infoBoxDescription;
 
+    @Column(name = "intro_title", length = 200)
+    private String introTitle;
+
+    @Column(name = "intro_description")
+    private String introDescription;
+
+    @Column(name = "notice_title", length = 300)
+    private String noticeTitle;
+
     @OneToMany(mappedBy = "config", orphanRemoval = true, cascade = CascadeType.ALL)
     private List<ProductEligibilityStep> steps = new ArrayList<>();
 }

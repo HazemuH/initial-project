@@ -7,6 +7,7 @@ import com.bmi.bot.gateway.auth.service.RoleService;
 import com.bmi.bot.gateway.rbac.dto.AssignRoleRequest;
 import com.bmi.bot.gateway.rbac.dto.ModuleGroupDto;
 import com.bmi.bot.gateway.rbac.dto.PermissionSummaryDto;
+import com.bmi.bot.gateway.rbac.dto.RoleDto;
 import com.bmi.bot.gateway.rbac.dto.RoleMatrixResponse;
 import com.bmi.bot.gateway.rbac.dto.RoleMatrixUpdateRequest;
 import com.bmi.bot.gateway.rbac.dto.RolePermissionSummaryDto;
@@ -14,6 +15,8 @@ import com.bmi.bot.gateway.rbac.dto.RoleUserSummaryDto;
 import com.bmi.bot.gateway.rbac.dto.UserRoleSummaryDto;
 import com.bmi.bot.gateway.rbac.service.RbacService;
 import com.bmi.common.audit.Audit;
+import com.bmi.common.specification.annotation.CriteriaParam;
+import com.bmi.common.specification.criteria.Criteria;
 import com.bmi.common.web.service.ResponseService;
 import com.bmi.common.web.wrapper.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -73,16 +76,15 @@ public class RoleController {
     
     @GetMapping
     @PreAuthorize("hasPermission('ROLE', 'VIEW')")
-    @Operation(summary = "Get all roles", description = "Retrieves all roles with pagination")
-    public ResponseEntity<ApiResponse<Page<RoleResponse>>> getAllRoles(
+    @Operation(summary = "Get all roles", description = "Retrieves all roles with pagination and criteria filtering")
+    public ResponseEntity<ApiResponse<Page<RoleDto>>> getAllRoles(
+            @CriteriaParam Criteria criteria,
             @Parameter(description = "Pagination parameters") Pageable pageable) {
         
-        log.debug("Getting all roles with pageable: {}", pageable);
+        log.debug("Getting all roles with criteria: {} and pageable: {}", criteria, pageable);
         
-        Page<Role> roles = roleService.findAll(pageable);
-        Page<RoleResponse> responses = roles.map(roleService::toResponse);
-        
-        return responseService.toResponse(responseService.success(responses, "Roles retrieved successfully"));
+        Page<RoleDto> page = rbacService.getRoles(criteria, pageable);
+        return responseService.toResponse(responseService.success(page, "Roles retrieved successfully"));
     }
 
     

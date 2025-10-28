@@ -190,7 +190,33 @@ public class PublicMasterController {
     @GetMapping("/product-variants")
     @Operation(summary = "List product variants (public)")
     public ResponseEntity<ApiResponse<Page<ProductVariantResponse>>> productVariants(@CriteriaParam Criteria criteria, Pageable pageable) {
-        return responseService.toResponse(ApiResponse.success(productVariantService.list(criteria, pageable), "OK"));
+        Page<ProductVariantResponse> page = productVariantService.list(criteria, pageable);
+        Page<ProductVariantResponse> mapped = page.map(v -> {
+            if (v.getCoverImageFileId() != null) {
+                // point to preview endpoint that streams bytes
+                String preview = "/media/" + v.getId() + "/cover/" + v.getCoverImageFileId() + "/preview";
+                v.setCoverImageFileId(preview);
+            }
+            if (v.getBenefits() != null) {
+                for (ProductVariantResponse.BenefitDto b : v.getBenefits()) {
+                    if (b.getLogoFileId() != null) {
+                        b.setLogoFileId("/media/" + v.getId() + "/benefits/logo/" + b.getLogoFileId() + "/preview");
+                    }
+                }
+            }
+            if (v.getCashbacks() != null) {
+                for (ProductVariantResponse.CashbackDto c : v.getCashbacks()) {
+                    if (c.getLogoFileId() != null) {
+                        c.setLogoFileId("/media/" + v.getId() + "/cashbacks/logo/" + c.getLogoFileId() + "/preview");
+                    }
+                }
+            }
+            if (v.getFee() != null && v.getFee().getLogoFileId() != null) {
+                v.getFee().setLogoFileId("/media/" + v.getId() + "/fee/logo/" + v.getFee().getLogoFileId() + "/preview");
+            }
+            return v;
+        });
+        return responseService.toResponse(ApiResponse.success(mapped, "OK"));
     }
 }
 

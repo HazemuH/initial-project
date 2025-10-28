@@ -5,7 +5,7 @@
 # Project variables
 COMPOSE ?= docker compose
 SERVICE ?= gateway
-MODULES ?= gateway core utility
+MODULES ?= gateway core utility adminer
 GRADLEW ?= ./gradlew
 
 help:
