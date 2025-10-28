@@ -15,6 +15,9 @@ public class PublicApplicationSubmitRequest {
     // documents: docType -> fileId
     private Map<String, String> documents;
 
+    // Pre-screen selections (e.g., card type, selection)
+    private Map<String, Object> product;
+
     private Map<String, Object> personal;
     private Map<String, Object> employment;
     private Map<String, Object> ktpAddress;
