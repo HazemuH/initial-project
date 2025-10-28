@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,6 +34,18 @@ public class AuditLogController {
 	public ResponseEntity<ApiResponse<Page<AuditLog>>> list(@CriteriaParam Criteria criteria, Pageable pageable) {
 		Page<AuditLog> page = auditLogService.list(criteria, pageable);
 		return responseService.toResponse(responseService.success(page));
+	}
+
+	@GetMapping(value = "/export", produces = "text/csv")
+	@Operation(summary = "Download audit logs as CSV")
+	@PreAuthorize("hasPermission('AUDIT','EXPORT')")
+	public ResponseEntity<byte[]> exportCsv(@CriteriaParam Criteria criteria) {
+		byte[] csv = auditLogService.exportCsv(criteria);
+		HttpHeaders headers = new HttpHeaders();
+		String filename = "audit-logs-" + java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).toString().replace(":", "").replace("-", "").replace(".", "").replace("Z", "Z") + ".csv";
+		headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename);
+		headers.set(HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8");
+		return ResponseEntity.ok().headers(headers).body(csv);
 	}
 
 	@GetMapping("/{id}")
