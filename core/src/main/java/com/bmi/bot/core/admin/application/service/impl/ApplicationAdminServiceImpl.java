@@ -112,17 +112,27 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
                 phone = path(node, "contact.mobile", "personal.contact.mobile");
             } catch (Exception ignore) { }
             // Latest status from last timeline entry if available
+            String wlf = "";
+            String aml = "";
+            String dhn = "";
             try {
                 List<ApplicationTimeline> tls = timelineRepository.findByApplicationOrderByCheckedAtAsc(e);
                 if (tls != null && !tls.isEmpty()) {
                     ApplicationTimeline last = tls.get(tls.size() - 1);
                     latestStatus = last.getStepKey();
+                    // walk through to take latest for each validation step
+                    for (ApplicationTimeline t : tls) {
+                        String key = t.getStepKey();
+                        if ("VALIDATION_WLF".equalsIgnoreCase(key)) {
+                            wlf = t.getMessage() != null ? t.getMessage() : t.getStatus();
+                        } else if ("VALIDATION_CDD".equalsIgnoreCase(key)) {
+                            aml = t.getMessage() != null ? t.getMessage() : t.getStatus();
+                        } else if ("VALIDATION_DHN".equalsIgnoreCase(key)) {
+                            dhn = t.getMessage() != null ? t.getMessage() : t.getStatus();
+                        }
+                    }
                 }
             } catch (Exception ignore) { }
-            // Initial checking placeholders (domain-dependent; left blank or default)
-            String wlf = "";
-            String aml = "";
-            String dhn = "";
 
             // CSV row
             sb.append(csv(e.getApplicationNo())).append(',')
