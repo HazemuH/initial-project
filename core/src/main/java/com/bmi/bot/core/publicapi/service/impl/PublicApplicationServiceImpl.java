@@ -477,7 +477,13 @@ public class PublicApplicationServiceImpl implements PublicApplicationService {
                 }
             }
 
-            boolean isRequired = w.path("required").asBoolean(false) || w.has("requiredRule");
+            boolean isRequired = w.path("required").asBoolean(false);
+            if (!isRequired) {
+                String requiredRule = w.path("requiredRule").asText(null);
+                if (requiredRule != null && !requiredRule.isBlank()) {
+                    isRequired = evaluateSimpleExpression(requiredRule, uiToApi, requestNode, prefix);
+                }
+            }
             if (isRequired && ("Select".equals(type) || "SearchSelect".equals(type) || "Text".equals(type) || "Email".equals(type)
                     || "Phone".equals(type) || "Currency".equals(type) || "Number".equals(type) || "Textarea".equals(type)
                     || "RadioGroup".equals(type) || "Date".equals(type) || "Checkbox".equals(type))) {
