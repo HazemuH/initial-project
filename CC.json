@@ -172,15 +172,6 @@
         "provinceCode": "ktpAddress.idProvinsi"
       },
       "identityType": "identityType",
-      "otherInfo": {
-        "houseStatus": "otherInfo.houseStatus",
-        "homePhone": "otherInfo.homePhone",
-        "motherMaidenName": "otherInfo.motherMaidenName",
-        "lastEducation": "otherInfo.lastEducation",
-        "maritalStatus": "otherInfo.maritalStatus",
-        "spouseName": "otherInfo.spouseName",
-        "dependents": "otherInfo.dependents"
-      },
       "additionalCard": {
         "dob": "additionalCardGroup.additionalDob",
         "@when": "product.card.type == 'MAIN_AND_ADDITIONAL'",
