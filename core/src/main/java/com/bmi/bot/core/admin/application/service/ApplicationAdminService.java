@@ -26,6 +26,11 @@ public interface ApplicationAdminService {
     boolean submitRevisionFromReview(String categoryCode, String applicationNo, String actor);
     void applyEdits(String categoryCode, String applicationNo, AdminEditsRequest request, String actor);
     void handoff(String categoryCode, String applicationNo, String actor);
+
+    /**
+     * Export application summaries as CSV bytes for the given category and filter criteria.
+     */
+    byte[] exportCsv(String categoryCode, Criteria criteria);
 }
 
 

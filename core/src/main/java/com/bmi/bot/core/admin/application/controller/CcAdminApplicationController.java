@@ -27,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 @RestController
 @RequestMapping("/api/v1/cc/applications")
@@ -125,6 +127,17 @@ public class CcAdminApplicationController {
         response.setContentType(contentType);
         objectStorageService.streamFirstMatch(publicBucket, keyPrefix, response.getOutputStream());
         response.flushBuffer();
+    }
+
+    @GetMapping(value = "/export", produces = "text/csv")
+    @PreAuthorize("hasPermission('CC_APPLICATION','EXPORT')")
+    @Operation(summary = "Export CC applications as CSV")
+    public ResponseEntity<byte[]> export(@CriteriaParam Criteria criteria) {
+        byte[] csv = service.exportCsv(CATEGORY, criteria);
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=cc-applications.csv");
+        headers.setContentType(MediaType.parseMediaType("text/csv; charset=UTF-8"));
+        return ResponseEntity.ok().headers(headers).body(csv);
     }
 }
 

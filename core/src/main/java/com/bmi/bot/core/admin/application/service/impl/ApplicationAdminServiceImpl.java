@@ -89,6 +89,65 @@ public class ApplicationAdminServiceImpl implements ApplicationAdminService {
     }
 
     @Override
+    public byte[] exportCsv(String categoryCode, Criteria criteria) {
+        StringBuilder sb = new StringBuilder();
+        // UTF-8 BOM for Excel
+        sb.append("\uFEFF");
+        // Header aligned with requested report
+        sb.append("Application No.,Full Name,Email Customer,Phone Number,Date Submission,Latest Status,WLF,AML,DHN,Application Status").append('\n');
+        // Build composed criteria to enforce category
+        Criteria composed = (criteria == null || criteria.isEmpty())
+            ? Criteria.where(SingleCriterion.eq("categoryCode", categoryCode))
+            : criteria.and(SingleCriterion.eq("categoryCode", categoryCode));
+        List<CustomerApplication> apps = applicationRepository.findAll(composed.toSpecification(specBuilder));
+        for (CustomerApplication e : apps) {
+            String fullName = null;
+            String email = null;
+            String phone = null;
+            String latestStatus = null;
+            try {
+                JsonNode node = new ObjectMapper().readTree(e.getPayloadJson());
+                fullName = path(node, "names.fullName", "personal.fullName", "personal.names.fullName");
+                email = path(node, "contact.email", "personal.contact.email");
+                phone = path(node, "contact.mobile", "personal.contact.mobile");
+            } catch (Exception ignore) { }
+            // Latest status from last timeline entry if available
+            try {
+                List<ApplicationTimeline> tls = timelineRepository.findByApplicationOrderByCheckedAtAsc(e);
+                if (tls != null && !tls.isEmpty()) {
+                    ApplicationTimeline last = tls.get(tls.size() - 1);
+                    latestStatus = last.getStepKey();
+                }
+            } catch (Exception ignore) { }
+            // Initial checking placeholders (domain-dependent; left blank or default)
+            String wlf = "";
+            String aml = "";
+            String dhn = "";
+
+            // CSV row
+            sb.append(csv(e.getApplicationNo())).append(',')
+              .append(csv(fullName)).append(',')
+              .append(csv(email)).append(',')
+              .append(csv(phone)).append(',')
+              .append(csv(e.getCreatedAt() == null ? null : e.getCreatedAt().atOffset(ZoneOffset.UTC).toString()))
+              .append(',').append(csv(latestStatus))
+              .append(',').append(csv(wlf))
+              .append(',').append(csv(aml))
+              .append(',').append(csv(dhn))
+              .append(',').append(csv(e.getStatus()))
+              .append('\n');
+        }
+        return sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private String csv(String v) {
+        if (v == null) return "";
+        boolean q = v.contains(",") || v.contains("\n") || v.contains("\r") || v.contains("\"");
+        String x = v.replace("\"", "\"\"");
+        return q ? '"' + x + '"' : x;
+    }
+
+    @Override
     public ApplicationDetailDto get(String categoryCode, String applicationNo) {
         CustomerApplication app = applicationRepository.findByApplicationNo(applicationNo)
             .orElseThrow(() -> new IllegalArgumentException("Application not found"));
