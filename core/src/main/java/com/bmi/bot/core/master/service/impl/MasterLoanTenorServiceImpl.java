@@ -83,6 +83,10 @@ public class MasterLoanTenorServiceImpl implements MasterLoanTenorService {
         r.setSequence(e.getSequence());
         r.setIsActive(e.getIsActive());
         r.setMonths(e.getMonths());
+        r.setCreatedAt(e.getCreatedAt());
+        r.setCreatedBy(e.getCreatedBy());
+        r.setUpdatedAt(e.getUpdatedAt());
+        r.setUpdatedBy(e.getUpdatedBy());
         return r;
     }
 }

@@ -76,6 +76,10 @@ public class MasterAutodebitModeServiceImpl implements MasterAutodebitModeServic
         resp.setName(e.getName());
         resp.setSequence(e.getSequence());
         resp.setIsActive(e.getIsActive());
+        resp.setCreatedAt(e.getCreatedAt());
+        resp.setCreatedBy(e.getCreatedBy());
+        resp.setUpdatedAt(e.getUpdatedAt());
+        resp.setUpdatedBy(e.getUpdatedBy());
         return resp;
     }
 }

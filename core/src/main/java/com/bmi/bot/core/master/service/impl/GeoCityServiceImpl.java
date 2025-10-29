@@ -62,6 +62,10 @@ public class GeoCityServiceImpl implements GeoCityService {
         r.setName(e.getName());
         r.setSequence(e.getSequence());
         r.setIsActive(e.getIsActive());
+        r.setCreatedAt(e.getCreatedAt());
+        r.setCreatedBy(e.getCreatedBy());
+        r.setUpdatedAt(e.getUpdatedAt());
+        r.setUpdatedBy(e.getUpdatedBy());
         return r;
     }
 }
