@@ -56,7 +56,7 @@ security:
 jwt:
   secret: test-secret-key-for-testing-only-32c
   issuer: http://localhost:8080
-  audience: bot-client-test
+  audience: biomedilab-client-test
 
 # Test encryption keys
 encryption:

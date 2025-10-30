@@ -1,3 +1,3 @@
-com.bmi.common.config.CommonAutoConfiguration
-com.bmi.common.config.CommonSecurityAutoConfiguration
+com.biomedilab.common.config.CommonAutoConfiguration
+com.biomedilab.common.config.CommonSecurityAutoConfiguration
 

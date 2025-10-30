@@ -3,15 +3,15 @@ services:
     image: postgres:16.2-alpine
     container_name: webform-db
     environment:
-      - POSTGRES_USER=bot
-      - POSTGRES_PASSWORD=bot
+      - POSTGRES_USER=biomedilab
+      - POSTGRES_PASSWORD=biomedilab
     ports:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U bot"]
+      test: ["CMD-SHELL", "pg_isready -U biomedilab"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -24,7 +24,7 @@ services:
     container_name: webform-redis
     ports:
       - "6379:6379"
-    command: redis-server --appendonly yes --requirepass bot
+    command: redis-server --appendonly yes --requirepass biomedilab
     volumes:
       - redis_data:/data
     healthcheck:
@@ -41,8 +41,8 @@ services:
     container_name: webform-rabbitmq
     user: "rabbitmq:rabbitmq"
     environment:
-      - RABBITMQ_DEFAULT_USER=botapi
-      - RABBITMQ_DEFAULT_PASS=botapi
+      - RABBITMQ_DEFAULT_USER=biomedilab
+      - RABBITMQ_DEFAULT_PASS=biomedilab
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -82,27 +82,27 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-prod}
       - LDAP_URL=ldap://ldap:389
-      - LDAP_BASE=dc=onlinemayapada,dc=local
-      - LDAP_MANAGER_DN=cn=admin,dc=onlinemayapada,dc=local
+      - LDAP_BASE=dc=onlinebiomedilab,dc=local
+      - LDAP_MANAGER_DN=cn=admin,dc=onlinebiomedilab,dc=local
       - LDAP_MANAGER_PASSWORD=admin
-      - LDAP_USER_SEARCH_BASE=ou=Users,dc=onlinemayapada,dc=local
+      - LDAP_USER_SEARCH_BASE=ou=Users,dc=onlinebiomedilab,dc=local
       - LDAP_USER_SEARCH_FILTER=(cn={0})
-      - LDAP_GROUP_SEARCH_BASE=ou=BOT-OU,dc=onlinemayapada,dc=local
+      - LDAP_GROUP_SEARCH_BASE=ou=BIOMEDILAB-OU,dc=onlinebiomedilab,dc=local
       - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
       - LDAP_GROUP_ROLE_ATTRIBUTE=cn
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_gateway
-      - SPRING_DATASOURCE_USERNAME=bot
-      - SPRING_DATASOURCE_PASSWORD=bot
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/biomedilab_gateway
+      - SPRING_DATASOURCE_USERNAME=biomedilab
+      - SPRING_DATASOURCE_PASSWORD=biomedilab
       - REDIS_HOST=redis
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=bot
+      - REDIS_PASSWORD=biomedilab
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=botapi
-      - SPRING_RABBITMQ_PASSWORD=botapi
-      - AUDIT_EXCHANGE=bot.audit.exchange
-      - AUDIT_QUEUE=bot.audit.queue
-      - AUDIT_ROUTING_KEY=bot.audit.key
+      - SPRING_RABBITMQ_USERNAME=biomedilab
+      - SPRING_RABBITMQ_PASSWORD=biomedilab
+      - AUDIT_EXCHANGE=biomedilab.audit.exchange
+      - AUDIT_QUEUE=biomedilab.audit.queue
+      - AUDIT_ROUTING_KEY=biomedilab.audit.key
       - JWT_SECRET=your-256-bit-secret-key-here-change-in-production
       - MAX_FAILED_ATTEMPTS=5
       - MIN_IDLE_TIME=15m
@@ -111,7 +111,7 @@ services:
       - RATE_LIMIT_PER_MINUTE=100
       - SUPERADMIN_ID=superadmin-001
       - SUPERADMIN_USERNAME=superadmin
-      - SUPERADMIN_EMAIL=superadmin@mayapada.co.id
+      - SUPERADMIN_EMAIL=superadmin@biomedilab.co.id
       - SUPERADMIN_FULL_NAME=System Super Administrator
       - SUPERADMIN_PASSWORD_HASH=$$2a$$12$$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq
       - CORE_SERVICE_URL=http://core:8081
@@ -143,13 +143,13 @@ services:
     image: ${CORE_IMAGE}
     container_name: webform-core
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_core
-      - SPRING_DATASOURCE_USERNAME=bot
-      - SPRING_DATASOURCE_PASSWORD=bot
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/biomedilab_core
+      - SPRING_DATASOURCE_USERNAME=biomedilab
+      - SPRING_DATASOURCE_PASSWORD=biomedilab
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=botapi
-      - SPRING_RABBITMQ_PASSWORD=botapi
+      - SPRING_RABBITMQ_USERNAME=biomedilab
+      - SPRING_RABBITMQ_PASSWORD=biomedilab
     ports:
       - "8081:8081"
     volumes:
@@ -169,16 +169,16 @@ services:
     image: ${UTILITY_IMAGE}
     container_name: webform-utility
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/bot_utility
-      - SPRING_DATASOURCE_USERNAME=bot
-      - SPRING_DATASOURCE_PASSWORD=bot
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/biomedilab_utility
+      - SPRING_DATASOURCE_USERNAME=biomedilab
+      - SPRING_DATASOURCE_PASSWORD=biomedilab
       - SPRING_RABBITMQ_HOST=rabbitmq
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=botapi
-      - SPRING_RABBITMQ_PASSWORD=botapi
-      - AUDIT_EXCHANGE=bot.audit.exchange
-      - AUDIT_QUEUE=bot.audit.queue
-      - AUDIT_ROUTING_KEY=bot.audit.key
+      - SPRING_RABBITMQ_USERNAME=biomedilab
+      - SPRING_RABBITMQ_PASSWORD=biomedilab
+      - AUDIT_EXCHANGE=biomedilab.audit.exchange
+      - AUDIT_QUEUE=biomedilab.audit.queue
+      - AUDIT_ROUTING_KEY=biomedilab.audit.key
     volumes:
       - /opt/sharing:/opt/sharing:rw 
     ports:

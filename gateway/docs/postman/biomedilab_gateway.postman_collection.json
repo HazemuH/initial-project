@@ -1,0 +1,71 @@
+{
+  "info": {"name": "biomedilab_gateway", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [
+    {"key":"gateway_base","value":"http://localhost:8080"},
+    {"key":"access_token","value":""},
+    {"key":"refresh_token","value":""},
+    {"key":"username","value":"superadmin"},
+    {"key":"password","value":"password"}
+  ],
+  "event": [{
+    "listen": "prerequest",
+    "script": {"type":"text/javascript","exec":[
+      "const tok = pm.environment.get('access_token') || pm.collectionVariables.get('access_token');",
+      "if (tok) {",
+      "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + tok });",
+      "}"
+    ]}
+  }],
+  "item": [
+    {"name":"Health","item":[
+      {"name":"Basic","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/health","host":["{{gateway_base}}"],"path":["api","v1","health"]}}},
+      {"name":"Detailed","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/health/detailed","host":["{{gateway_base}}"],"path":["api","v1","health","detailed"]}}},
+      {"name":"Security","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/health/security","host":["{{gateway_base}}"],"path":["api","v1","health","security"]}}}
+    ]},
+    {"name":"Auth","item":[
+      {"name":"Login","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/auth/login","host":["{{gateway_base}}"],"path":["api","v1","auth","login"]}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["const res = pm.response.json();","if (res && res.success && res.data) {","  if (res.data.accessToken) pm.environment.set('access_token', res.data.accessToken);","  if (res.data.refreshToken) pm.environment.set('refresh_token', res.data.refreshToken);","}"]}}]},
+      {"name":"Refresh","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/auth/refresh","host":["{{gateway_base}}"],"path":["api","v1","auth","refresh"]}}},
+      {"name":"Logout","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/auth/logout","host":["{{gateway_base}}"],"path":["api","v1","auth","logout"]}}}
+    ]},
+    {"name":"RBAC","item":[
+      {"name":"Roles - List","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/roles","host":["{{gateway_base}}"],"path":["api","v1","rbac","roles"]}}},
+      {"name":"Roles - Create","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"ADMIN\",\n  \"description\": \"Admin role\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/rbac/roles","host":["{{gateway_base}}"],"path":["api","v1","rbac","roles"]}}},
+      {"name":"Roles - Get","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/roles/:roleId","host":["{{gateway_base}}"],"path":["api","v1","rbac","roles",":roleId"]}}},
+      {"name":"Roles - Update","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"description\": \"Updated\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/rbac/roles/:roleId","host":["{{gateway_base}}"],"path":["api","v1","rbac","roles",":roleId"]}}},
+      {"name":"Roles - Delete","request":{"method":"DELETE","url":{"raw":"{{gateway_base}}/api/v1/rbac/roles/:roleId","host":["{{gateway_base}}"],"path":["api","v1","rbac","roles",":roleId"]}}},
+      {"name":"Permissions - List","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/permissions","host":["{{gateway_base}}"],"path":["api","v1","rbac","permissions"]}}},
+      {"name":"Role Permissions - Summary","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/role-permissions","host":["{{gateway_base}}"],"path":["api","v1","rbac","role-permissions"]}}},
+      {"name":"User Roles - Summary","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/user-roles","host":["{{gateway_base}}"],"path":["api","v1","rbac","user-roles"]}}},
+      {"name":"User Roles - By User","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/rbac/users/:userId/roles","host":["{{gateway_base}}"],"path":["api","v1","rbac","users",":userId","roles"]}}},
+      {"name":"User Roles - Assign","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"roleIds\": [\"role-1\"]\n}"},"url":{"raw":"{{gateway_base}}/api/v1/rbac/users/:userId/roles","host":["{{gateway_base}}"],"path":["api","v1","rbac","users",":userId","roles"]}}},
+      {"name":"User Roles - Remove","request":{"method":"DELETE","url":{"raw":"{{gateway_base}}/api/v1/rbac/users/:userId/roles/:roleId","host":["{{gateway_base}}"],"path":["api","v1","rbac","users",":userId","roles",":roleId"]}}}
+    ]},
+    {"name":"Users","item":[
+      {"name":"Get","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/users/:id","host":["{{gateway_base}}"],"path":["api","v1","users",":id"]}}},
+      {"name":"Update","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"fullName\": \"Updated\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/users/:id","host":["{{gateway_base}}"],"path":["api","v1","users",":id"]}}},
+      {"name":"Delete","request":{"method":"DELETE","url":{"raw":"{{gateway_base}}/api/v1/users/:id","host":["{{gateway_base}}"],"path":["api","v1","users",":id"]}}},
+      {"name":"Activate","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/users/:id/activate","host":["{{gateway_base}}"],"path":["api","v1","users",":id","activate"]}}},
+      {"name":"Deactivate","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/users/:id/deactivate","host":["{{gateway_base}}"],"path":["api","v1","users",":id","deactivate"]}}},
+      {"name":"Unlock","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/users/:id/unlock","host":["{{gateway_base}}"],"path":["api","v1","users",":id","unlock"]}}},
+      {"name":"Sessions","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/users/:id/sessions","host":["{{gateway_base}}"],"path":["api","v1","users",":id","sessions"]}}},
+      {"name":"Invalidate Session","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/users/:id/sessions/:sessionId/invalidate","host":["{{gateway_base}}"],"path":["api","v1","users",":id","sessions",":sessionId","invalidate"]}}},
+      {"name":"Invalidate All Sessions","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/users/sessions/invalidate-all","host":["{{gateway_base}}"],"path":["api","v1","users","sessions","invalidate-all"]}}},
+      {"name":"LDAP Preview","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/users/ldap/preview","host":["{{gateway_base}}"],"path":["api","v1","users","ldap","preview"]}}},
+      {"name":"LDAP Create","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"username\": \"user1\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/users/ldap/create","host":["{{gateway_base}}"],"path":["api","v1","users","ldap","create"]}}},
+      {"name":"Me","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/users/me","host":["{{gateway_base}}"],"path":["api","v1","users","me"]}}},
+      {"name":"Test","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/users/test","host":["{{gateway_base}}"],"path":["api","v1","users","test"]}}}
+    ]},
+    {"name":"Security Policies","item":[
+      {"name":"Active","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/security-policies/active","host":["{{gateway_base}}"],"path":["api","v1","security-policies","active"]}}},
+      {"name":"Get","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/security-policies/:id","host":["{{gateway_base}}"],"path":["api","v1","security-policies",":id"]}}},
+      {"name":"By Name","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/security-policies/name/:policyName","host":["{{gateway_base}}"],"path":["api","v1","security-policies","name",":policyName"]}}},
+      {"name":"Default","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/security-policies/default","host":["{{gateway_base}}"],"path":["api","v1","security-policies","default"]}}},
+      {"name":"Update","request":{"method":"PUT","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"passwordPolicy\": { }\n}"},"url":{"raw":"{{gateway_base}}/api/v1/security-policies/:id","host":["{{gateway_base}}"],"path":["api","v1","security-policies",":id"]}}},
+      {"name":"Delete","request":{"method":"DELETE","url":{"raw":"{{gateway_base}}/api/v1/security-policies/:id","host":["{{gateway_base}}"],"path":["api","v1","security-policies",":id"]}}},
+      {"name":"Activate","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/security-policies/:id/activate","host":["{{gateway_base}}"],"path":["api","v1","security-policies",":id","activate"]}}},
+      {"name":"Deactivate","request":{"method":"POST","url":{"raw":"{{gateway_base}}/api/v1/security-policies/:id/deactivate","host":["{{gateway_base}}"],"path":["api","v1","security-policies",":id","deactivate"]}}},
+      {"name":"Check Name","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/security-policies/check-name/:policyName","host":["{{gateway_base}}"],"path":["api","v1","security-policies","check-name",":policyName"]}}}
+    ]}
+  ]
+}
+

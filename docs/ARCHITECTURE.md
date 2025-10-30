@@ -1,12 +1,12 @@
-## Technical Solution Design (TSD) — BOT API (Gateway Platform)
+## Technical Solution Design (TSD) — BIOMEDILAB API (Gateway Platform)
 
 Version: 1.2
 Owner: Platform Security Team
 Status: For Security/Architecture Review (ready for SIT)
-Classification: Confidential — Internal Bank Use Only
+Classification: Confidential — Internal Health Care Use Only
 
 ### 1. Executive Summary
-BOT API is the secure gateway for Bank Mayapada’s Back Office Tools (BOT) and public Webform. It enforces authentication, authorization, dynamic RBAC, and operational controls for managing customer applications (Personal Loan, Credit Card), Whistleblowing reports, content/product configuration, and observability. Built on Spring Boot 3.3.x with strict Clean Architecture, it aligns to the bank’s enterprise security, auditability, and compliance standards.
+BIOMEDILAB API is the secure gateway for Biomedilab’s Back Office Tools (BIOMEDILAB) and public catalogue. It enforces authentication, authorization, dynamic RBAC, and operational controls for managing healthcare operations (branches, services, packages, schedules, appointments), configuration, and observability. Built on Spring Boot 3.3.x with strict Clean Architecture, it aligns to healthcare enterprise security, auditability, and compliance standards.
 
 ### 2. Scope, Goals, Non-Goals
 - Goals
@@ -16,7 +16,7 @@ BOT API is the secure gateway for Bank Mayapada’s Back Office Tools (BOT) and 
   - Consistent API contract (ApiResponse), clean error handling
   - Deterministic deploys via Gradle, GitLab CI, Docker, Flyway
 - Non-Goals
-  - Frontend UX (handled by Web BOT and Webform repos)
+  - Frontend UX (handled by Web BIOMEDILAB and Webform repos)
   - Self-registration; only admin-managed user onboarding
   - Complex orchestration (future: Core workflows, async saga patterns)
 
@@ -31,13 +31,12 @@ BOT API is the secure gateway for Bank Mayapada’s Back Office Tools (BOT) and 
 ### 4. High-level Architecture
 ```mermaid
 graph TD
-A["Customer Webform (Next.js)"] -->|"Public APIs"| GW["BOT API (Gateway)"]
-B["Admin Console (Web BOT)"] -->|"JWT"| GW
+A["Customer Webform (Next.js)"] -->|"Public APIs"| GW["BIOMEDILAB API (Gateway)"]
+B["Admin Console (Web BIOMEDILAB)"] -->|"JWT"| GW
 GW --> CORE["Core Services"]
 GW --> DB["PostgreSQL (Gateway DB)"]
 GW -.->|"Rate limit / Sessions"| REDIS["Redis"]
-CORE --> CW["CardWorks"]
-CORE --> BANK["Bank Systems (CIF/DUKCAPIL/AML/BI)"]
+CORE --> OPS["Healthcare Ops (Scheduling/Inventory/External)" ]
 GW --> AUD["Audit Publisher"]
 AUD --> UTIL["Utility Service (Audit Listener, Email)"]
 UTIL --> UDB["PostgreSQL (Utility DB)"]
@@ -166,31 +165,31 @@ PermissionEvaluator --> RbacService
 
 ### 11. Menu Taxonomy & Mapping
 
-#### 11.1 BOT Console (Admin)
+#### 11.1 BIOMEDILAB Console (Admin)
 - Dashboard
   - GET /api/v1/dashboard/kpis — SYSTEM:VIEW
   - GET /api/v1/dashboard/transactions — SYSTEM:VIEW
   - GET /api/v1/dashboard/transactions/export — SYSTEM:VIEW
 
-- Personal Loan Applications (APPLICATION_PL)
-  - GET /api/v1/pl/applications — VIEW
-  - GET /api/v1/pl/applications/{id} — VIEW
-  - POST /api/v1/pl/applications/{id}/manual-check — MANUAL_CHECK
-  - POST /api/v1/pl/applications/{id}/validate — VALIDATE
-  - POST /api/v1/pl/applications/{id}/forward — FORWARD
-  - POST /api/v1/pl/applications/{id}/approve — APPROVE
-  - POST /api/v1/pl/applications/{id}/reject — REJECT
-  - GET /api/v1/pl/applications/export — EXPORT
+– Branch Management (BRANCH)
+  - GET/POST /api/v1/branches — VIEW/CREATE
+  - GET/PUT/DELETE /api/v1/branches/{id} — VIEW/UPDATE/DELETE
 
-- Credit Card Applications (APPLICATION_CC)
-  - Same endpoints/actions as PL
+– Service Catalog (SERVICE)
+  - GET/POST /api/v1/services — VIEW/CREATE
+  - GET/PUT/DELETE /api/v1/services/{id} — VIEW/UPDATE/DELETE
 
-- Whistleblowing System (WHISTLE)
-  - GET /api/v1/whistle/cases — VIEW
-  - GET /api/v1/whistle/cases/{id} — VIEW
-  - POST /api/v1/whistle/cases/{id}/assign — ASSIGN
-  - POST /api/v1/whistle/cases/{id}/resolve — RESOLVE
-  - POST /api/v1/whistle/cases/{id}/reject — REJECT
+– Package Catalog (PACKAGE)
+  - GET/POST /api/v1/packages — VIEW/CREATE
+  - GET/PUT/DELETE /api/v1/packages/{id} — VIEW/UPDATE/DELETE
+
+– Scheduling (SCHEDULE)
+  - GET/POST /api/v1/schedules — VIEW/CREATE
+  - GET/PUT/DELETE /api/v1/schedules/{id} — VIEW/UPDATE/DELETE
+
+– Appointments (APPOINTMENT)
+  - GET/POST /api/v1/appointments — VIEW/CREATE (book)
+  - GET/PUT/DELETE /api/v1/appointments/{id} — VIEW/UPDATE (reschedule)/DELETE (cancel)
 
 - User Management (USER)
   - GET /api/v1/users — VIEW
@@ -209,9 +208,8 @@ PermissionEvaluator --> RbacService
   - POST /api/v1/rbac/users/{userId}/roles — USER_ROLE:ASSIGN
   - DELETE /api/v1/rbac/users/{userId}/roles/{roleId} — USER_ROLE:REMOVE
 
-- Product Configuration (PRODUCT_CC / PRODUCT_PL)
-  - CC: GET/POST /api/v1/products/cc; GET/PUT/DELETE /api/v1/products/cc/{id}
-  - PL: GET/POST /api/v1/products/pl; GET/PUT/DELETE /api/v1/products/pl/{id}
+– Catalog Configuration
+  - Services/Packages as above
 
 - Campaign URLs (CAMPAIGN)
   - GET /api/v1/campaigns/urls — VIEW
@@ -248,7 +246,7 @@ PermissionEvaluator --> RbacService
 - Rewards (Cek Poin)
   - POST /api/v1/web/rewards/query { phone, last4 }
 
-#### 11.3 BOT Console Menu Catalog (Tree)
+#### 11.3 BIOMEDILAB Console Menu Catalog (Tree)
 - Dashboard (/dashboard)
   - KPI Cards, Composition Charts, Status Charts, Recent Transactions, CSV Export
 - Applications
@@ -264,15 +262,14 @@ PermissionEvaluator --> RbacService
 - Management
   - User Management (/management/users) [Superadmin only]
   - Roles Management (/management/roles) [Superadmin only]
-- Marketing
-  - Referral Codes (/marketing/referrals)
-  - Campaign URLs (/marketing/campaign-urls)
+– Marketing (optional)
+  - Content pages, FAQs (public)
 - Configuration
   - Product Configuration (/config/products)
     - Credit Card products
     - Personal Loan products
   - Custom Forms (/config/forms)
-- Monitoring & Audit
+– Monitoring & Audit
   - Activity Logs (/audit/logs)
   - Observability (/observability) — Actuator/Prometheus (env-gated)
 - Account
@@ -314,15 +311,14 @@ Permissions (minimum to see/act):
 
 Notes:
 - All public endpoints are rate-limited and protected (e.g., CAPTCHA where applicable)
-- Webform file uploads are AV-checked and validated; OCR/liveness in Core as roadmap
-- Landing content and product catalogs are read-only and managed via BOT Product Configuration
+- Public catalogue (branches/services/packages) is read-only; bookings require auth unless configured otherwise
 
 ### 12. Sequence Diagrams
 
 Login + Refresh:
 ```mermaid
 sequenceDiagram
-participant W as Web BOT
+participant W as Web BIOMEDILAB
 participant GW as Gateway
 participant AS as AuthenticationService
 participant R as Redis
@@ -342,7 +338,7 @@ GW-->>W: 200 ApiResponse
 RBAC Permission Evaluation:
 ```mermaid
 sequenceDiagram
-participant W as Web BOT
+participant W as Web BIOMEDILAB
 participant GW as Gateway
 participant PE as PermissionEvaluator
 participant RS as RbacService
@@ -441,7 +437,7 @@ GW-->>C: ApiResponse
 - Spring: `SPRING_PROFILES_ACTIVE=dev|test|stag|prod`
 
 ### 23. Traceability to Requirements
-- Menus mirror BOT doc: dashboard, PL/CC apps lifecycle, whistle, RBAC, users, campaign/referral, product config, activity logs, my account
+- Menus mirror BIOMEDILAB doc: dashboard, PL/CC apps lifecycle, whistle, RBAC, users, campaign/referral, product config, activity logs, my account
 - Public microsite reflects PRD doc: landing, PL, CC, whistle, rewards
 - Dynamic RBAC with menu/HTTP method granularity; SUPERADMIN bypass; audit, security headers, rate limiting, health checks, metrics
 
@@ -460,7 +456,7 @@ GW-->>C: ApiResponse
 
 ### 26. References
 - `docs/API_DOCUMENTATION.md`, `docs/SECURITY_GUIDE.md`, `docs/TECHNICAL_DOCUMENTATION.md`, `docs/PERFORMANCE_GUIDE.md`, `docs/TESTING_SECURITY.md`
-- Postman collection: `docs/postman/BOT_API_POSTMAN_COLLECTION.json` 
+- Postman collection: `docs/postman/BIOMEDILAB_API_POSTMAN_COLLECTION.json` 
 
 ### 27. Use Case Diagram
 ```mermaid
@@ -587,7 +583,7 @@ CUS --> UC13
 - Reviews: regular pen-test/VA schedule; Checkstyle/PMD gates in CI; traceable changes
 
 ### 36. Glossary
-- BOT: Back Office Tools (admin console)
+- BIOMEDILAB: Back Office Tools (admin console)
 - PRD: Public customer webform (microsite)
 - RBAC: Role-Based Access Control
 - SLO/SLA: Service Level Objective/Agreement
@@ -596,7 +592,7 @@ CUS --> UC13
 
 ### 37. Appendix — Per-Menu Diagrams
 
-#### 37.1 BOT — Personal Loan Applications
+#### 37.1 BIOMEDILAB — Personal Loan Applications
 Use Case (PL Ops):
 ```mermaid
 graph LR
@@ -645,7 +641,7 @@ PlController --> PlService
 PlService --> PlApplication
 ```
 
-#### 37.2 BOT — Credit Card Applications
+#### 37.2 BIOMEDILAB — Credit Card Applications
 Use Case (CC Ops):
 ```mermaid
 graph LR
@@ -684,7 +680,7 @@ CcController --> CcService
 CcService --> CcApplication
 ```
 
-#### 37.3 BOT — Whistleblowing Cases
+#### 37.3 BIOMEDILAB — Whistleblowing Cases
 Use Case:
 ```mermaid
 graph LR
@@ -721,7 +717,7 @@ WhistleController --> WhistleService
 WhistleService --> WhistleCase
 ```
 
-#### 37.4 BOT — RBAC Management
+#### 37.4 BIOMEDILAB — RBAC Management
 Use Case:
 ```mermaid
 graph LR
@@ -759,7 +755,7 @@ RbacService --> Role
 RbacService --> Permission
 ```
 
-#### 37.5 BOT — Product Configuration
+#### 37.5 BIOMEDILAB — Product Configuration
 Use Case:
 ```mermaid
 graph LR

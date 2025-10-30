@@ -1,6 +1,6 @@
-# Bank Mayapada BOT API
+# BIOMEDILAB API
 
-Enterprise-grade Banking Operations Technology API built with Spring Boot 3.3.2, providing secure authentication, authorization, and user management services.
+Enterprise-grade healthcare operations API built with Spring Boot 3.3.2 for Biomedilab. It provides secure authentication/RBAC and core healthcare management features: branches, services, packages, schedules, and appointments.
 
 ## Architecture Overview
 
@@ -22,7 +22,11 @@ graph TB
         AS[Auth Service]
         US[User Service]
         RS[RBAC Service]
-        PS[Policy Service]
+        BR[Branch Service]
+        SV[Service Catalog]
+        PK[Package Catalog]
+        SC[Schedule Service]
+        AP[Appointment Service]
     end
     
     subgraph "Infrastructure"
@@ -40,7 +44,6 @@ graph TB
     GW --> US
     
     AS --> RS
-    AS --> PS
     AS --> LDAP
     
     AS --> DB
@@ -48,7 +51,11 @@ graph TB
     AS --> MQ
     US --> DB
     RS --> DB
-    PS --> DB
+    BR --> DB
+    SV --> DB
+    PK --> DB
+    SC --> DB
+    AP --> DB
 ```
 
 ## Features
@@ -72,6 +79,13 @@ graph TB
 - **Session Management** - Concurrent session control, session invalidation
 - **Audit Trails** - Comprehensive logging with RabbitMQ integration
 
+### Healthcare Operations
+- **Branch Management** - Multi-branch setup, status, contact, and configuration
+- **Service Catalog** - Medical services with duration, resources, and pricing
+- **Package Catalog** - Bundled services (e.g., checkup packages)
+- **Scheduling** - Provider/room availability, time slots, blackout dates
+- **Appointments** - Booking, rescheduling, cancellation, and attendance tracking
+
 ### Technical Features
 - **Clean Architecture** - Domain-driven design with clear separation of concerns
 - **High Performance** - Redis caching, connection pooling, optimized queries
@@ -91,8 +105,8 @@ graph TB
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/bankmayapada/bot-api.git
-cd bot-api
+git clone https://gitlab.sobatbisnis.com/sbg/client-delivery/biomedilab/backend/biomedilab-api.git
+cd biomedilab-api
 ```
 
 ### 2. Configure Environment
@@ -101,8 +115,8 @@ Create `application-local.yml` in `gateway/src/main/resources/`:
 ```yaml
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/bot_db
-    username: bot_user
+    url: jdbc:postgresql://localhost:5432/biomedilab_db
+    username: biomedilab_user
     password: ${DB_PASSWORD}
   
   redis:
@@ -118,13 +132,13 @@ spring:
 
 ldap:
   url: ldap://localhost:389
-  base: dc=bankmayapada,dc=co,dc=id
-  username: cn=admin,dc=bankmayapada,dc=co,dc=id
+  base: dc=biomedilab,dc=co,dc=id
+  username: cn=admin,dc=biomedilab,dc=co,dc=id
   password: ${LDAP_PASSWORD}
 
 jwt:
   secret: ${JWT_SECRET}
-  issuer: bot-api
+  issuer: biomedilab-api
   access-token-validity: 900 # 15 minutes
   refresh-token-validity: 86400 # 24 hours
 ```
@@ -140,7 +154,7 @@ export JWT_SECRET=your_jwt_secret_min_32_chars
 ### 4. Initialize Database
 ```bash
 # Create database
-createdb -U postgres bot_db
+createdb -U postgres biomedilab_db
 
 # Run migrations
 ./gradlew :gateway:flywayMigrate
@@ -163,7 +177,7 @@ docker-compose up -d
 ## Project Structure
 
 ```
-bot-api/
+biomedilab-api/
 ├── common/              # Shared libraries and utilities
 │   ├── base/           # Base entities and interfaces
 │   ├── exception/      # Custom exceptions
@@ -174,7 +188,7 @@ bot-api/
 │   ├── user/          # User management
 │   ├── rbac/          # Role-based access control
 │   └── security/      # Security configurations
-├── core/              # Core business services
+├── core/              # Core healthcare services (branches, services, packages, schedules, appointments)
 ├── utility/           # Utility services
 └── db/               # Database scripts and migrations
 ```
@@ -229,7 +243,7 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 
 ## Postman Collection
 
-- Location: `docs/postman/BOT_API_POSTMAN_COLLECTION.json`
+- Location: `docs/postman/BIOMEDILAB_API_POSTMAN_COLLECTION.json`
 - Import into Postman and set variables:
   - `base_url`: e.g., http://localhost:8080
   - `access_token`, `refresh_token`: will be auto-populated after Login
@@ -271,6 +285,34 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 |--------|----------|-------------|
 | GET | `/api/v1/security-policy` | Get current policy |
 | PUT | `/api/v1/security-policy` | Update policy |
+
+### Healthcare Management
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/branches` | List branches |
+| POST | `/api/v1/branches` | Create branch |
+| GET | `/api/v1/branches/{id}` | Branch details |
+| PUT | `/api/v1/branches/{id}` | Update branch |
+| DELETE | `/api/v1/branches/{id}` | Delete branch |
+| GET | `/api/v1/services` | List medical services |
+| POST | `/api/v1/services` | Create medical service |
+| GET | `/api/v1/services/{id}` | Service details |
+| PUT | `/api/v1/services/{id}` | Update service |
+| DELETE | `/api/v1/services/{id}` | Delete service |
+| GET | `/api/v1/packages` | List packages |
+| POST | `/api/v1/packages` | Create package |
+| GET | `/api/v1/packages/{id}` | Package details |
+| PUT | `/api/v1/packages/{id}` | Update package |
+| DELETE | `/api/v1/packages/{id}` | Delete package |
+| GET | `/api/v1/schedules` | List schedules/availability |
+| POST | `/api/v1/schedules` | Create schedule/slot |
+| PUT | `/api/v1/schedules/{id}` | Update schedule/slot |
+| DELETE | `/api/v1/schedules/{id}` | Delete schedule/slot |
+| GET | `/api/v1/appointments` | List appointments |
+| POST | `/api/v1/appointments` | Book appointment |
+| GET | `/api/v1/appointments/{id}` | Appointment detail |
+| PUT | `/api/v1/appointments/{id}` | Reschedule/update appointment |
+| DELETE | `/api/v1/appointments/{id}` | Cancel appointment |
 
 ## Testing
 
@@ -340,7 +382,7 @@ server:
     session:
       timeout: 30m
       cookie:
-        name: BMISESSIONID
+        name: BIOMEDILABSESSIONID
         http-only: true
         secure: true
         same-site: strict
@@ -371,14 +413,14 @@ security:
 
 ## License
 
-This project is proprietary software owned by Bank Mayapada. All rights reserved.
+This project is proprietary software owned by Biomedilab. All rights reserved.
 
 ## Support
 
 For support and questions:
-- Email: tech-support@bankmayapada.co.id
-- Internal Wiki: https://wiki.bankmayapada.co.id/bot-api
-- Slack: #bot-api-support
+- Email: tech-support@biomedilab.co.id
+- Internal Wiki: https://wiki.biomedilab.co.id/biomedilab-api
+- Slack: #biomedilab-api-support
 
 ## Acknowledgments
 
@@ -392,4 +434,4 @@ Built with enterprise-grade technologies:
 
 **Version**: 1.0.0  
 **Last Updated**: August 2025  
-**Maintained By**: Bank Mayapada Technology Team 
+**Maintained By**: Biomedilab Technology Team 

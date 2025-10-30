@@ -1,12 +1,12 @@
 spring:
   application:
-    name: bot-api-gateway
+    name: biomedilab-api-gateway
   
   # Database Configuration
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/bot_gateway}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:bot}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:bot}}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/biomedilab_gateway}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:biomedilab}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:biomedilab}}
     driver-class-name: org.postgresql.Driver
     # PostgreSQL 16 compatibility properties
     properties:
@@ -15,7 +15,7 @@ spring:
       useSSL: false
       allowPublicKeyRetrieval: true
       # Additional PostgreSQL 16 compatibility
-      ApplicationName: BOT-API-Gateway
+      ApplicationName: BIOMEDILAB-API-Gateway
       # Connection validation
       testOnBorrow: true
       validationQuery: SELECT 1
@@ -78,7 +78,7 @@ spring:
     redis:
       host: ${REDIS_HOST:redis}
       port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:bot}
+      password: ${REDIS_PASSWORD:biomedilab}
       database: ${REDIS_DATABASE:0}
       timeout: 5000ms
       lettuce:
@@ -106,8 +106,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${JWT_ISSUER_URI:https://auth.mayapada.co.id}
-          jwk-set-uri: ${JWT_JWK_SET_URI:https://auth.mayapada.co.id/.well-known/jwks.json}
+          issuer-uri: ${JWT_ISSUER_URI:https://auth.biomedilab.co.id}
+          jwk-set-uri: ${JWT_JWK_SET_URI:https://auth.biomedilab.co.id/.well-known/jwks.json}
   
   # Flyway Migration Configuration
   flyway:
@@ -135,7 +135,7 @@ spring:
     placeholders:
       superadmin.id: ${SUPERADMIN_ID:superadmin-001}
       superadmin.username: ${SUPERADMIN_USERNAME:superadmin}
-      superadmin.email: ${SUPERADMIN_EMAIL:superadmin@mayapada.co.id}
+      superadmin.email: ${SUPERADMIN_EMAIL:superadmin@biomedilab.co.id}
       superadmin.full_name: ${SUPERADMIN_FULL_NAME:System Super Administrator}
       superadmin.password_hash: ${SUPERADMIN_PASSWORD_HASH:$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq}
   
@@ -146,13 +146,13 @@ spring:
       time-to-live: 1800000 # 30 minutes
       cache-null-values: false
       use-key-prefix: true
-      key-prefix: "BOT_API:"
+      key-prefix: "BIOMEDILAB_API:"
   
   # Session Configuration
   session:
     store-type: redis
     redis:
-      namespace: "BOT_API:SESSION:"
+      namespace: "BIOMEDILAB_API:SESSION:"
       flush-mode: on-save
     timeout: 15m
     create: if_required
@@ -175,8 +175,8 @@ spring:
   # LDAP Configuration (Spring LDAP official)
   ldap:
     urls: ${LDAP_URL:ldap://host.docker.internal:389}
-    base: ${LDAP_BASE:dc=onlinemayapada,dc=local}
-    username: ${LDAP_MANAGER_DN:cn=admin,dc=onlinemayapada,dc=local}
+    base: ${LDAP_BASE:dc=onlinebiomedilab,dc=local}
+    username: ${LDAP_MANAGER_DN:cn=admin,dc=onlinebiomedilab,dc=local}
     password: ${LDAP_MANAGER_PASSWORD:admin}
     base-environment:
       com.sun.jndi.ldap.connect.timeout: "${LDAP_CONNECT_TIMEOUT:5000}"
@@ -196,9 +196,9 @@ spring:
 # LDAP Search Configuration (custom namespace)
 app:
   ldap:
-    user-search-base: ${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+    user-search-base: ${LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinebiomedilab,dc=local}
     user-search-filter: ${LDAP_USER_SEARCH_FILTER:(cn={0})}
-    group-search-base: ${LDAP_GROUP_SEARCH_BASE:ou=BOT,ou=APP-LDAP-OU,dc=onlinemayapada,dc=local}
+    group-search-base: ${LDAP_GROUP_SEARCH_BASE:ou=BIOMEDILAB,ou=APP-LDAP-OU,dc=onlinebiomedilab,dc=local}
     group-search-filter: ${LDAP_GROUP_SEARCH_FILTER:(uniqueMember={0})}
     group-role-attribute: ${LDAP_GROUP_ROLE_ATTRIBUTE:cn}
 
@@ -231,7 +231,7 @@ server:
     key-store: ${SSL_KEY_STORE:classpath:keystore.p12}
     key-store-password: ${SSL_KEY_STORE_PASSWORD:}
     key-store-type: PKCS12
-    key-alias: ${SSL_KEY_ALIAS:bot-api-gateway}
+    key-alias: ${SSL_KEY_ALIAS:biomedilab-api-gateway}
     enabled-protocols:
       - TLSv1.3
       - TLSv1.2
@@ -304,7 +304,7 @@ management:
 logging:
   level:
     root: WARN
-    com.bmi.bot.gateway: WARN
+    com.biomedilab.gateway: WARN
     org.springframework.security: WARN
     org.flywaydb: ERROR
     org.springframework.boot.autoconfigure.flyway: ERROR
@@ -315,7 +315,7 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   file:
-    name: logs/bot-api-gateway.log
+    name: logs/biomedilab-api-gateway.log
     max-size: 100MB
     max-history: 30
   logback:
@@ -330,12 +330,12 @@ logging:
 security:
   cors:
     allowed-origin-patterns:
-      - "https://*.mayapada.co.id"
-      - "https://*.mayapada.com"
-      - "https://*.onlinemayapada.co.id"
+      - "https://*.biomedilab.co.id"
+      - "https://*.biomedilab.com"
+      - "https://*.onlinebiomedilab.co.id"
       - "https://*.sobatbisnis.com"
       - "https://*.sobatbisnis.co.id"
-      - "https://bmi-bot.sobatbisnis.com"
+      - "https://biomedilab.sobatbisnis.com"
     allowed-methods: [GET, POST, PUT, DELETE, OPTIONS]
     allowed-headers: ["*"]
     exposed-headers: ["X-Total-Count", "X-Page-Number", "X-Page-Size", "X-Request-ID", "X-Correlation-ID"]
@@ -454,7 +454,7 @@ spring:
           min-idle: 2
 logging:
   level:
-    com.bmi.bot.gateway: INFO
+    com.biomedilab.gateway: INFO
     org.springframework.security: INFO
 
 ---
@@ -475,7 +475,7 @@ spring:
           min-idle: 3
 logging:
   level:
-    com.bmi.bot.gateway: INFO
+    com.biomedilab.gateway: INFO
     org.springframework.security: INFO
 
 ---
@@ -496,7 +496,7 @@ spring:
           min-idle: 10
 logging:
   level:
-    com.bmi.bot.gateway: WARN
+    com.biomedilab.gateway: WARN
     org.springframework.security: WARN
 
 ssl:
@@ -504,7 +504,7 @@ ssl:
   key-store: ${SSL_KEY_STORE:classpath:keystore.p12}
   key-store-password: ${SSL_KEY_STORE_PASSWORD:}
   key-store-type: PKCS12
-  key-alias: ${SSL_KEY_ALIAS:bot-api-gateway} 
+  key-alias: ${SSL_KEY_ALIAS:biomedilab-api-gateway}
 
 # Monitoring Configuration
 management:
@@ -570,6 +570,6 @@ jwt:
   secret: ${JWT_SECRET:your-256-bit-secret-key-here-change-in-production}
   expiration: 900000
   refresh-expiration: 1209600000
-  issuer: BOT-API
-  audience: BOT-API-Users
-  subject-prefix: BOT_USER_
+  issuer: BIOMEDILAB-API
+  audience: BIOMEDILAB-API-Users
+  subject-prefix: BIOMEDILAB_USER_

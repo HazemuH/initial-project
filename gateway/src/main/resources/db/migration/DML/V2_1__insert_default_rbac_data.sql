@@ -5,7 +5,7 @@ INSERT INTO roles (id, role_name, role_description, is_system_role, is_active, c
 (gen_random_uuid()::VARCHAR(64), 'SECURITY_ADMIN', 'Security Administrator for security policies and RBAC', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'USER_ADMIN', 'User Administrator for user management', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'AUDIT_ADMIN', 'Audit Administrator for audit logs and compliance', true, true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BOT_USER', 'BOT API user with limited access', true, true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_USER', 'BIOMEDILAB API user with limited access', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'REPORT_USER', 'User with access to reports and analytics', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'MONITORING', 'User with monitoring and health check access', true, true, 'SYSTEM')
 ON CONFLICT (role_name) DO NOTHING;
@@ -57,11 +57,11 @@ INSERT INTO permissions (id, permission_name, permission_description, resource_t
 (gen_random_uuid()::VARCHAR(64), 'AUDIT_EXPORT', 'Export audit logs', 'API', '/api/v1/admin/audit/**/export', 'GET', 'EXPORT', true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'MONITORING_VIEW', 'View system monitoring', 'API', '/actuator/**', 'GET', 'VIEW', true, 'SYSTEM'),
 
--- BOT API Permissions
-(gen_random_uuid()::VARCHAR(64), 'BOT_API_VIEW', 'Access BOT API endpoints', 'API', '/api/v1/bot/**', 'GET', 'VIEW', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BOT_API_CREATE', 'Create via BOT API', 'API', '/api/v1/bot/**', 'POST', 'CREATE', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BOT_API_UPDATE', 'Update via BOT API', 'API', '/api/v1/bot/**', 'PUT', 'UPDATE', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BOT_API_DELETE', 'Delete via BOT API', 'API', '/api/v1/bot/**', 'DELETE', 'DELETE', true, 'SYSTEM'),
+-- BIOMEDILAB API Permissions
+(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_VIEW', 'Access BIOMEDILAB API endpoints', 'API', '/api/v1/biomedilab/**', 'GET', 'VIEW', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_CREATE', 'Create via BIOMEDILAB API', 'API', '/api/v1/biomedilab/**', 'POST', 'CREATE', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_UPDATE', 'Update via BIOMEDILAB API', 'API', '/api/v1/BIOMEDILAB/**', 'PUT', 'UPDATE', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_DELETE', 'Delete via BIOMEDILAB API', 'API', '/api/v1/BIOMEDILAB/**', 'DELETE', 'DELETE', true, 'SYSTEM'),
 
 -- Report Permissions
 (gen_random_uuid()::VARCHAR(64), 'REPORT_VIEW', 'View reports', 'API', '/api/v1/reports/**', 'GET', 'VIEW', true, 'SYSTEM'),

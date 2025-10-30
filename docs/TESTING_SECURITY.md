@@ -1,6 +1,6 @@
 # Testing Security Features in Development
 
-This guide explains how to test the security features of the BOT API in development mode.
+This guide explains how to test the security features of the BIOMEDILAB API in development mode.
 
 ## Development Profile
 
@@ -16,7 +16,7 @@ The application includes a development profile (`application-dev.yml`) that rela
 java -jar gateway/build/libs/gateway.jar --spring.profiles.active=dev
 
 # Using Docker
-docker run -e SPRING_PROFILES_ACTIVE=dev bot-api-gateway
+docker run -e SPRING_PROFILES_ACTIVE=dev biomedilab-api-gateway
 ```
 
 ## Testing Security Features
@@ -107,13 +107,13 @@ done
 
 1. Generate self-signed certificate:
 ```bash
-keytool -genkeypair -alias bot-api-dev \
+keytool -genkeypair -alias biomedilab-api-dev \
   -keyalg RSA -keysize 2048 \
   -storetype PKCS12 \
-  -keystore bot-api-dev.p12 \
+  -keystore biomedilab-api-dev.p12 \
   -validity 365 \
   -storepass changeit \
-  -dname "CN=localhost, OU=Development, O=Bank Mayapada, L=Jakarta, C=ID"
+  -dname "CN=localhost, OU=Development, O=Biomedilab, L=Jakarta, C=ID"
 ```
 
 2. Configure application:
@@ -121,10 +121,10 @@ keytool -genkeypair -alias bot-api-dev \
 server:
   ssl:
     enabled: true
-    key-store: classpath:bot-api-dev.p12
+    key-store: classpath:biomedilab-api-dev.p12
     key-store-password: changeit
     key-store-type: PKCS12
-    key-alias: bot-api-dev
+    key-alias: biomedilab-api-dev
 ```
 
 3. Test HTTPS connection:
@@ -236,9 +236,9 @@ services:
   postgres:
     image: postgres:15
     environment:
-      POSTGRES_DB: bot_gateway_dev
-      POSTGRES_USER: bot_dev
-      POSTGRES_PASSWORD: bot_dev_password
+      POSTGRES_DB: biomedilab_gateway_dev
+      POSTGRES_USER: biomedilab_dev
+      POSTGRES_PASSWORD: biomedilab_dev_password
     ports:
       - "5432:5432"
 
@@ -262,11 +262,11 @@ services:
     ports:
       - "389:389"
 
-  bot-api:
+  biomedilab-api:
     build: .
     environment:
       SPRING_PROFILES_ACTIVE: dev
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/bot_gateway_dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/biomedilab_gateway_dev
       SPRING_REDIS_HOST: redis
       SPRING_RABBITMQ_HOST: rabbitmq
       LDAP_URL: ldap://ldap:389
@@ -328,10 +328,10 @@ When `APP_DEBUG=true`:
 ### Certificate Issues
 ```bash
 # Trust self-signed certificate (macOS)
-security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain bot-api-dev.crt
+security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain biomedilab-api-dev.crt
 
 # Trust self-signed certificate (Linux)
-sudo cp bot-api-dev.crt /usr/local/share/ca-certificates/
+sudo cp biomedilab-api-dev.crt /usr/local/share/ca-certificates/
 sudo update-ca-certificates
 ```
 
@@ -368,10 +368,10 @@ grafana:
 2. Configure Prometheus to scrape metrics:
 ```yaml
 scrape_configs:
-  - job_name: 'bot-api'
+  - job_name: 'biomedilab-api'
     metrics_path: '/actuator/prometheus'
     static_configs:
-      - targets: ['bot-api:8080']
+      - targets: ['biomedilab-api:8080']
 ```
 
 3. Import security dashboard in Grafana for visualizing:

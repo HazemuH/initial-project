@@ -1,6 +1,6 @@
 # Authentication – Architecture and Flow
 
-This document explains the complete authentication flow implemented under `gateway/src/main/java/com/bmi/bot/gateway/auth/**`, aligned with project rules (clean architecture, unified endpoints, standardized responses, strong security).
+This document explains the complete authentication flow implemented under `gateway/src/main/java/com/biomedilab/gateway/auth/**`, aligned with project rules (clean architecture, unified endpoints, standardized responses, strong security).
 
 ## High-level
 - Single login endpoint: `POST /api/v1/auth/login` (formLogin).
@@ -22,8 +22,8 @@ This document explains the complete authentication flow implemented under `gatew
    - Stateless JWT; CSRF disabled
    - Dynamic RBAC enforced in controllers via `@PreAuthorize("hasPermission(...)")`
 
-3) BOT API (Order 3)
-   - Matcher: `/api/v1/bot/**`
+3) BIOMEDILAB API (Order 3)
+   - Matcher: `/api/v1/biomedilab/**`
    - Stateless JWT; CSRF disabled
 
 4) Default (Order 4)
@@ -34,14 +34,14 @@ All chains apply common CORS/security headers and standardized access-denied/una
 
 ## Login flow
 - Request: `POST /api/v1/auth/login` with `username` and `password`.
-- Spring Security `formLogin()` delegates to `BotAuthenticationProvider` (DaoAuthenticationProvider-based) to authenticate.
+- Spring Security `formLogin()` delegates to `BiomedilabAuthenticationProvider` (DaoAuthenticationProvider-based) to authenticate.
 - On success:
   - `RegularUserSuccessHandler` performs audit and forwards to `/api/v1/users/me` (unified “current user” endpoint).
 - On failure:
   - Standardized error is returned by Spring Security’s exception handling (JSON `ApiResponse` body).
 
-### BotAuthenticationProvider
-Located at `auth/config/BotAuthenticationProvider.java`.
+### BiomedilabAuthenticationProvider
+Located at `auth/config/BiomedilabAuthenticationProvider.java`.
 - Delegates password checks to DaoAuthenticationProvider (matches against configured `PasswordEncoder`).
 - Loads `UserDetails` via `customUserDetailsService`.
 - Validates local user account status before allowing authentication:

@@ -1,4 +1,4 @@
-# BOT API Documentation
+# BIOMEDILAB API Documentation
 
 ## Table of Contents
 1. [Overview](#overview)
@@ -13,12 +13,11 @@
    - [Permission Management Endpoints](#permission-management-endpoints)
    - [Security Policy Endpoints](#security-policy-endpoints)
    - [Session Management Endpoints](#session-management-endpoints)
-   - [Application Endpoints (PL & CC)](#application-endpoints-pl--cc)
-   - [Validation Endpoints](#validation-endpoints)
-   - [Campaign Management Endpoints](#campaign-management-endpoints)
-   - [Referral Code Endpoints](#referral-code-endpoints)
-   - [Product Management Endpoints](#product-management-endpoints)
-   - [Whistleblowing Endpoints](#whistleblowing-endpoints)
+   - [Branch Management Endpoints](#branch-management-endpoints)
+   - [Service Catalog Endpoints](#service-catalog-endpoints)
+   - [Package Catalog Endpoints](#package-catalog-endpoints)
+   - [Schedule Endpoints](#schedule-endpoints)
+   - [Appointment Endpoints](#appointment-endpoints)
    - [Audit Log Endpoints](#audit-log-endpoints)
    - [Notifications Endpoints](#notifications-endpoints)
    - [Public Web Endpoints](#public-web-endpoints)
@@ -28,14 +27,14 @@
 
 ## Overview
 
-The BOT API is a RESTful service that provides secure authentication, authorization, and user management capabilities for Bank Mayapada's internal systems.
+The BIOMEDILAB API is a RESTful service that provides secure authentication, authorization, and user management capabilities for Biomedilab's internal systems.
 
 > Last updated: August 2025
 
 ### Base URLs
 - Development: `http://localhost:8080`
-- Staging: `https://api-staging.bankmayapada.co.id`
-- Production: `https://api.bankmayapada.co.id`
+- Staging: `https://api-staging.biomedilab.co.id`
+- Production: `https://api.biomedilab.co.id`
 
 ### API Versioning
 All API endpoints are versioned. The current version is `v1`. Version is included in the URL path:
@@ -92,7 +91,7 @@ Content-Type: application/json
     "user": {
       "id": "550e8400-e29b-41d4-a716-446655440000",
       "username": "api_user",
-      "email": "api_user@bankmayapada.co.id",
+      "email": "api_user@biomedilab.co.id",
       "userType": "REGULAR"
     }
   },
@@ -313,7 +312,7 @@ Response:
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
       "username": "john.doe",
-      "email": "john.doe@bankmayapada.co.id",
+      "email": "john.doe@biomedilab.co.id",
       "displayName": "John Doe",
       "department": "Technology",
       "employeeId": "EMP001",
@@ -345,7 +344,7 @@ Response:
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "username": "john.doe",
-    "email": "john.doe@bankmayapada.co.id",
+    "email": "john.doe@biomedilab.co.id",
     "displayName": "John Doe",
     "department": "Technology",
     "employeeId": "EMP001",
@@ -377,7 +376,7 @@ Request:
 ```json
 {
   "username": "new.user",
-  "email": "new.user@bankmayapada.co.id",
+  "email": "new.user@biomedilab.co.id",
   "displayName": "New User",
   "department": "Technology",
   "employeeId": "EMP002",
@@ -394,7 +393,7 @@ Response:
   "data": {
     "id": "660e8400-e29b-41d4-a716-446655440001",
     "username": "new.user",
-    "email": "new.user@bankmayapada.co.id",
+    "email": "new.user@biomedilab.co.id",
     "displayName": "New User",
     "status": "ACTIVE",
     "passwordChangeRequired": true,
@@ -412,7 +411,7 @@ Authorization: Bearer {token}
 Request:
 ```json
 {
-  "email": "updated.email@bankmayapada.co.id",
+  "email": "updated.email@biomedilab.co.id",
   "displayName": "Updated Name",
   "department": "Finance",
   "phoneNumber": "+628123456790",
@@ -427,7 +426,7 @@ Response:
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "username": "john.doe",
-    "email": "updated.email@bankmayapada.co.id",
+    "email": "updated.email@biomedilab.co.id",
     "displayName": "Updated Name",
     "department": "Finance",
     "updatedAt": "2024-11-27T10:35:00Z"
@@ -822,247 +821,80 @@ Response:
 }
 ```
 
-### Application Endpoints (PL & CC)
+### Branch Management Endpoints
 
-Permissions: `APPLICATION_PL:*` or `APPLICATION_CC:*` as applicable
+Permissions: `BRANCH:*`
 
-#### List Applications (PL)
+#### List Branches
 ```http
-GET /api/v1/pl/applications?status=Need+Check&page=0&size=20&search=keyword
+GET /api/v1/branches?page=0&size=20&search=keyword
 Authorization: Bearer {token}
 ```
 
-#### Get Application Detail (PL)
+#### Create Branch
 ```http
-GET /api/v1/pl/applications/{id}
-Authorization: Bearer {token}
-```
-
-#### Manual Check (PL)
-```http
-POST /api/v1/pl/applications/{id}/manual-check
-Authorization: Bearer {token}
-```
-
-#### Run Validation (PL)
-```http
-POST /api/v1/pl/applications/{id}/validate
-Authorization: Bearer {token}
-```
-
-#### Forward to Processing/CardWorks (PL)
-```http
-POST /api/v1/pl/applications/{id}/forward
-Authorization: Bearer {token}
-```
-
-#### Approve (PL)
-```http
-POST /api/v1/pl/applications/{id}/approve
-Authorization: Bearer {token}
-```
-
-#### Reject (PL)
-```http
-POST /api/v1/pl/applications/{id}/reject
-Authorization: Bearer {token}
-```
-
-#### Export (PL)
-```http
-GET /api/v1/pl/applications/export?status=Approved&fromDate=2024-01-01&toDate=2024-12-31
-Authorization: Bearer {token}
-```
-
-#### Uploads Presign (PL/CC)
-```http
-POST /api/v1/applications/{type}/{id}/uploads/presign
+POST /api/v1/branches
 Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "files": [
-    { "filename": "ktp.jpg", "contentType": "image/jpeg" },
-    { "filename": "npwp.pdf", "contentType": "application/pdf" }
-  ]
+  "code": "BMD-JKT-001",
+  "name": "Biomedilab Jakarta",
+  "address": "Jl. Example No. 1, Jakarta",
+  "phone": "+62-21-1234567",
+  "isActive": true
 }
 ```
 
-Response:
-```json
-{
-  "success": true,
-  "data": [
-    { "filename": "ktp.jpg", "key": "apps/pl/123/ktp.jpg", "url": "https://storage/presign...", "expiresIn": 300 },
-    { "filename": "npwp.pdf", "key": "apps/pl/123/npwp.pdf", "url": "https://storage/presign...", "expiresIn": 300 }
-  ]
-}
-```
+### Service Catalog Endpoints
 
-#### Attach Document (PL/CC)
+Permissions: `SERVICE:*`
+
 ```http
-POST /api/v1/applications/{type}/{id}/documents
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "key": "apps/pl/123/ktp.jpg",
-  "type": "KTP",
-  "checksum": "base64-sha256"
-}
-```
-
-Notes:
-- Replace `{type}` with `pl` or `cc`
-- All CC endpoints mirror PL paths under `/api/v1/cc/...`
-
-### Validation Endpoints
-
-Permissions: `APPLICATION_PL:VALIDATE`, `APPLICATION_CC:VALIDATE`
-
-#### Run Validations
-```http
-POST /api/v1/validation/run
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "applicationId": "pl-123",
-  "types": ["CIF", "DUKCAPIL", "AML", "BI"]
-}
-```
-
-#### Get Validation History
-```http
-GET /api/v1/validation/history?applicationId=pl-123
+GET /api/v1/services
+POST /api/v1/services
+GET /api/v1/services/{id}
+PUT /api/v1/services/{id}
+DELETE /api/v1/services/{id}
 Authorization: Bearer {token}
 ```
 
-### Campaign Management Endpoints
+### Package Catalog Endpoints
 
-Permissions: `CAMPAIGN:*`
+Permissions: `PACKAGE:*`
 
-#### List Campaign URLs
 ```http
-GET /api/v1/campaigns/urls?page=0&size=20
+GET /api/v1/packages
+POST /api/v1/packages
+GET /api/v1/packages/{id}
+PUT /api/v1/packages/{id}
+DELETE /api/v1/packages/{id}
 Authorization: Bearer {token}
 ```
 
-#### Create Campaign URL
-```http
-POST /api/v1/campaigns/urls
-Authorization: Bearer {token}
-Content-Type: application/json
+### Schedule Endpoints
 
-{
-  "name": "PL-Q4-2025",
-  "destination": "https://bankmayapada.co.id/pl/apply",
-  "utm": { "source": "ads", "medium": "fb", "campaign": "pl-q4" }
-}
-```
+Permissions: `SCHEDULE:*`
 
-#### Update Campaign URL
 ```http
-PUT /api/v1/campaigns/urls/{id}
+GET /api/v1/schedules?branchId=...&serviceId=...&date=2025-10-30
+POST /api/v1/schedules
+GET /api/v1/schedules/{id}
+PUT /api/v1/schedules/{id}
+DELETE /api/v1/schedules/{id}
 Authorization: Bearer {token}
 ```
 
-#### Delete Campaign URL
+### Appointment Endpoints
+
+Permissions: `APPOINTMENT:*`
+
 ```http
-DELETE /api/v1/campaigns/urls/{id}
-Authorization: Bearer {token}
-```
-
-### Referral Code Endpoints
-
-Permissions: `REFERRAL:*`
-
-#### List Referral Codes
-```http
-GET /api/v1/referrals?page=0&size=20
-Authorization: Bearer {token}
-```
-
-#### Create Referral Code
-```http
-POST /api/v1/referrals
-Authorization: Bearer {token}
-Content-Type: application/json
-
-{
-  "code": "PL-AGENT-001",
-  "expiresAt": "2025-12-31T23:59:59Z",
-  "quota": 1000
-}
-```
-
-#### Update Referral Code
-```http
-PUT /api/v1/referrals/{id}
-Authorization: Bearer {token}
-```
-
-#### Delete Referral Code
-```http
-DELETE /api/v1/referrals/{id}
-Authorization: Bearer {token}
-```
-
-### Product Management Endpoints
-
-Permissions: `PRODUCT_PL:*`, `PRODUCT_CC:*`
-
-#### Credit Card Products
-```http
-GET /api/v1/products/cc
-POST /api/v1/products/cc
-GET /api/v1/products/cc/{id}
-PUT /api/v1/products/cc/{id}
-DELETE /api/v1/products/cc/{id}
-Authorization: Bearer {token}
-```
-
-#### Personal Loan Products
-```http
-GET /api/v1/products/pl
-POST /api/v1/products/pl
-GET /api/v1/products/pl/{id}
-PUT /api/v1/products/pl/{id}
-DELETE /api/v1/products/pl/{id}
-Authorization: Bearer {token}
-```
-
-### Whistleblowing Endpoints
-
-Permissions: `WHISTLE:*`
-
-#### List Cases
-```http
-GET /api/v1/whistle/cases?status=OPEN&page=0&size=20
-Authorization: Bearer {token}
-```
-
-#### Get Case Detail
-```http
-GET /api/v1/whistle/cases/{id}
-Authorization: Bearer {token}
-```
-
-#### Assign Case
-```http
-POST /api/v1/whistle/cases/{id}/assign
-Authorization: Bearer {token}
-```
-
-#### Resolve Case
-```http
-POST /api/v1/whistle/cases/{id}/resolve
-Authorization: Bearer {token}
-```
-
-#### Reject Case
-```http
-POST /api/v1/whistle/cases/{id}/reject
+GET /api/v1/appointments?branchId=...&date=2025-10-30&status=SCHEDULED
+POST /api/v1/appointments
+GET /api/v1/appointments/{id}
+PUT /api/v1/appointments/{id}
+DELETE /api/v1/appointments/{id}
 Authorization: Bearer {token}
 ```
 
@@ -1099,7 +931,7 @@ Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "to": ["user@bankmayapada.co.id"],
+  "to": ["user@biomedilab.co.id"],
   "subject": "Notification",
   "template": "application-approved",
   "variables": { "name": "John" }
@@ -1110,26 +942,10 @@ Content-Type: application/json
 
 Rate-limited; CAPTCHA where applicable; no auth
 
-#### Personal Loan Webform
 ```http
-POST /api/v1/web/pl/applications
-GET /api/v1/web/pl/presign
-```
-
-#### Credit Card Webform
-```http
-POST /api/v1/web/cc/applications
-GET /api/v1/web/cc/presign
-```
-
-#### Whistleblowing (Anonymous)
-```http
-POST /api/v1/web/whistle/reports
-```
-
-#### Rewards (Cek Poin)
-```http
-POST /api/v1/web/rewards/query
+GET /api/v1/public/branches
+GET /api/v1/public/services
+GET /api/v1/public/packages
 ```
 
 ### Health and Readiness
@@ -1156,7 +972,7 @@ The API can send webhook notifications for certain events. Configure webhook URL
   "data": {
     "userId": "user-123",
     "username": "john.doe",
-    "email": "john.doe@bankmayapada.co.id"
+    "email": "john.doe@biomedilab.co.id"
   }
 }
 ```
@@ -1200,12 +1016,12 @@ Verify the signature using HMAC-SHA256 with your webhook secret.
 
 For real-time updates, connect to the WebSocket endpoint:
 ```
-wss://api.bankmayapada.co.id/ws
+wss://api.biomedilab.co.id/ws
 ```
 
 ### Connection
 ```javascript
-const ws = new WebSocket('wss://api.bankmayapada.co.id/ws');
+const ws = new WebSocket('wss://api.biomedilab.co.id/ws');
 
 ws.onopen = () => {
   // Authenticate
@@ -1257,4 +1073,4 @@ ws.onopen = () => {
 
 ---
 
-For more information or support, contact the Bank Mayapada Technology Team. 
+For more information or support, contact the Biomedilab Technology Team. 

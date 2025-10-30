@@ -63,7 +63,7 @@ Pattern per resource R at path `/api/v1/core/master/<path>`:
 - List
 ```
 GET /api/v1/core/master/banks?code=097&isActive=true&page=0&size=20&sort=sequence,asc
-200 { "success": true, "data": { "content": [ {"id":"...","code":"097","name":"Bank Mayapada","sequence":1,"isActive":true} ] } }
+200 { "success": true, "data": { "content": [ {"id":"...","code":"097","name":"Biomedilab","sequence":1,"isActive":true} ] } }
 ```
 
 - Create
@@ -71,7 +71,7 @@ GET /api/v1/core/master/banks?code=097&isActive=true&page=0&size=20&sort=sequenc
 POST /api/v1/core/master/banks
 {
   "code": "097",
-  "name": "Bank Mayapada",
+  "name": "Biomedilab",
   "sequence": 1,
   "isActive": true
 }
@@ -89,7 +89,7 @@ POST /api/v1/core/master/banks
         {
           "id": "b6f7a0b8-9d3b-4c1a-8c69-0a1a2b3c4d5e",
           "code": "097",
-          "name": "Bank Mayapada",
+          "name": "Biomedilab",
           "sequence": 1,
           "isActive": true
         }
@@ -110,7 +110,7 @@ POST /api/v1/core/master/banks
     "data": {
       "id": "b6f7a0b8-9d3b-4c1a-8c69-0a1a2b3c4d5e",
       "code": "097",
-      "name": "Bank Mayapada",
+      "name": "Biomedilab",
       "sequence": 1,
       "isActive": true
     },
@@ -126,7 +126,7 @@ POST /api/v1/core/master/banks
     "data": {
       "id": "b6f7a0b8-9d3b-4c1a-8c69-0a1a2b3c4d5e",
       "code": "097",
-      "name": "Bank Mayapada",
+      "name": "Biomedilab",
       "sequence": 1,
       "isActive": true
     },
@@ -142,7 +142,7 @@ POST /api/v1/core/master/banks
     "data": {
       "id": "b6f7a0b8-9d3b-4c1a-8c69-0a1a2b3c4d5e",
       "code": "097",
-      "name": "Bank Mayapada Tbk",
+      "name": "Biomedilab Tbk",
       "sequence": 2,
       "isActive": true
     },

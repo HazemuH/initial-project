@@ -1,9 +1,0 @@
-package com.bmi.bot.gateway.auth.exception;
-
-public enum SecurityPolicyErrorCode {
-	SECURITY_POLICY_NOT_FOUND,
-	SECURITY_POLICY_NAME_CONFLICT,
-	SECURITY_POLICY_DELETE_FORBIDDEN,
-	SECURITY_POLICY_RENAME_FORBIDDEN
-}
-

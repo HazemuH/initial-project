@@ -22,7 +22,7 @@ INSERT INTO superadmin_users (
 ) VALUES (
     'superadmin-001',
     'superadmin',
-    'superadmin@mayapada.co.id',
+    'superadmin@biomedilab.co.id',
     'System Super Administrator',
     '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq', -- Admin@123
     CURRENT_TIMESTAMP AT TIME ZONE 'UTC',
@@ -72,7 +72,7 @@ COMMENT ON COLUMN superadmin_users.force_password_change IS 'Indicates if passwo
 COMMENT ON COLUMN superadmin_users.session_timeout_minutes IS 'Session timeout in minutes for this superadmin';
 COMMENT ON COLUMN superadmin_users.max_sessions IS 'Maximum number of concurrent sessions allowed';
 
-COMMENT ON TABLE security_policies IS 'Security policies for the BOT API system including superadmin-specific rules';
+COMMENT ON TABLE security_policies IS 'Security policies for the BIOMEDILAB API system including superadmin-specific rules';
 COMMENT ON COLUMN security_policies.superadmin_max_failed_attempts IS 'Maximum failed login attempts for superadmin users';
 COMMENT ON COLUMN security_policies.superadmin_session_timeout_minutes IS 'Session timeout in minutes for superadmin users';
 COMMENT ON COLUMN security_policies.enable_forgot_password IS 'Whether forgot password functionality is enabled';

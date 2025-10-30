@@ -1,0 +1,116 @@
+{
+  "info": {
+    "name": "biomedilab_core",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "biomedilab-core-collection"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {"name":"Login","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/auth/login","host":["{{gateway_base}}"],"path":["api","v1","auth","login"]}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["const res = pm.response.json();","if (res && res.success && res.data && res.data.accessToken) {","  pm.collectionVariables.set('access_token', res.data.accessToken);","  pm.test('Token captured', function () { pm.expect(pm.collectionVariables.get('access_token')).to.be.ok; });","} else { pm.test('Login failed or unexpected response', function () { pm.expect(false).to.be.true; }); }"]}}] },
+        {"name":"Refresh","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/auth/refresh","host":["{{gateway_base}}"],"path":["api","v1","auth","refresh"]}},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["const res = pm.response.json();","if (res && res.success && res.data && res.data.accessToken) {","  pm.collectionVariables.set('access_token', res.data.accessToken);","  pm.test('Access token refreshed', function () { pm.expect(pm.collectionVariables.get('access_token')).to.be.ok; });","}"]}}] },
+        {"name":"Logout","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/auth/logout","host":["{{gateway_base}}"],"path":["api","v1","auth","logout"]}}}
+      ]
+    },
+    {
+      "name": "Applications",
+      "item": [
+        {"name":"List Applications","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications","host":["{{gateway_base}}"],"path":["api","v1","core","applications"]}}},
+        {"name":"Get by ID","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id"]}}},
+        {"name":"Get by Number","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/number/:applicationNumber","host":["{{gateway_base}}"],"path":["api","v1","core","applications","number",":applicationNumber"]}}},
+        {"name":"By Applicant","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/applicant/:applicantId","host":["{{gateway_base}}"],"path":["api","v1","core","applications","applicant",":applicantId"]}}},
+        {"name":"Review Queue","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/review/queue","host":["{{gateway_base}}"],"path":["api","v1","core","applications","review","queue"]}}},
+        {"name":"Create Application","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"product\": { \"id\": \"prod-001\" },\n  \"applicantId\": \"user-001\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/applications","host":["{{gateway_base}}"],"path":["api","v1","core","applications"]}}},
+        {"name":"Submit","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/submit","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","submit"]}}},
+        {"name":"Approve","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/approve?reviewerId=:reviewerId&reviewerRole=ADMIN","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","approve"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"reviewerRole","value":"ADMIN"}]}}},
+        {"name":"Reject","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"\"Insufficient documents\""},"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/reject?reviewerId=:reviewerId&reviewerRole=ADMIN","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","reject"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"reviewerRole","value":"ADMIN"}]}}},
+        {"name":"Return for Revision","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"\"Please provide latest payslip\""},"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/return-for-revision?reviewerId=:reviewerId&reviewerRole=ADMIN","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","return-for-revision"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"reviewerRole","value":"ADMIN"}]}}},
+        {"name":"Get Fields","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/fields","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","fields"]}}},
+        {"name":"Save Field Data","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"fieldName\": \"salary\",\n  \"value\": \"10000000\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/fields","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","fields"]}}},
+        {"name":"Approve Field","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/fields/:fieldId/approve?reviewerId=:reviewerId&reviewerRole=ADMIN","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","fields",":fieldId","approve"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"reviewerRole","value":"ADMIN"}]}}},
+        {"name":"Reject Field","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"\"Wrong document\""},"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/fields/:fieldId/reject?reviewerId=:reviewerId&reviewerRole=ADMIN","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","fields",":fieldId","reject"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"reviewerRole","value":"ADMIN"}]}}},
+        {"name":"Revise Field","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"\"Change to latest bank statement\""},"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/fields/:fieldId/revise?reviewerId=:reviewerId&newValue=10000","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","fields",":fieldId","revise"],"query":[{"key":"reviewerId","value":":reviewerId"},{"key":"newValue","value":"10000"}]}}},
+        {"name":"Get Form","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/form","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","form"]}}},
+        {"name":"Get Review","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/review","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","review"]}}},
+        {"name":"Get Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/:id/details","host":["{{gateway_base}}"],"path":["api","v1","core","applications",":id","details"]}}},
+        {"name":"List Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/details","host":["{{gateway_base}}"],"path":["api","v1","core","applications","details"]}}},
+        {"name":"My Applications","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/applications/my-applications/:applicantId","host":["{{gateway_base}}"],"path":["api","v1","core","applications","my-applications",":applicantId"]}}}
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {"name":"List Products","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products","host":["{{gateway_base}}"],"path":["api","v1","core","products"]}}},
+        {"name":"Active Products","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/active","host":["{{gateway_base}}"],"path":["api","v1","core","products","active"]}}},
+        {"name":"Get by ID","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/:id","host":["{{gateway_base}}"],"path":["api","v1","core","products",":id"]}}},
+        {"name":"Get by Code","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/code/:code","host":["{{gateway_base}}"],"path":["api","v1","core","products","code",":code"]}}},
+        {"name":"By Category","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/category/:category","host":["{{gateway_base}}"],"path":["api","v1","core","products","category",":category"]}}},
+        {"name":"Create Product","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Personal Loan\",\n  \"code\": \"PL\",\n  \"category\": \"LOAN\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/products","host":["{{gateway_base}}"],"path":["api","v1","core","products"]}}},
+        {"name":"Update Product","request":{"method":"PUT","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"name\": \"Personal Loan Updated\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/products/:id","host":["{{gateway_base}}"],"path":["api","v1","core","products",":id"]}}},
+        {"name":"Delete Product","request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/:id","host":["{{gateway_base}}"],"path":["api","v1","core","products",":id"]}}},
+        {"name":"Exists by Code","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/exists/code/:code","host":["{{gateway_base}}"],"path":["api","v1","core","products","exists","code",":code"]}}},
+        {"name":"Products Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/details","host":["{{gateway_base}}"],"path":["api","v1","core","products","details"]}}},
+        {"name":"Product Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/:id/details","host":["{{gateway_base}}"],"path":["api","v1","core","products",":id","details"]}}},
+        {"name":"Active Products Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/products/active/details","host":["{{gateway_base}}"],"path":["api","v1","core","products","active","details"]}}}
+      ]
+    },
+    {
+      "name": "Field Masters",
+      "item": [
+        {"name":"List Fields","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields","host":["{{gateway_base}}"],"path":["api","v1","core","fields"]}}},
+        {"name":"Get by ID","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/:id","host":["{{gateway_base}}"],"path":["api","v1","core","fields",":id"]}}},
+        {"name":"By Product","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId"]}}},
+        {"name":"Customer Steps","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/customer/steps","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","customer","steps"]}}},
+        {"name":"Customer Fields by Step","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/customer/step/:stepNumber","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","customer","step",":stepNumber"]}}},
+        {"name":"Admin Steps","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/admin/steps","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","admin","steps"]}}},
+        {"name":"Admin Fields by Step","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/admin/step/:stepNumber","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","admin","step",":stepNumber"]}}},
+        {"name":"Sensitive Fields","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/sensitive","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","sensitive"]}}},
+        {"name":"Create Field","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"fieldName\": \"salary\",\n  \"type\": \"NUMBER\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/fields","host":["{{gateway_base}}"],"path":["api","v1","core","fields"]}}},
+        {"name":"Update Field","request":{"method":"PUT","header":[{"key":"Authorization","value":"Bearer {{access_token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"fieldName\": \"salary\"\n}"},"url":{"raw":"{{gateway_base}}/api/v1/core/fields/:id","host":["{{gateway_base}}"],"path":["api","v1","core","fields",":id"]}}},
+        {"name":"Delete Field","request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/:id","host":["{{gateway_base}}"],"path":["api","v1","core","fields",":id"]}}},
+        {"name":"Count Customer Fields","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/customer/step/:stepNumber/count","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","customer","step",":stepNumber","count"]}}},
+        {"name":"Count Admin Fields","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/admin/step/:stepNumber/count","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","admin","step",":stepNumber","count"]}}},
+        {"name":"Fields Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/details","host":["{{gateway_base}}"],"path":["api","v1","core","fields","details"]}}},
+        {"name":"Field Details","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/:id/details","host":["{{gateway_base}}"],"path":["api","v1","core","fields",":id","details"]}}},
+        {"name":"Form Config","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/fields/product/:productId/form-config","host":["{{gateway_base}}"],"path":["api","v1","core","fields","product",":productId","form-config"]}}}
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        {"name":"Sources","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/sources","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","sources"]}}},
+        {"name":"Source By Name","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/sources/:sourceName","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","sources",":sourceName"]}}},
+        {"name":"Get Data","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/:sourceName","host":["{{gateway_base}}"],"path":["api","v1","core","master-data",":sourceName"]}}},
+        {"name":"Loan Purposes","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/loan-purposes","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","loan-purposes"]}}},
+        {"name":"Employment Types","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/employment-types","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","employment-types"]}}},
+        {"name":"Banks","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/banks","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","banks"]}}},
+        {"name":"Provinces","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/provinces","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","provinces"]}}},
+        {"name":"Cities","request":{"method":"GET","url":{"raw":"{{gateway_base}}/api/v1/core/master-data/cities","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","cities"]}}},
+        {"name":"Refresh Source Cache","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{access_token}}"}],"url":{"raw":"{{gateway_base}}/api/v1/core/master-data/sources/:sourceName/refresh","host":["{{gateway_base}}"],"path":["api","v1","core","master-data","sources",":sourceName","refresh"]}}}
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Ensure Authorization header is set if access_token is present",
+          "if (pm.collectionVariables.get('access_token')) {",
+          "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + pm.collectionVariables.get('access_token') });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {"key":"gateway_base","value":"http://localhost:8080"},
+    {"key":"access_token","value":""},
+    {"key":"refresh_token","value":""},
+    {"key":"username","value":"superadmin"},
+    {"key":"password","value":"password"}
+  ]
+}
+

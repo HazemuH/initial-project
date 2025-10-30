@@ -3,9 +3,9 @@
     <property name="LOG_FILE" value="${LOG_FILE:-spring.log}"/>
     <property name="LOG_PATH" value="${LOG_PATH:-${LOG_TEMP:-${java.io.tmpdir:-/tmp}}}"/>
 
-    <include resource="com/bmi/common/logging/defaults.xml"/>
-    <include resource="com/bmi/common/logging/console-appender.xml"/>
-    <include resource="com/bmi/common/logging/file-appender.xml"/>
+    <include resource="com/biomedilab/common/logging/defaults.xml"/>
+    <include resource="com/biomedilab/common/logging/console-appender.xml"/>
+    <include resource="com/biomedilab/common/logging/file-appender.xml"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

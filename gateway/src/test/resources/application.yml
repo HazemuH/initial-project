@@ -51,8 +51,8 @@ security:
 # Test JWT configuration
 jwt:
   secret: test-secret-key-for-testing-only-32c
-  issuer: bot-api-test
-  audience: bot-client-test
+  issuer: biomedilab-api-test
+  audience: biomedilab-client-test
 
 # Test encryption keys
 encryption:
@@ -82,7 +82,7 @@ springdoc:
 # Logging for tests
 logging:
   level:
-    com.bmi.bot.gateway: DEBUG
+    com.biomedilab.gateway: DEBUG
     org.springframework.security: DEBUG
     org.springframework.test: DEBUG
   pattern:
