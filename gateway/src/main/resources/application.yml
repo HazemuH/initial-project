@@ -4,7 +4,7 @@ spring:
   
   # Database Configuration
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/biomedilab_gateway}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/biomedilab_gateway}
     username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:biomedilab}}
     password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:biomedilab}}
     driver-class-name: org.postgresql.Driver

@@ -188,7 +188,7 @@ biomedilab-api/
 │   ├── user/          # User management
 │   ├── rbac/          # Role-based access control
 │   └── security/      # Security configurations
-├── core/              # Core healthcare services (branches, services, packages, schedules, appointments)
+├── core/              # Core business services
 ├── utility/           # Utility services
 └── db/               # Database scripts and migrations
 ```
