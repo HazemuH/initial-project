@@ -5,7 +5,7 @@ INSERT INTO roles (id, role_name, role_description, is_system_role, is_active, c
 (gen_random_uuid()::VARCHAR(64), 'SECURITY_ADMIN', 'Security Administrator for security policies and RBAC', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'USER_ADMIN', 'User Administrator for user management', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'AUDIT_ADMIN', 'Audit Administrator for audit logs and compliance', true, true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_USER', 'BIOMEDILAB API user with limited access', true, true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'TEMPLATE_USER', 'TEMPLATE API user with limited access', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'REPORT_USER', 'User with access to reports and analytics', true, true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'MONITORING', 'User with monitoring and health check access', true, true, 'SYSTEM')
 ON CONFLICT (role_name) DO NOTHING;
@@ -57,11 +57,11 @@ INSERT INTO permissions (id, permission_name, permission_description, resource_t
 (gen_random_uuid()::VARCHAR(64), 'AUDIT_EXPORT', 'Export audit logs', 'API', '/api/v1/admin/audit/**/export', 'GET', 'EXPORT', true, 'SYSTEM'),
 (gen_random_uuid()::VARCHAR(64), 'MONITORING_VIEW', 'View system monitoring', 'API', '/actuator/**', 'GET', 'VIEW', true, 'SYSTEM'),
 
--- BIOMEDILAB API Permissions
-(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_VIEW', 'Access BIOMEDILAB API endpoints', 'API', '/api/v1/biomedilab/**', 'GET', 'VIEW', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_CREATE', 'Create via BIOMEDILAB API', 'API', '/api/v1/biomedilab/**', 'POST', 'CREATE', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_UPDATE', 'Update via BIOMEDILAB API', 'API', '/api/v1/BIOMEDILAB/**', 'PUT', 'UPDATE', true, 'SYSTEM'),
-(gen_random_uuid()::VARCHAR(64), 'BIOMEDILAB_API_DELETE', 'Delete via BIOMEDILAB API', 'API', '/api/v1/BIOMEDILAB/**', 'DELETE', 'DELETE', true, 'SYSTEM'),
+-- TEMPLATE API Permissions
+(gen_random_uuid()::VARCHAR(64), 'TEMPLATE_API_VIEW', 'Access TEMPLATE API endpoints', 'API', '/api/v1/template/**', 'GET', 'VIEW', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'TEMPLATE_API_CREATE', 'Create via TEMPLATE API', 'API', '/api/v1/template/**', 'POST', 'CREATE', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'TEMPLATE_API_UPDATE', 'Update via TEMPLATE API', 'API', '/api/v1/TEMPLATE/**', 'PUT', 'UPDATE', true, 'SYSTEM'),
+(gen_random_uuid()::VARCHAR(64), 'TEMPLATE_API_DELETE', 'Delete via TEMPLATE API', 'API', '/api/v1/TEMPLATE/**', 'DELETE', 'DELETE', true, 'SYSTEM'),
 
 -- Report Permissions
 (gen_random_uuid()::VARCHAR(64), 'REPORT_VIEW', 'View reports', 'API', '/api/v1/reports/**', 'GET', 'VIEW', true, 'SYSTEM'),

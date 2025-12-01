@@ -1,4 +1,4 @@
-# Deployment Guide - BIOMEDILAB API
+# Deployment Guide - TEMPLATE API
 
 ## Table of Contents
 1. [Deployment Overview](#deployment-overview)
@@ -71,8 +71,8 @@ export MANAGEMENT_PORT=8081
 # Database
 export DB_HOST=postgres.internal
 export DB_PORT=5432
-export DB_NAME=biomedilab_api
-export DB_USERNAME=biomedilab_user
+export DB_NAME=template_api
+export DB_USERNAME=template_user
 export DB_PASSWORD=<secure_password>
 
 # Redis
@@ -83,23 +83,23 @@ export REDIS_PASSWORD=<secure_password>
 # RabbitMQ
 export RABBITMQ_HOST=rabbitmq.internal
 export RABBITMQ_PORT=5672
-export RABBITMQ_USERNAME=biomedilab_user
+export RABBITMQ_USERNAME=template_user
 export RABBITMQ_PASSWORD=<secure_password>
 
 # LDAP
 export LDAP_URL=ldap://ldap.internal:389
-export LDAP_BASE=dc=biomedilab,dc=co,dc=id
-export LDAP_USERNAME=cn=admin,dc=biomedilab,dc=co,dc=id
+export LDAP_BASE=dc=template,dc=co,dc=id
+export LDAP_USERNAME=cn=admin,dc=template,dc=co,dc=id
 export LDAP_PASSWORD=<secure_password>
 
 # JWT
 export JWT_SECRET=<minimum_32_character_secret>
-export JWT_ISSUER=biomedilab-api
+export JWT_ISSUER=template-api
 export JWT_ACCESS_TOKEN_VALIDITY=900
 export JWT_REFRESH_TOKEN_VALIDITY=86400
 
 # Security
-export ALLOWED_ORIGINS=https://app.biomedilab.co.id
+export ALLOWED_ORIGINS=https://app.template.co.id
 export SESSION_TIMEOUT=1800
 export MAX_FAILED_ATTEMPTS=5
 ```
@@ -174,7 +174,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: biomedilab-api-gateway
+    container_name: template-gateway
     restart: unless-stopped
     ports:
       - "8080:8080"
@@ -192,7 +192,7 @@ services:
       rabbitmq:
         condition: service_healthy
     networks:
-      - biomedilab-network
+      - template-network
     volumes:
       - ./logs:/app/logs
       - ./config:/app/config:ro
@@ -207,11 +207,11 @@ services:
 
   postgres:
     image: postgres:16-alpine
-    container_name: biomedilab-postgres
+    container_name: template-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: biomedilab_api
-      POSTGRES_USER: biomedilab_user
+      POSTGRES_DB: template_api
+      POSTGRES_USER: template_user
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
     ports:
@@ -220,16 +220,16 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
     networks:
-      - biomedilab-network
+      - template-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U biomedilab_user -d biomedilab_api"]
+      test: ["CMD-SHELL", "pg_isready -U template_user -d template_api"]
       interval: 10s
       timeout: 5s
       retries: 5
 
   redis:
     image: redis:7-alpine
-    container_name: biomedilab-redis
+    container_name: template-redis
     restart: unless-stopped
     command: >
       redis-server
@@ -242,7 +242,7 @@ services:
     volumes:
       - redis_data:/data
     networks:
-      - biomedilab-network
+      - template-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -251,19 +251,19 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.12-management-alpine
-    container_name: biomedilab-rabbitmq
+    container_name: template-rabbitmq
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: biomedilab_user
+      RABBITMQ_DEFAULT_USER: template_user
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
-      RABBITMQ_DEFAULT_VHOST: biomedilab_vhost
+      RABBITMQ_DEFAULT_VHOST: template_vhost
     ports:
       - "5672:5672"
       - "15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     networks:
-      - biomedilab-network
+      - template-network
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "ping"]
       interval: 10s
@@ -271,7 +271,7 @@ services:
       retries: 5
 
 networks:
-  biomedilab-network:
+  template-network:
     driver: bridge
 
 volumes:
@@ -287,20 +287,20 @@ volumes:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: biomedilab-api
+  name: template-api
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: biomedilab-api-config
-  namespace: biomedilab-api
+  name: template-api-config
+  namespace: template-api
 data:
   application.yml: |
     spring:
       profiles:
         active: kubernetes
       datasource:
-        url: jdbc:postgresql://postgres-service:5432/biomedilab_api
+        url: jdbc:postgresql://postgres-service:5432/template_api
       redis:
         host: redis-service
         port: 6379
@@ -319,34 +319,34 @@ data:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: biomedilab-api-gateway
-  namespace: biomedilab-api
+  name: template-gateway
+  namespace: template-api
   labels:
-    app: biomedilab-api-gateway
+    app: template-gateway
     version: v1
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: biomedilab-api-gateway
+      app: template-gateway
   template:
     metadata:
       labels:
-        app: biomedilab-api-gateway
+        app: template-gateway
         version: v1
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8081"
         prometheus.io/path: "/actuator/prometheus"
     spec:
-      serviceAccountName: biomedilab-api-sa
+      serviceAccountName: template-api-sa
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
         fsGroup: 1000
       containers:
       - name: gateway
-        image: biomedilab-api-gateway:latest
+        image: template-gateway:latest
         imagePullPolicy: Always
         ports:
         - name: http
@@ -361,17 +361,17 @@ spec:
         - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: biomedilab-api-secrets
+              name: template-api-secrets
               key: db-password
         - name: REDIS_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: biomedilab-api-secrets
+              name: template-api-secrets
               key: redis-password
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: biomedilab-api-secrets
+              name: template-api-secrets
               key: jwt-secret
         resources:
           requests:
@@ -405,7 +405,7 @@ spec:
       volumes:
       - name: config
         configMap:
-          name: biomedilab-api-config
+          name: template-api-config
       - name: logs
         emptyDir: {}
 ```
@@ -415,10 +415,10 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: biomedilab-api-service
-  namespace: biomedilab-api
+  name: template-api-service
+  namespace: template-api
   labels:
-    app: biomedilab-api-gateway
+    app: template-gateway
 spec:
   type: ClusterIP
   ports:
@@ -429,13 +429,13 @@ spec:
     port: 8081
     targetPort: 8081
   selector:
-    app: biomedilab-api-gateway
+    app: template-gateway
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: biomedilab-api-ingress
-  namespace: biomedilab-api
+  name: template-api-ingress
+  namespace: template-api
   annotations:
     kubernetes.io/ingress.class: nginx
     cert-manager.io/cluster-issuer: letsencrypt-prod
@@ -446,17 +446,17 @@ metadata:
 spec:
   tls:
   - hosts:
-    - api.biomedilab.co.id
-    secretName: biomedilab-api-tls
+    - api.template.co.id
+    secretName: template-api-tls
   rules:
-  - host: api.biomedilab.co.id
+  - host: api.template.co.id
     http:
       paths:
       - path: /
         pathType: Prefix
         backend:
           service:
-            name: biomedilab-api-service
+            name: template-api-service
             port:
               number: 80
 ```
@@ -466,13 +466,13 @@ spec:
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: biomedilab-api-hpa
-  namespace: biomedilab-api
+  name: template-api-hpa
+  namespace: template-api
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: biomedilab-api-gateway
+    name: template-gateway
   minReplicas: 3
   maxReplicas: 10
   metrics:
@@ -510,7 +510,7 @@ spec:
 #### ECS Task Definition
 ```json
 {
-  "family": "biomedilab-api-gateway",
+  "family": "template-gateway",
   "networkMode": "awsvpc",
   "requiresCompatibilities": ["FARGATE"],
   "cpu": "1024",
@@ -518,7 +518,7 @@ spec:
   "containerDefinitions": [
     {
       "name": "gateway",
-      "image": "your-ecr-repo/biomedilab-api-gateway:latest",
+      "image": "your-ecr-repo/template-gateway:latest",
       "portMappings": [
         {
           "containerPort": 8080,
@@ -534,17 +534,17 @@ spec:
       "secrets": [
         {
           "name": "DB_PASSWORD",
-          "valueFrom": "arn:aws:secretsmanager:region:account:secret:biomedilab-api/db-password"
+          "valueFrom": "arn:aws:secretsmanager:region:account:secret:template-api/db-password"
         },
         {
           "name": "JWT_SECRET",
-          "valueFrom": "arn:aws:secretsmanager:region:account:secret:biomedilab-api/jwt-secret"
+          "valueFrom": "arn:aws:secretsmanager:region:account:secret:template-api/jwt-secret"
         }
       ],
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "/ecs/biomedilab-api-gateway",
+          "awslogs-group": "/ecs/template-gateway",
           "awslogs-region": "ap-southeast-1",
           "awslogs-stream-prefix": "ecs"
         }
@@ -564,7 +564,7 @@ spec:
 #### CloudFormation Template
 ```yaml
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'BIOMEDILAB API Infrastructure'
+Description: 'TEMPLATE API Infrastructure'
 
 Parameters:
   Environment:
@@ -582,21 +582,21 @@ Resources:
       EnableDnsSupport: true
       Tags:
         - Key: Name
-          Value: !Sub biomedilab-api-${Environment}-vpc
+          Value: !Sub template-api-${Environment}-vpc
 
   # RDS PostgreSQL
   Database:
     Type: AWS::RDS::DBInstance
     Properties:
-      DBInstanceIdentifier: !Sub biomedilab-api-${Environment}-db
-      DBName: biomedilab_api
+      DBInstanceIdentifier: !Sub template-api-${Environment}-db
+      DBName: template_api
       Engine: postgres
       EngineVersion: '16.1'
       DBInstanceClass: db.t3.large
       AllocatedStorage: 100
       StorageType: gp3
       StorageEncrypted: true
-      MasterUsername: biomedilab_user
+      MasterUsername: template_user
       MasterUserPassword: !Ref DBPassword
       VPCSecurityGroups:
         - !Ref DatabaseSecurityGroup
@@ -611,7 +611,7 @@ Resources:
   RedisCluster:
     Type: AWS::ElastiCache::CacheCluster
     Properties:
-      CacheClusterId: !Sub biomedilab-api-${Environment}-redis
+      CacheClusterId: !Sub template-api-${Environment}-redis
       Engine: redis
       EngineVersion: '7.0'
       CacheNodeType: cache.r6g.large
@@ -626,7 +626,7 @@ Resources:
   LoadBalancer:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer
     Properties:
-      Name: !Sub biomedilab-api-${Environment}-alb
+      Name: !Sub template-api-${Environment}-alb
       Type: application
       Scheme: internet-facing
       SecurityGroups:
@@ -636,7 +636,7 @@ Resources:
         - !Ref PublicSubnet2
       Tags:
         - Key: Name
-          Value: !Sub biomedilab-api-${Environment}-alb
+          Value: !Sub template-api-${Environment}-alb
 ```
 
 ### Azure Deployment
@@ -649,7 +649,7 @@ Resources:
   "parameters": {
     "containerGroupName": {
       "type": "string",
-      "defaultValue": "biomedilab-api-gateway"
+      "defaultValue": "template-gateway"
     }
   },
   "resources": [
@@ -663,7 +663,7 @@ Resources:
           {
             "name": "gateway",
             "properties": {
-              "image": "your-acr.azurecr.io/biomedilab-api-gateway:latest",
+              "image": "your-acr.azurecr.io/template-gateway:latest",
               "ports": [
                 {
                   "port": 8080,
@@ -716,7 +716,7 @@ spring:
       - classpath:db/migration/Repeatable
     placeholders:
       superadmin_username: ${SUPERADMIN_USERNAME:superadmin}
-      superadmin_email: ${SUPERADMIN_EMAIL:admin@biomedilab.co.id}
+      superadmin_email: ${SUPERADMIN_EMAIL:admin@template.co.id}
       superadmin_password_hash: ${SUPERADMIN_PASSWORD_HASH}
 ```
 
@@ -781,7 +781,7 @@ CREATE INDEX idx_sessions_expires_at ON user_sessions(expires_at);
 # bootstrap.yml
 spring:
   application:
-    name: biomedilab-api-gateway
+    name: template-gateway
   cloud:
     config:
       uri: http://config-server:8888
@@ -810,7 +810,7 @@ public class VaultConfig {
     
     @Bean
     public PropertySource<?> vaultPropertySource(VaultTemplate vaultTemplate) {
-        return new VaultPropertySource(vaultTemplate, "secret/biomedilab-api");
+        return new VaultPropertySource(vaultTemplate, "secret/template-api");
     }
 }
 ```
@@ -820,13 +820,13 @@ public class VaultConfig {
 # application-dev.yml
 logging:
   level:
-    com.biomedilab: DEBUG
+    com.template: DEBUG
     org.springframework.security: DEBUG
 
 # application-prod.yml
 logging:
   level:
-    com.biomedilab: INFO
+    com.template: INFO
     org.springframework.security: WARN
     
 server:
@@ -845,7 +845,7 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: 'biomedilab-api-gateway'
+  - job_name: 'template-gateway'
     metrics_path: '/actuator/prometheus'
     static_configs:
       - targets: ['gateway-1:8081', 'gateway-2:8081']
@@ -859,7 +859,7 @@ scrape_configs:
 ```json
 {
   "dashboard": {
-    "title": "BIOMEDILAB API Gateway",
+    "title": "TEMPLATE API Gateway",
     "panels": [
       {
         "title": "Request Rate",
@@ -903,7 +903,7 @@ input {
 }
 
 filter {
-  if [fields][service] == "biomedilab-api" {
+  if [fields][service] == "template-api" {
     json {
       source => "message"
     }
@@ -924,7 +924,7 @@ filter {
 output {
   elasticsearch {
     hosts => ["elasticsearch:9200"]
-    index => "biomedilab-api-%{+YYYY.MM.dd}"
+    index => "template-api-%{+YYYY.MM.dd}"
   }
 }
 ```
@@ -938,16 +938,16 @@ output {
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_DIR="/backup/postgres"
-DB_NAME="biomedilab_api"
+DB_NAME="template_api"
 
 # Create backup
-pg_dump -h $DB_HOST -U $DB_USER -d $DB_NAME -Fc -f "$BACKUP_DIR/biomedilab_api_$TIMESTAMP.dump"
+pg_dump -h $DB_HOST -U $DB_USER -d $DB_NAME -Fc -f "$BACKUP_DIR/template_api_$TIMESTAMP.dump"
 
 # Encrypt backup
-gpg --encrypt --recipient backup@biomedilab.co.id "$BACKUP_DIR/biomedilab_api_$TIMESTAMP.dump"
+gpg --encrypt --recipient backup@template.co.id "$BACKUP_DIR/template_api_$TIMESTAMP.dump"
 
 # Upload to S3
-aws s3 cp "$BACKUP_DIR/biomedilab_api_$TIMESTAMP.dump.gpg" "s3://biomedilab-api-backups/postgres/"
+aws s3 cp "$BACKUP_DIR/template_api_$TIMESTAMP.dump.gpg" "s3://template-api-backups/postgres/"
 
 # Cleanup old backups
 find $BACKUP_DIR -name "*.dump*" -mtime +30 -delete
@@ -960,11 +960,11 @@ find $BACKUP_DIR -name "*.dump*" -mtime +30 -delete
 
 # Redis backup
 redis-cli --rdb /backup/redis/dump.rdb
-aws s3 cp /backup/redis/dump.rdb "s3://biomedilab-api-backups/redis/dump_$(date +%Y%m%d).rdb"
+aws s3 cp /backup/redis/dump.rdb "s3://template-api-backups/redis/dump_$(date +%Y%m%d).rdb"
 
 # Configuration backup
 tar -czf /backup/config/config_$(date +%Y%m%d).tar.gz /app/config
-aws s3 cp /backup/config/config_$(date +%Y%m%d).tar.gz "s3://biomedilab-api-backups/config/"
+aws s3 cp /backup/config/config_$(date +%Y%m%d).tar.gz "s3://template-api-backups/config/"
 ```
 
 ### Disaster Recovery
@@ -973,18 +973,18 @@ aws s3 cp /backup/config/config_$(date +%Y%m%d).tar.gz "s3://biomedilab-api-back
 # disaster-recovery.sh
 
 # Restore database
-LATEST_BACKUP=$(aws s3 ls s3://biomedilab-api-backups/postgres/ | sort | tail -n 1 | awk '{print $4}')
-aws s3 cp "s3://biomedilab-api-backups/postgres/$LATEST_BACKUP" /tmp/
+LATEST_BACKUP=$(aws s3 ls s3://template-api-backups/postgres/ | sort | tail -n 1 | awk '{print $4}')
+aws s3 cp "s3://template-api-backups/postgres/$LATEST_BACKUP" /tmp/
 gpg --decrypt /tmp/$LATEST_BACKUP > /tmp/restore.dump
 pg_restore -h $DB_HOST -U $DB_USER -d $DB_NAME -c /tmp/restore.dump
 
 # Restore Redis
-LATEST_REDIS=$(aws s3 ls s3://biomedilab-api-backups/redis/ | sort | tail -n 1 | awk '{print $4}')
-aws s3 cp "s3://biomedilab-api-backups/redis/$LATEST_REDIS" /tmp/dump.rdb
+LATEST_REDIS=$(aws s3 ls s3://template-api-backups/redis/ | sort | tail -n 1 | awk '{print $4}')
+aws s3 cp "s3://template-api-backups/redis/$LATEST_REDIS" /tmp/dump.rdb
 redis-cli --rdb /tmp/dump.rdb
 
 # Restart applications
-kubectl rollout restart deployment/biomedilab-api-gateway -n biomedilab-api
+kubectl rollout restart deployment/template-gateway -n template-api
 ```
 
 ## Troubleshooting
@@ -994,35 +994,35 @@ kubectl rollout restart deployment/biomedilab-api-gateway -n biomedilab-api
 #### Application Won't Start
 ```bash
 # Check logs
-kubectl logs -f deployment/biomedilab-api-gateway -n biomedilab-api
+kubectl logs -f deployment/template-gateway -n template-api
 
 # Check events
-kubectl get events -n biomedilab-api --sort-by='.lastTimestamp'
+kubectl get events -n template-api --sort-by='.lastTimestamp'
 
 # Describe pod
-kubectl describe pod <pod-name> -n biomedilab-api
+kubectl describe pod <pod-name> -n template-api
 ```
 
 #### Database Connection Issues
 ```bash
 # Test connection
-psql -h postgres-service -U biomedilab_user -d biomedilab_api -c "SELECT 1"
+psql -h postgres-service -U template_user -d template_api -c "SELECT 1"
 
 # Check service
-kubectl get svc postgres-service -n biomedilab-api
+kubectl get svc postgres-service -n template-api
 
 # Check endpoints
-kubectl get endpoints postgres-service -n biomedilab-api
+kubectl get endpoints postgres-service -n template-api
 ```
 
 #### Memory Issues
 ```bash
 # Check memory usage
-kubectl top pods -n biomedilab-api
+kubectl top pods -n template-api
 
 # Get heap dump
-kubectl exec <pod-name> -n biomedilab-api -- jmap -dump:format=b,file=/tmp/heap.bin 1
-kubectl cp <pod-name>:/tmp/heap.bin ./heap.bin -n biomedilab-api
+kubectl exec <pod-name> -n template-api -- jmap -dump:format=b,file=/tmp/heap.bin 1
+kubectl cp <pod-name>:/tmp/heap.bin ./heap.bin -n template-api
 
 # Analyze with Eclipse MAT or similar tool
 ```
@@ -1065,4 +1065,4 @@ CREATE INDEX CONCURRENTLY idx_sessions_user_expires ON user_sessions(user_id, ex
 
 **Version**: 1.0.0  
 **Last Updated**: November 2024  
-**Maintained By**: Biomedilab DevOps Team 
+**Maintained By**: Template DevOps Team 

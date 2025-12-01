@@ -1,4 +1,4 @@
-## Technical Solution Design (TSD) — BIOMEDILAB API (Gateway Platform)
+## Technical Solution Design (TSD) — TEMPLATE API (Gateway Platform)
 
 Version: 1.2
 Owner: Platform Security Team
@@ -6,7 +6,7 @@ Status: For Security/Architecture Review (ready for SIT)
 Classification: Confidential — Internal Health Care Use Only
 
 ### 1. Executive Summary
-BIOMEDILAB API is the secure gateway for Biomedilab’s Back Office Tools (BIOMEDILAB) and public catalogue. It enforces authentication, authorization, dynamic RBAC, and operational controls for managing healthcare operations (branches, services, packages, schedules, appointments), configuration, and observability. Built on Spring Boot 3.3.x with strict Clean Architecture, it aligns to healthcare enterprise security, auditability, and compliance standards.
+TEMPLATE API is the secure gateway for Template’s Back Office Tools (TEMPLATE) and public catalogue. It enforces authentication, authorization, dynamic RBAC, and operational controls for managing healthcare operations (branches, services, packages, schedules, appointments), configuration, and observability. Built on Spring Boot 3.3.x with strict Clean Architecture, it aligns to healthcare enterprise security, auditability, and compliance standards.
 
 ### 2. Scope, Goals, Non-Goals
 - Goals
@@ -16,7 +16,7 @@ BIOMEDILAB API is the secure gateway for Biomedilab’s Back Office Tools (BIOME
   - Consistent API contract (ApiResponse), clean error handling
   - Deterministic deploys via Gradle, GitLab CI, Docker, Flyway
 - Non-Goals
-  - Frontend UX (handled by Web BIOMEDILAB and Webform repos)
+  - Frontend UX (handled by Web TEMPLATE and Webform repos)
   - Self-registration; only admin-managed user onboarding
   - Complex orchestration (future: Core workflows, async saga patterns)
 
@@ -31,8 +31,8 @@ BIOMEDILAB API is the secure gateway for Biomedilab’s Back Office Tools (BIOME
 ### 4. High-level Architecture
 ```mermaid
 graph TD
-A["Customer Webform (Next.js)"] -->|"Public APIs"| GW["BIOMEDILAB API (Gateway)"]
-B["Admin Console (Web BIOMEDILAB)"] -->|"JWT"| GW
+A["Customer Webform (Next.js)"] -->|"Public APIs"| GW["TEMPLATE API (Gateway)"]
+B["Admin Console (Web TEMPLATE)"] -->|"JWT"| GW
 GW --> CORE["Core Services"]
 GW --> DB["PostgreSQL (Gateway DB)"]
 GW -.->|"Rate limit / Sessions"| REDIS["Redis"]
@@ -165,7 +165,7 @@ PermissionEvaluator --> RbacService
 
 ### 11. Menu Taxonomy & Mapping
 
-#### 11.1 BIOMEDILAB Console (Admin)
+#### 11.1 TEMPLATE Console (Admin)
 - Dashboard
   - GET /api/v1/dashboard/kpis — SYSTEM:VIEW
   - GET /api/v1/dashboard/transactions — SYSTEM:VIEW
@@ -246,7 +246,7 @@ PermissionEvaluator --> RbacService
 - Rewards (Cek Poin)
   - POST /api/v1/web/rewards/query { phone, last4 }
 
-#### 11.3 BIOMEDILAB Console Menu Catalog (Tree)
+#### 11.3 TEMPLATE Console Menu Catalog (Tree)
 - Dashboard (/dashboard)
   - KPI Cards, Composition Charts, Status Charts, Recent Transactions, CSV Export
 - Applications
@@ -318,7 +318,7 @@ Notes:
 Login + Refresh:
 ```mermaid
 sequenceDiagram
-participant W as Web BIOMEDILAB
+participant W as Web TEMPLATE
 participant GW as Gateway
 participant AS as AuthenticationService
 participant R as Redis
@@ -338,7 +338,7 @@ GW-->>W: 200 ApiResponse
 RBAC Permission Evaluation:
 ```mermaid
 sequenceDiagram
-participant W as Web BIOMEDILAB
+participant W as Web TEMPLATE
 participant GW as Gateway
 participant PE as PermissionEvaluator
 participant RS as RbacService
@@ -437,7 +437,7 @@ GW-->>C: ApiResponse
 - Spring: `SPRING_PROFILES_ACTIVE=dev|test|stag|prod`
 
 ### 23. Traceability to Requirements
-- Menus mirror BIOMEDILAB doc: dashboard, PL/CC apps lifecycle, whistle, RBAC, users, campaign/referral, product config, activity logs, my account
+- Menus mirror TEMPLATE doc: dashboard, PL/CC apps lifecycle, whistle, RBAC, users, campaign/referral, product config, activity logs, my account
 - Public microsite reflects PRD doc: landing, PL, CC, whistle, rewards
 - Dynamic RBAC with menu/HTTP method granularity; SUPERADMIN bypass; audit, security headers, rate limiting, health checks, metrics
 
@@ -456,7 +456,7 @@ GW-->>C: ApiResponse
 
 ### 26. References
 - `docs/API_DOCUMENTATION.md`, `docs/SECURITY_GUIDE.md`, `docs/TECHNICAL_DOCUMENTATION.md`, `docs/PERFORMANCE_GUIDE.md`, `docs/TESTING_SECURITY.md`
-- Postman collection: `docs/postman/BIOMEDILAB_API_POSTMAN_COLLECTION.json` 
+- Postman collection: `docs/postman/TEMPLATE_API_POSTMAN_COLLECTION.json` 
 
 ### 27. Use Case Diagram
 ```mermaid
@@ -583,7 +583,7 @@ CUS --> UC13
 - Reviews: regular pen-test/VA schedule; Checkstyle/PMD gates in CI; traceable changes
 
 ### 36. Glossary
-- BIOMEDILAB: Back Office Tools (admin console)
+- TEMPLATE: Back Office Tools (admin console)
 - PRD: Public customer webform (microsite)
 - RBAC: Role-Based Access Control
 - SLO/SLA: Service Level Objective/Agreement
@@ -592,7 +592,7 @@ CUS --> UC13
 
 ### 37. Appendix — Per-Menu Diagrams
 
-#### 37.1 BIOMEDILAB — Personal Loan Applications
+#### 37.1 TEMPLATE — Personal Loan Applications
 Use Case (PL Ops):
 ```mermaid
 graph LR
@@ -641,7 +641,7 @@ PlController --> PlService
 PlService --> PlApplication
 ```
 
-#### 37.2 BIOMEDILAB — Credit Card Applications
+#### 37.2 TEMPLATE — Credit Card Applications
 Use Case (CC Ops):
 ```mermaid
 graph LR
@@ -680,7 +680,7 @@ CcController --> CcService
 CcService --> CcApplication
 ```
 
-#### 37.3 BIOMEDILAB — Whistleblowing Cases
+#### 37.3 TEMPLATE — Whistleblowing Cases
 Use Case:
 ```mermaid
 graph LR
@@ -717,7 +717,7 @@ WhistleController --> WhistleService
 WhistleService --> WhistleCase
 ```
 
-#### 37.4 BIOMEDILAB — RBAC Management
+#### 37.4 TEMPLATE — RBAC Management
 Use Case:
 ```mermaid
 graph LR
@@ -755,7 +755,7 @@ RbacService --> Role
 RbacService --> Permission
 ```
 
-#### 37.5 BIOMEDILAB — Product Configuration
+#### 37.5 TEMPLATE — Product Configuration
 Use Case:
 ```mermaid
 graph LR

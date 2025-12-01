@@ -1,4 +1,4 @@
-# Performance Guide - BIOMEDILAB API
+# Performance Guide - TEMPLATE API
 
 ## Table of Contents
 1. [Performance Overview](#performance-overview)
@@ -149,7 +149,7 @@ public class VirtualThreadConfig {
 spring:
   datasource:
     hikari:
-      pool-name: BIOMEDILAB-API-Pool
+      pool-name: TEMPLATE-API-Pool
       maximum-pool-size: 30
       minimum-idle: 10
       idle-timeout: 300000
@@ -180,7 +180,7 @@ public class OptimizedUserRepository {
     private EntityManager entityManager;
     
     // Use projection for read-only queries
-    @Query("SELECT new com.biomedilab.dto.UserSummaryDTO(u.id, u.username, u.email, u.status) " +
+    @Query("SELECT new com.template.dto.UserSummaryDTO(u.id, u.username, u.email, u.status) " +
            "FROM User u WHERE u.status = :status")
     List<UserSummaryDTO> findActiveUserSummaries(@Param("status") String status);
     
@@ -631,12 +631,12 @@ public class PerformanceController {
 <?xml version="1.0" encoding="UTF-8"?>
 <jmeterTestPlan version="1.2">
   <hashTree>
-    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="BIOMEDILAB API Load Test">
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="TEMPLATE API Load Test">
       <elementProp name="TestPlan.user_defined_variables" elementType="Arguments">
         <collectionProp name="Arguments.arguments">
           <elementProp name="BASE_URL" elementType="Argument">
             <stringProp name="Argument.name">BASE_URL</stringProp>
-            <stringProp name="Argument.value">https://api.biomedilab.co.id</stringProp>
+            <stringProp name="Argument.value">https://api.template.co.id</stringProp>
           </elementProp>
         </collectionProp>
       </elementProp>
@@ -663,10 +663,10 @@ import io.gatling.core.Predef._
 import io.gatling.http.Predef._
 import scala.concurrent.duration._
 
-class BiomedilabApiLoadTest extends Simulation {
+class TemplateApiLoadTest extends Simulation {
   
   val httpProtocol = http
-    .baseUrl("https://api.biomedilab.co.id")
+    .baseUrl("https://api.template.co.id")
     .acceptHeader("application/json")
     .contentTypeHeader("application/json")
     .userAgentHeader("Gatling")
@@ -848,4 +848,4 @@ pipeline {
 
 **Version**: 1.0.0  
 **Last Updated**: November 2024  
-**Performance Team Contact**: performance@biomedilab.co.id 
+**Performance Team Contact**: performance@template.co.id 

@@ -1,0 +1,6 @@
+package com.example.common.enums;
+
+public enum Action {
+    ADDED, EDITED, DELETED, APPROVED, REJECTED, ACTIVATED, DEACTIVATED, EXPORTED, IMPORTED, UNDID,
+    CANCELED, PROCESSED
+}

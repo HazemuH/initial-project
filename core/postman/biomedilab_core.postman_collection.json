@@ -1,8 +1,8 @@
 {
 	"info": {
-		"_postman_id": "biomedilab-core-api-collection",
-		"name": "biomedilab_core",
-		"description": "BIOMEDILAB Core API Collection - Public Customer Flow (PL/CC)\n\nRun sequentially using the numbered items.",
+		"_postman_id": "template-core-api-collection",
+		"name": "template_core",
+		"description": "TEMPLATE Core API Collection - Public Customer Flow (PL/CC)\n\nRun sequentially using the numbered items.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"event": [

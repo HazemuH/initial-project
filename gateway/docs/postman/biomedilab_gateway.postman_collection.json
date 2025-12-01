@@ -1,5 +1,5 @@
 {
-  "info": {"name": "biomedilab_gateway", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "info": {"name": "template_gateway", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
   "variable": [
     {"key":"gateway_base","value":"http://localhost:8080"},
     {"key":"access_token","value":""},

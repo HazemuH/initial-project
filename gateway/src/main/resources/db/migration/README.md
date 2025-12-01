@@ -65,13 +65,13 @@ All timestamps are stored in UTC+0 timezone:
 
 ## Authentication Flow
 
-The BIOMEDILAB API follows a secure two-step authentication process:
+The TEMPLATE API follows a secure two-step authentication process:
 
 ### Step 1: Login
 - **Endpoint**: `POST /api/v1/auth/login`
 - **Process**: 
   1. User submits credentials
-  2. BIOMEDILAB API authenticates against LDAP
+  2. TEMPLATE API authenticates against LDAP
   3. If successful, creates local user record
   4. Returns JWT tokens (access + refresh) only
   5. **NO user information returned**
@@ -80,7 +80,7 @@ The BIOMEDILAB API follows a secure two-step authentication process:
 - **Endpoint**: `POST /api/v1/auth/me`
 - **Process**:
   1. Client uses access token from login
-  2. BIOMEDILAB API validates token
+  2. TEMPLATE API validates token
   3. Returns complete user profile information
   4. Updates user's last activity timestamp
 

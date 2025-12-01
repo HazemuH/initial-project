@@ -1,0 +1,20 @@
+package com.example.common.specification.operation;
+
+import com.example.common.specification.util.SpecificationUtil;
+
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.util.List;
+
+public class InListOfLong implements Operation {
+
+    @Override
+    public Predicate apply(Root<?> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+        Object value, Expression<?> expression) {
+        List<Long> values = SpecificationUtil.convertValueToListOfLong(value);
+        return expression.in(values);
+    }
+}

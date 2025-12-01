@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "biomedilab_core",
+    "name": "template_core",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_postman_id": "biomedilab-core-collection"
+    "_postman_id": "template-core-collection"
   },
   "item": [
     {

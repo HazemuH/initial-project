@@ -30,6 +30,6 @@ dependencyResolutionManagement {
 	}
 }
 
-rootProject.name = 'biomedilab-api'
+rootProject.name = 'api-template'
 
 include 'common', 'gateway', 'core', 'utility' 

@@ -2,7 +2,7 @@ server:
   port: 8082
 spring:
   application:
-    name: biomedilab-utility
+    name: template-utility
   main:
     banner-mode: "off"
   mail:
@@ -24,9 +24,9 @@ spring:
             trust: ${SMTP_SSL_TRUST:*}
         debug: ${SMTP_DEBUG:false}
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/biomedilab_utility}
-    username: ${SPRING_DATASOURCE_USERNAME:biomedilab}
-    password: ${SPRING_DATASOURCE_PASSWORD:biomedilab}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/template_utility}
+    username: ${SPRING_DATASOURCE_USERNAME:template}
+    password: ${SPRING_DATASOURCE_PASSWORD:template}
     hikari:
       minimum-idle: 1
       maximum-pool-size: 10
@@ -46,14 +46,21 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:template}
+      database: ${REDIS_DATABASE:0}
+      timeout: 5000ms
 
 notify:
-  exchange: ${NOTIFY_EXCHANGE:biomedilab.notify.exchange}
+  exchange: ${NOTIFY_EXCHANGE:template.notify.exchange}
   email:
-    queue: ${NOTIFY_EMAIL_QUEUE:biomedilab.notify.email}
+    queue: ${NOTIFY_EMAIL_QUEUE:template.notify.email}
     routing-key: ${NOTIFY_EMAIL_ROUTING_KEY:email.send}
 mail:
-  from: ${MAIL_FROM:noreply@biomedilab.co.id}
+  from: ${MAIL_FROM:noreply@example.com}
 management:
   endpoints:
     web:
@@ -66,7 +73,7 @@ jwt:
 logging:
   level:
     root: INFO
-    com.biomedilab.utility: INFO
+    com.example.utility: INFO
     org.springframework.web.client: DEBUG
     reactor.netty.http.client: DEBUG
     org.springframework.http.client: DEBUG
@@ -78,7 +85,7 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
     file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
   file:
-    name: logs/biomedilab-utility.log
+    name: logs/template-utility.log
     max-size: 100MB
     max-history: 30
   logback:
@@ -106,7 +113,7 @@ spring:
           min-idle: 2
 logging:
   level:
-    com.biomedilab.utility: INFO
+    com.example.utility: INFO
     org.springframework.security: INFO
 
 ---
@@ -127,7 +134,7 @@ spring:
           min-idle: 3
 logging:
   level:
-    com.biomedilab.utility: INFO
+    com.example.utility: INFO
     org.springframework.security: INFO
 
 ---
@@ -148,5 +155,5 @@ spring:
           min-idle: 10
 logging:
   level:
-    com.biomedilab.utility: WARN
+    com.example.utility: WARN
     org.springframework.security: WARN

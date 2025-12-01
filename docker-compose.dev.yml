@@ -3,15 +3,15 @@ services:
     image: postgres:16.2-alpine
     container_name: webform-db
     environment:
-      - POSTGRES_USER=biomedilab
-      - POSTGRES_PASSWORD=biomedilab
+      - POSTGRES_USER=template
+      - POSTGRES_PASSWORD=template
     ports:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./db/init-multiple-dbs.sh:/docker-entrypoint-initdb.d/init-multiple-dbs.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U biomedilab"]
+      test: ["CMD-SHELL", "pg_isready -U template"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -24,11 +24,11 @@ services:
     container_name: webform-redis
     ports:
       - "6379:6379"
-    command: redis-server --appendonly yes --requirepass biomedilab
+    command: redis-server --appendonly yes --requirepass template
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      test: ["CMD", "redis-cli", "-a", "template", "ping"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -41,8 +41,8 @@ services:
     container_name: webform-rabbitmq
     user: "rabbitmq:rabbitmq"
     environment:
-      - RABBITMQ_DEFAULT_USER=biomedilab
-      - RABBITMQ_DEFAULT_PASS=biomedilab
+      - RABBITMQ_DEFAULT_USER=template
+      - RABBITMQ_DEFAULT_PASS=template
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -83,27 +83,27 @@ services:
       - SPRING_PROFILES_ACTIVE=dev
       - SERVER_FORWARD_HEADERS_STRATEGY=native
       - LDAP_URL=ldap://127.0.0.1:389
-      - LDAP_BASE=dc=onlinebiomedilab,dc=local
-      - LDAP_MANAGER_DN=cn=admin,dc=onlinebiomedilab,dc=local
+      - LDAP_BASE=dc=example,dc=local
+      - LDAP_MANAGER_DN=cn=admin,dc=example,dc=local
       - LDAP_MANAGER_PASSWORD=admin
-      - LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=onlinebiomedilab,dc=local
+      - LDAP_USER_SEARCH_BASE:ou=pontifex-ou,ou=APP-LDAP-OU,dc=example,dc=local
       - LDAP_USER_SEARCH_FILTER=(cn={0})
-      - LDAP_GROUP_SEARCH_BASE:ou=BIOMEDILAB,ou=APP-LDAP-OU,dc=onlinebiomedilab,dc=local
+      - LDAP_GROUP_SEARCH_BASE:ou=TEMPLATE,ou=APP-LDAP-OU,dc=example,dc=local
       - LDAP_GROUP_SEARCH_FILTER=(uniqueMember={0})
       - LDAP_GROUP_ROLE_ATTRIBUTE=cn
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/biomedilab_gateway
-      - SPRING_DATASOURCE_USERNAME=biomedilab
-      - SPRING_DATASOURCE_PASSWORD=biomedilab
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/template_gateway
+      - SPRING_DATASOURCE_USERNAME=template
+      - SPRING_DATASOURCE_PASSWORD=template
       - REDIS_HOST=127.0.0.1
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=biomedilab
+      - REDIS_PASSWORD=template
       - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=biomedilab
-      - SPRING_RABBITMQ_PASSWORD=biomedilab
-      - AUDIT_EXCHANGE=biomedilab.audit.exchange
-      - AUDIT_QUEUE=biomedilab.audit.queue
-      - AUDIT_ROUTING_KEY=biomedilab.audit.key
+      - SPRING_RABBITMQ_USERNAME=template
+      - SPRING_RABBITMQ_PASSWORD=template
+      - AUDIT_EXCHANGE=template.audit.exchange
+      - AUDIT_QUEUE=template.audit.queue
+      - AUDIT_ROUTING_KEY=template.audit.key
       - JWT_SECRET=your-256-bit-secret-key-here-change-in-production
       - MAX_FAILED_ATTEMPTS=5
       - MIN_IDLE_TIME=15m
@@ -112,7 +112,7 @@ services:
       - RATE_LIMIT_PER_MINUTE=100
       - SUPERADMIN_ID=superadmin-001
       - SUPERADMIN_USERNAME=superadmin
-      - SUPERADMIN_EMAIL=superadmin@biomedilab.co.id
+      - SUPERADMIN_EMAIL=superadmin@example.com
       - SUPERADMIN_FULL_NAME=System Super Administrator
       - SUPERADMIN_PASSWORD_HASH=$$2a$$12$$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/8KqKqKq
       - CORE_SERVICE_URL=http://127.0.0.1:8081
@@ -147,31 +147,31 @@ services:
     image: ${CORE_IMAGE}
     container_name: webform-core
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/biomedilab_core
-      - SPRING_DATASOURCE_USERNAME=biomedilab
-      - SPRING_DATASOURCE_PASSWORD=biomedilab
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/template_core
+      - SPRING_DATASOURCE_USERNAME=template
+      - SPRING_DATASOURCE_PASSWORD=template
       - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=biomedilab
-      - SPRING_RABBITMQ_PASSWORD=biomedilab
-      - NOTIFY_EXCHANGE=biomedilab.notify.exchange
+      - SPRING_RABBITMQ_USERNAME=template
+      - SPRING_RABBITMQ_PASSWORD=template
+      - NOTIFY_EXCHANGE=template.notify.exchange
       - NOTIFY_EMAIL_ROUTING_KEY=email.send
       - STATUS_OTP_TTL_SECONDS=300
       - STATUS_OTP_RESEND_COOLDOWN_SECONDS=60
       - STATUS_EMAIL_TEMPLATE=status-otp
-      - AUDIT_EXCHANGE=biomedilab.audit.exchange
-      - AUDIT_QUEUE=biomedilab.audit.queue
-      - AUDIT_ROUTING_KEY=biomedilab.audit.key
-      - S3_ENDPOINT=https://biomedilab-static.sobatbisnis.com
+      - AUDIT_EXCHANGE=template.audit.exchange
+      - AUDIT_QUEUE=template.audit.queue
+      - AUDIT_ROUTING_KEY=template.audit.key
+      - S3_ENDPOINT=https://template-static.example.com
       - S3_ACCESS_KEY=developer
       - S3_SECRET_KEY=devpassword123
-      - PUBLIC_UPLOAD_S3_BUCKET=biomedilab-bucket
+      - PUBLIC_UPLOAD_S3_BUCKET=template-bucket
       - S3_FORCE_PATH_STYLE=true
       - STATUS_OTP_TTL_SECONDS=300
       - STATUS_OTP_RESEND_COOLDOWN_SECONDS=60
       - REDIS_HOST=127.0.0.1
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=biomedilab
+      - REDIS_PASSWORD=template
       - REDIS_DATABASE=0
       - GATEWAY_BASE_URL=http://127.0.0.1:8080
       - UTILITY_SERVICE_URL=http://127.0.0.1:8082
@@ -198,28 +198,28 @@ services:
     image: ${UTILITY_IMAGE}
     container_name: webform-utility
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/biomedilab_utility
-      - SPRING_DATASOURCE_USERNAME=biomedilab
-      - SPRING_DATASOURCE_PASSWORD=biomedilab
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/template_utility
+      - SPRING_DATASOURCE_USERNAME=template
+      - SPRING_DATASOURCE_PASSWORD=template
       - SPRING_RABBITMQ_HOST=127.0.0.1
       - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=biomedilab
-      - SPRING_RABBITMQ_PASSWORD=biomedilab
+      - SPRING_RABBITMQ_USERNAME=template
+      - SPRING_RABBITMQ_PASSWORD=template
       - REDIS_HOST=127.0.0.1
       - REDIS_PORT=6379
-      - REDIS_PASSWORD=biomedilab
+      - REDIS_PASSWORD=template
       - REDIS_DATABASE=0
-      - AUDIT_EXCHANGE=biomedilab.audit.exchange
-      - AUDIT_QUEUE=biomedilab.audit.queue
-      - AUDIT_ROUTING_KEY=biomedilab.audit.key
-      - NOTIFY_EXCHANGE=biomedilab.notify.exchange
-      - NOTIFY_EMAIL_QUEUE=biomedilab.notify.email
+      - AUDIT_EXCHANGE=template.audit.exchange
+      - AUDIT_QUEUE=template.audit.queue
+      - AUDIT_ROUTING_KEY=template.audit.key
+      - NOTIFY_EXCHANGE=template.notify.exchange
+      - NOTIFY_EMAIL_QUEUE=template.notify.email
       - NOTIFY_EMAIL_ROUTING_KEY=email.send
       - SMTP_HOST=smtp.gmail.com
       - SMTP_PORT=587
-      - SMTP_USERNAME=no-reply@sobatbisnis.com
+      - SMTP_USERNAME=no-reply@example.com
       - SMTP_PASSWORD=ioxxnpumxsrbjenb
-      - SMTP_FROM=no-reply@onlinebiomedilab.co.id
+      - SMTP_FROM=no-reply@example.co.id
       - SMTP_AUTH=true
       - SMTP_STARTTLS=true
       - SMTP_STARTTLS_REQUIRED=true
@@ -228,7 +228,7 @@ services:
       - SMTP_CONNECTION_TIMEOUT_MS=5000
       - SMTP_TIMEOUT_MS=5000
       - SMTP_WRITE_TIMEOUT_MS=5000
-      - MAIL_FROM=noreply@onlinebiomedilab.co.id
+      - MAIL_FROM=noreply@example.co.id
     ports:
       - "8082:8082"
     logging:

@@ -39,7 +39,7 @@
     
     <!-- Exclude integer multiplication cast issues in JWT time calculations -->
     <Match>
-        <Class name="service.auth.com.biomedilab.gateway.JwtService"/>
+        <Class name="service.auth.com.example.gateway.JwtService"/>
         <Bug pattern="ICAST_INTEGER_MULTIPLY_CAST_TO_LONG"/>
     </Match>
     
@@ -50,7 +50,7 @@
     
     <!-- Exclude null pointer issues in JWT converter -->
     <Match>
-        <Class name="security.common.com.biomedilab.gateway.CustomJwtAuthenticationConverter"/>
+        <Class name="security.common.com.example.gateway.CustomJwtAuthenticationConverter"/>
         <Method name="extractAuthorities"/>
         <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
     </Match>

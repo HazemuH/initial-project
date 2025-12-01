@@ -2,7 +2,7 @@
 
 ## Overview
 
-The BIOMEDILAB API Gateway now includes a proxy configuration that allows all core service endpoints to be accessed through the gateway. This provides centralized security, logging, and access control for core service APIs.
+The TEMPLATE API Gateway now includes a proxy configuration that allows all core service endpoints to be accessed through the gateway. This provides centralized security, logging, and access control for core service APIs.
 
 ## Architecture
 
@@ -165,13 +165,13 @@ curl -X GET "http://localhost:8080/actuator/health"
 
 1. **Start Core Service**
    ```bash
-   cd api/biomedilab-api
+   cd api/template-api
    ./gradlew :core:bootRun
    ```
 
 2. **Start Gateway Service**
    ```bash
-   cd api/biomedilab-api
+   cd api/template-api
    ./gradlew :gateway:bootRun
    ```
 
@@ -259,7 +259,7 @@ Enable debug logging for proxy operations:
 ```yaml
 logging:
   level:
-    com.biomedilab.gateway.proxy: DEBUG
+    com.template.gateway.proxy: DEBUG
 ```
 
 ## Future Enhancements

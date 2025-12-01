@@ -8,7 +8,7 @@ plugins {
     id 'org.owasp.dependencycheck' version '8.4.3'
 }
 
-group = 'com.biomedilab'
+group = 'com.example'
 version = '1.0.0'
 sourceCompatibility = '21'
 
@@ -293,8 +293,8 @@ jacocoTestCoverageVerification {
 // SonarQube Configuration
 sonarqube {
     properties {
-        property 'sonar.projectKey', 'biomedilab-api-gateway'
-        property 'sonar.projectName', 'BIOMEDILAB API Gateway'
+        property 'sonar.projectKey', 'template-gateway'
+        property 'sonar.projectName', 'TEMPLATE API Gateway'
         property 'sonar.projectVersion', version
         property 'sonar.host.url', 'http://localhost:9000'
         property 'sonar.login', System.getenv('SONAR_TOKEN')
@@ -368,7 +368,7 @@ task dockerBuild(type: Exec) {
     description = 'Builds Docker image'
     group = 'build'
     
-    commandLine 'docker', 'build', '-t', 'biomedilab-api-gateway:latest', '.'
+    commandLine 'docker', 'build', '-t', 'template-gateway:latest', '.'
 }
 
 // Docker Run Task
@@ -376,7 +376,7 @@ task dockerRun(type: Exec) {
     description = 'Runs Docker container'
     group = 'build'
     
-    commandLine 'docker', 'run', '-p', '8080:8080', 'biomedilab-api-gateway:latest'
+    commandLine 'docker', 'run', '-p', '8080:8080', 'template-gateway:latest'
 }
 
 // Clean Task Enhancement
@@ -398,7 +398,7 @@ task helpEnhanced {
     doLast {
         println """
         ========================================
-        BIOMEDILAB API Gateway - Enhanced Help
+        TEMPLATE API Gateway - Enhanced Help
         ========================================
         
         Available Tasks:

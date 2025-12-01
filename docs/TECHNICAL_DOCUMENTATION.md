@@ -1,4 +1,4 @@
-# Technical Documentation - BIOMEDILAB API
+# Technical Documentation - TEMPLATE API
 
 ## Table of Contents
 1. [System Architecture](#system-architecture)
@@ -17,7 +17,7 @@
 ## System Architecture
 
 ### Overview
-The BIOMEDILAB API follows a microservices architecture pattern with clear separation of concerns:
+The TEMPLATE API follows a microservices architecture pattern with clear separation of concerns:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -421,17 +421,17 @@ ENTRYPOINT ["java", "-jar", "/app.jar"]
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: biomedilab-api-gateway
+  name: template-gateway
 spec:
   replicas: 3
   selector:
     matchLabels:
-      app: biomedilab-api-gateway
+      app: template-gateway
   template:
     spec:
       containers:
       - name: gateway
-        image: biomedilab-api-gateway:latest
+        image: template-gateway:latest
         resources:
           requests:
             memory: "1Gi"
@@ -491,13 +491,13 @@ Configuration Backups:
 1. **Database Recovery**
    ```bash
    # Point-in-time recovery
-   pg_restore -d biomedilab_db -t "2024-11-27 10:00:00" backup.dump
+   pg_restore -d template_db -t "2024-11-27 10:00:00" backup.dump
    ```
 
 2. **Service Recovery**
    ```bash
    # Rolling restart
-   kubectl rollout restart deployment/biomedilab-api-gateway
+   kubectl rollout restart deployment/template-gateway
    ```
 
 3. **Data Integrity Checks**
@@ -513,7 +513,7 @@ Configuration Backups:
 
 ### Code Organization
 ```
-com.biomedilab.gateway/
+com.template.gateway/
 ├── auth/                 # Authentication domain
 │   ├── controller/      # REST endpoints
 │   ├── service/         # Business logic
@@ -582,7 +582,7 @@ Performance Tests:
 #### 1. Authentication Failures
 ```bash
 # Check LDAP connectivity
-ldapsearch -x -H ldap://localhost:389 -D "cn=admin,dc=biomedilab,dc=co,dc=id" -W
+ldapsearch -x -H ldap://localhost:389 -D "cn=admin,dc=template,dc=co,dc=id" -W
 
 # Verify Redis sessions
 redis-cli
@@ -629,7 +629,7 @@ HAVING COUNT(s.id) > 1;
 ```yaml
 logging:
   level:
-    com.biomedilab: DEBUG
+    com.template: DEBUG
     org.springframework.security: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type: TRACE
@@ -655,4 +655,4 @@ curl http://localhost:8080/actuator/health/security-policy
 
 **Version**: 1.0.0  
 **Last Updated**: November 2024  
-**Maintained By**: Biomedilab Technology Team 
+**Maintained By**: Template Technology Team 

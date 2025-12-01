@@ -1,11 +1,11 @@
-# BIOMEDILAB Core API - Postman Collection
+# TEMPLATE Core API - Postman Collection
 
-This folder contains the complete Postman collection for testing the BIOMEDILAB Core API endpoints.
+This folder contains the complete Postman collection for testing the TEMPLATE Core API endpoints.
 
 ## Files
 
-- **`biomedilab_core.postman_collection.json`** - Main collection with all API endpoints
-- **`biomedilab_core.postman_environment.json`** - Environment variables for the collection
+- **`template_core.postman_collection.json`** - Main collection with all API endpoints
+- **`template_core.postman_environment.json`** - Environment variables for the collection
 - **`README.md`** - This documentation file
 
 ## Quick Start
@@ -13,17 +13,17 @@ This folder contains the complete Postman collection for testing the BIOMEDILAB 
 ### 1. Import Collection
 1. Open Postman
 2. Click **Import** button
-3. Select `biomedilab_core.postman_collection.json`
-4. Collection will be imported as "biomedilab_core"
+3. Select `template_core.postman_collection.json`
+4. Collection will be imported as "template_core"
 
 ### 2. Import Environment
 1. Click the **Environment** tab in Postman
 2. Click **Import**
-3. Select `biomedilab_core.postman_environment.json`
-4. Environment "BIOMEDILAB Core Environment" will be imported
+3. Select `template_core.postman_environment.json`
+4. Environment "TEMPLATE Core Environment" will be imported
 
 ### 3. Select Environment
-1. In the top-right dropdown, select "BIOMEDILAB Core Environment"
+1. In the top-right dropdown, select "TEMPLATE Core Environment"
 2. Verify the `base_url` is set to your server URL (default: `http://localhost:8080`)
 
 ## Collection Structure

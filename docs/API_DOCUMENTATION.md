@@ -1,4 +1,4 @@
-# BIOMEDILAB API Documentation
+# TEMPLATE API Documentation
 
 ## Table of Contents
 1. [Overview](#overview)
@@ -27,14 +27,14 @@
 
 ## Overview
 
-The BIOMEDILAB API is a RESTful service that provides secure authentication, authorization, and user management capabilities for Biomedilab's internal systems.
+The TEMPLATE API is a RESTful service that provides secure authentication, authorization, and user management capabilities for Template's internal systems.
 
 > Last updated: August 2025
 
 ### Base URLs
 - Development: `http://localhost:8080`
-- Staging: `https://api-staging.biomedilab.co.id`
-- Production: `https://api.biomedilab.co.id`
+- Staging: `https://api-staging.template.co.id`
+- Production: `https://api.template.co.id`
 
 ### API Versioning
 All API endpoints are versioned. The current version is `v1`. Version is included in the URL path:
@@ -91,7 +91,7 @@ Content-Type: application/json
     "user": {
       "id": "550e8400-e29b-41d4-a716-446655440000",
       "username": "api_user",
-      "email": "api_user@biomedilab.co.id",
+      "email": "api_user@template.co.id",
       "userType": "REGULAR"
     }
   },
@@ -312,7 +312,7 @@ Response:
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
       "username": "john.doe",
-      "email": "john.doe@biomedilab.co.id",
+      "email": "john.doe@template.co.id",
       "displayName": "John Doe",
       "department": "Technology",
       "employeeId": "EMP001",
@@ -344,7 +344,7 @@ Response:
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "username": "john.doe",
-    "email": "john.doe@biomedilab.co.id",
+    "email": "john.doe@template.co.id",
     "displayName": "John Doe",
     "department": "Technology",
     "employeeId": "EMP001",
@@ -376,7 +376,7 @@ Request:
 ```json
 {
   "username": "new.user",
-  "email": "new.user@biomedilab.co.id",
+  "email": "new.user@template.co.id",
   "displayName": "New User",
   "department": "Technology",
   "employeeId": "EMP002",
@@ -393,7 +393,7 @@ Response:
   "data": {
     "id": "660e8400-e29b-41d4-a716-446655440001",
     "username": "new.user",
-    "email": "new.user@biomedilab.co.id",
+    "email": "new.user@template.co.id",
     "displayName": "New User",
     "status": "ACTIVE",
     "passwordChangeRequired": true,
@@ -411,7 +411,7 @@ Authorization: Bearer {token}
 Request:
 ```json
 {
-  "email": "updated.email@biomedilab.co.id",
+  "email": "updated.email@template.co.id",
   "displayName": "Updated Name",
   "department": "Finance",
   "phoneNumber": "+628123456790",
@@ -426,7 +426,7 @@ Response:
   "data": {
     "id": "550e8400-e29b-41d4-a716-446655440000",
     "username": "john.doe",
-    "email": "updated.email@biomedilab.co.id",
+    "email": "updated.email@template.co.id",
     "displayName": "Updated Name",
     "department": "Finance",
     "updatedAt": "2024-11-27T10:35:00Z"
@@ -839,7 +839,7 @@ Content-Type: application/json
 
 {
   "code": "BMD-JKT-001",
-  "name": "Biomedilab Jakarta",
+  "name": "Template Jakarta",
   "address": "Jl. Example No. 1, Jakarta",
   "phone": "+62-21-1234567",
   "isActive": true
@@ -931,7 +931,7 @@ Authorization: Bearer {token}
 Content-Type: application/json
 
 {
-  "to": ["user@biomedilab.co.id"],
+  "to": ["user@template.co.id"],
   "subject": "Notification",
   "template": "application-approved",
   "variables": { "name": "John" }
@@ -972,7 +972,7 @@ The API can send webhook notifications for certain events. Configure webhook URL
   "data": {
     "userId": "user-123",
     "username": "john.doe",
-    "email": "john.doe@biomedilab.co.id"
+    "email": "john.doe@template.co.id"
   }
 }
 ```
@@ -1016,12 +1016,12 @@ Verify the signature using HMAC-SHA256 with your webhook secret.
 
 For real-time updates, connect to the WebSocket endpoint:
 ```
-wss://api.biomedilab.co.id/ws
+wss://api.template.co.id/ws
 ```
 
 ### Connection
 ```javascript
-const ws = new WebSocket('wss://api.biomedilab.co.id/ws');
+const ws = new WebSocket('wss://api.template.co.id/ws');
 
 ws.onopen = () => {
   // Authenticate
@@ -1073,4 +1073,4 @@ ws.onopen = () => {
 
 ---
 
-For more information or support, contact the Biomedilab Technology Team. 
+For more information or support, contact the Template Technology Team. 

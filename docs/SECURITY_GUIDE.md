@@ -1,4 +1,4 @@
-# Security Guide - BIOMEDILAB API
+# Security Guide - TEMPLATE API
 
 ## Table of Contents
 1. [Security Overview](#security-overview)
@@ -15,7 +15,7 @@
 ## Security Overview
 
 ### Security Architecture
-The BIOMEDILAB API implements a comprehensive defense-in-depth strategy:
+The TEMPLATE API implements a comprehensive defense-in-depth strategy:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -529,8 +529,8 @@ public class CorsConfig {
         
         // Allowed origins (no wildcards in production)
         configuration.setAllowedOrigins(Arrays.asList(
-            "https://app.biomedilab.co.id",
-            "https://admin.biomedilab.co.id"
+            "https://app.template.co.id",
+            "https://admin.template.co.id"
         ));
         
         // Allowed methods
@@ -585,7 +585,7 @@ public class SecurityHeadersFilter extends OncePerRequestFilter {
             "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
             "style-src 'self' 'unsafe-inline'; " +
             "img-src 'self' data: https:; " +
-            "connect-src 'self' https://api.biomedilab.co.id; " +
+            "connect-src 'self' https://api.template.co.id; " +
             "font-src 'self'; " +
             "object-src 'none'; " +
             "media-src 'self'; " +
@@ -858,5 +858,5 @@ public class ComplianceMonitor {
 
 **Version**: 1.0.0  
 **Last Updated**: November 2024  
-**Security Contact**: security@biomedilab.co.id  
+**Security Contact**: security@template.co.id  
 **24/7 Security Hotline**: +62-21-SECURITY 

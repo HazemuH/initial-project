@@ -1,6 +1,6 @@
-# BIOMEDILAB API
+# TEMPLATE API
 
-Enterprise-grade healthcare operations API built with Spring Boot 3.3.2 for Biomedilab. It provides secure authentication/RBAC and core healthcare management features: branches, services, packages, schedules, and appointments.
+Enterprise-grade API template built with Spring Boot 3.3.2. It provides secure authentication/RBAC and core business features as a starting point for your projects.
 
 ## Architecture Overview
 
@@ -105,8 +105,8 @@ graph TB
 
 ### 1. Clone the Repository
 ```bash
-git clone https://gitlab.sobatbisnis.com/sbg/client-delivery/biomedilab/backend/biomedilab-api.git
-cd biomedilab-api
+git clone https://gitlab.sobatbisnis.com/sbg/client-delivery/template/backend/template-api.git
+cd template-api
 ```
 
 ### 2. Configure Environment
@@ -115,8 +115,8 @@ Create `application-local.yml` in `gateway/src/main/resources/`:
 ```yaml
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/biomedilab_db
-    username: biomedilab_user
+    url: jdbc:postgresql://localhost:5432/template_db
+    username: template_user
     password: ${DB_PASSWORD}
   
   redis:
@@ -132,13 +132,13 @@ spring:
 
 ldap:
   url: ldap://localhost:389
-  base: dc=biomedilab,dc=co,dc=id
-  username: cn=admin,dc=biomedilab,dc=co,dc=id
+  base: dc=template,dc=co,dc=id
+  username: cn=admin,dc=template,dc=co,dc=id
   password: ${LDAP_PASSWORD}
 
 jwt:
   secret: ${JWT_SECRET}
-  issuer: biomedilab-api
+  issuer: template-api
   access-token-validity: 900 # 15 minutes
   refresh-token-validity: 86400 # 24 hours
 ```
@@ -154,7 +154,7 @@ export JWT_SECRET=your_jwt_secret_min_32_chars
 ### 4. Initialize Database
 ```bash
 # Create database
-createdb -U postgres biomedilab_db
+createdb -U postgres template_db
 
 # Run migrations
 ./gradlew :gateway:flywayMigrate
@@ -177,7 +177,7 @@ docker-compose up -d
 ## Project Structure
 
 ```
-biomedilab-api/
+template-api/
 ├── common/              # Shared libraries and utilities
 │   ├── base/           # Base entities and interfaces
 │   ├── exception/      # Custom exceptions
@@ -243,7 +243,7 @@ Authorization: Bearer eyJhbGciOiJSUzI1NiIs...
 
 ## Postman Collection
 
-- Location: `docs/postman/BIOMEDILAB_API_POSTMAN_COLLECTION.json`
+- Location: `docs/postman/TEMPLATE_API_POSTMAN_COLLECTION.json`
 - Import into Postman and set variables:
   - `base_url`: e.g., http://localhost:8080
   - `access_token`, `refresh_token`: will be auto-populated after Login
@@ -382,7 +382,7 @@ server:
     session:
       timeout: 30m
       cookie:
-        name: BIOMEDILABSESSIONID
+        name: TEMPLATESESSIONID
         http-only: true
         secure: true
         same-site: strict
@@ -413,14 +413,11 @@ security:
 
 ## License
 
-This project is proprietary software owned by Biomedilab. All rights reserved.
+This project is a template/starter project. Modify as needed for your use case.
 
 ## Support
 
-For support and questions:
-- Email: tech-support@biomedilab.co.id
-- Internal Wiki: https://wiki.biomedilab.co.id/biomedilab-api
-- Slack: #biomedilab-api-support
+For support and questions, please refer to your organization's development guidelines.
 
 ## Acknowledgments
 
@@ -433,5 +430,5 @@ Built with enterprise-grade technologies:
 ---
 
 **Version**: 1.0.0  
-**Last Updated**: August 2025  
-**Maintained By**: Biomedilab Technology Team 
+**Last Updated**: 2025  
+**Template Project** - Customize for your needs 
